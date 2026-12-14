@@ -6,6 +6,8 @@
 	<exclude-pattern>/build/*</exclude-pattern>
 	<exclude-pattern>/node_modules/*</exclude-pattern>
 	<exclude-pattern>/vendor/*</exclude-pattern>
+	<exclude-pattern>/dist/*</exclude-pattern>
+	<exclude-pattern>/artifacts/*</exclude-pattern>
 
 	<arg name="extensions" value="php"/>
 	<arg value="sp"/>
@@ -33,5 +35,21 @@
 				<element value="Datelark"/>
 			</property>
 		</properties>
+	</rule>
+
+	<!-- Test methods describe themselves through their names; no docblock needed. -->
+	<rule ref="Squiz.Commenting.FunctionComment.Missing">
+		<exclude-pattern>/tests/*</exclude-pattern>
+	</rule>
+	<rule ref="Generic.Commenting.DocComment.MissingShort">
+		<exclude-pattern>/tests/*</exclude-pattern>
+	</rule>
+	<!-- PHPUnit method names such as wpSetUpBeforeClass are fixed by the test framework. -->
+	<rule ref="WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid">
+		<exclude-pattern>/tests/*</exclude-pattern>
+	</rule>
+	<!-- Plain PHP scripts run by WP-CLI against a test site. -->
+	<rule ref="WordPress.WP.AlternativeFunctions.rand_mt_rand">
+		<exclude-pattern>/tests/fixtures/*</exclude-pattern>
 	</rule>
 </ruleset>

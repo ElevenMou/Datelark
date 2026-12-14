@@ -204,7 +204,7 @@ final class Occurrences {
 			ORDER BY o.start_utc ASC, o.id ASC
 			LIMIT ' . absint( $args['limit'] ) . ' OFFSET ' . absint( $args['offset'] );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.NotPrepared -- every value above is prepared or cast.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- every value above is prepared or cast.
 		$rows = (array) $wpdb->get_results( $sql );
 
 		wp_cache_set( $cache_key, $rows, self::CACHE_GROUP, HOUR_IN_SECONDS );

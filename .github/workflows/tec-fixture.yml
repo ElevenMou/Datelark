@@ -1,0 +1,29 @@
+# Run by hand: builds a site with The Events Calendar and 300 sample events,
+# then saves the WordPress export as tec-sample.xml for the importer tests.
+name: TEC sample data
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run tec:start
+      - run: npm run tec:seed
+      - run: npm run tec:export
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tec-sample
+          path: tests/fixtures/tec-sample.xml
+          retention-days: 30

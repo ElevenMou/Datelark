@@ -11,7 +11,6 @@ Licensed GPL-2.0-or-later. "Datelark", its name and logo are trademarks of the a
 | Node.js | 26 LTS (see `.nvmrc`) | https://nodejs.org (Windows installer), or `nvm-windows` |
 | Docker Desktop | latest, with the **WSL 2 backend** turned on | https://www.docker.com/products/docker-desktop/ |
 | Git for Windows | latest | https://git-scm.com/download/win |
-| Composer (optional, for PHP linting) | latest | https://getcomposer.org/download/ |
 
 The local site runs WordPress 7.2 (latest) on PHP 8.6 (latest) inside Docker, through `@wordpress/env`. You do **not** need PHP or MySQL installed on Windows itself.
 
@@ -55,31 +54,9 @@ PHP code changes need no build step: just reload the page.
 3. Check the data: `npm run env:cli -- db query "SELECT * FROM wp_datelark_occurrences"`
 4. The REST endpoint: http://localhost:8888/wp-json/datelark/v1/occurrences?start=2026-12-01&end=2027-01-01
 
-## Optional: a test site with The Events Calendar
+## Tests and checks
 
-For the importer work (week 8), create `.wp-env.override.json` (it is git-ignored) so the old plugin is installed next to Datelark:
-
-```json
-{
-	"plugins": [
-		".",
-		"https://downloads.wordpress.org/plugin/query-monitor.latest-stable.zip",
-		"https://downloads.wordpress.org/plugin/the-events-calendar.latest-stable.zip"
-	]
-}
-```
-
-Then run `npm run env:start` again.
-
-## PHP coding standards (optional)
-
-```powershell
-composer install
-composer run lint      # report
-composer run lint:fix  # fix what can be fixed automatically
-```
-
-Or, without Composer on Windows: `npm run env:cli -- --env-cwd=wp-content/plugins/datelark composer install`, then the same with `composer run lint`.
+Every pull request runs style checks, PHP tests, JavaScript tests, Plugin Check and a browser test on GitHub. To run them on your PC, and to build the test site with The Events Calendar and 300 sample events, see [docs/testing.md](docs/testing.md).
 
 ## Alternative: LocalWP
 
@@ -88,7 +65,7 @@ If you'd rather not use Docker, install LocalWP (https://localwp.com), create a 
 ## Troubleshooting
 
 - **`wp-env` says Docker isn't running:** start Docker Desktop and wait until it says "Engine running".
-- **Port 8888 is taken:** add `"port": 8890` to `.wp-env.override.json`.
+- **Port 8888 is taken:** add `"port": 8891` to `.wp-env.override.json` (8889 and 8890 are used by the tests and TEC sites).
 - **Blocks or the sidebar don't appear:** run `npm run build`. The plugin skips anything that isn't built.
 - **Line endings:** `.gitattributes` keeps files LF. If Git shows every file as changed, run `git config core.autocrlf false` and check out again.
 

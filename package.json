@@ -10,15 +10,33 @@
 	},
 	"scripts": {
 		"build": "wp-scripts build --blocks-manifest",
+		"postbuild": "node bin/guard-build-php.js",
 		"start": "wp-scripts start --blocks-manifest",
-		"lint:js": "wp-scripts lint-js src",
-		"lint:css": "wp-scripts lint-style \"src/**/*.scss\"",
-		"format": "wp-scripts format src",
+		"format": "wp-scripts format src tests",
 		"plugin-zip": "wp-scripts plugin-zip",
+		"wp-env": "wp-env",
 		"env:start": "wp-env start",
 		"env:stop": "wp-env stop",
 		"env:clean": "wp-env clean all",
-		"env:cli": "wp-env run cli wp"
+		"env:cli": "wp-env run cli wp",
+		"test:env": "wp-env --config=.wp-env.test.json start",
+		"test:env:stop": "wp-env --config=.wp-env.test.json stop",
+		"test:env:destroy": "wp-env --config=.wp-env.test.json destroy",
+		"composer": "wp-env --config=.wp-env.test.json run cli --env-cwd=wp-content/plugins/datelark composer",
+		"lint": "npm run lint:js && npm run lint:css && npm run lint:php",
+		"lint:js": "wp-scripts lint-js src tests bin",
+		"lint:css": "wp-scripts lint-style \"src/**/*.scss\"",
+		"lint:php": "wp-env --config=.wp-env.test.json run cli --env-cwd=wp-content/plugins/datelark composer lint",
+		"test": "npm run test:js && npm run test:php && npm run test:e2e",
+		"test:js": "wp-scripts test-unit-js",
+		"test:php": "wp-env --config=.wp-env.test.json run cli --env-cwd=wp-content/plugins/datelark composer test",
+		"test:e2e": "wp-scripts test-playwright",
+		"plugin-check": "wp-env --config=.wp-env.test.json run cli wp plugin check datelark --exclude-directories=node_modules,tests,vendor,src --exclude-files=.wp-env.json,.wp-env.test.json,.wp-env.tec.json",
+		"tec:start": "wp-env --config=.wp-env.tec.json start",
+		"tec:stop": "wp-env --config=.wp-env.tec.json stop",
+		"tec:seed": "wp-env --config=.wp-env.tec.json run cli wp eval-file wp-content/plugins/datelark/tests/fixtures/tec-seed.php --user=admin",
+		"tec:export": "wp-env --config=.wp-env.tec.json run cli --env-cwd=wp-content/plugins/datelark wp export --post_type=tribe_events,tribe_venue,tribe_organizer --dir=tests/fixtures --filename_format=tec-sample.xml",
+		"tec:reset": "wp-env --config=.wp-env.tec.json reset"
 	},
 	"files": [
 		"datelark.php",
@@ -28,8 +46,12 @@
 		"build"
 	],
 	"devDependencies": {
+		"@playwright/test": "^1.66.0",
+		"@wordpress/e2e-test-utils-playwright": "^3.4.0",
 		"@wordpress/env": "^12.3.0",
-		"@wordpress/scripts": "^37.3.0"
+		"@wordpress/scripts": "^37.3.0",
+		"vite": "^8.4.3",
+		"vitest": "^5.1.2"
 	},
 	"dependencies": {
 		"@wordpress/api-fetch": "^8.3.0",

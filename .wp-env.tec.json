@@ -1,0 +1,17 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/wp-env.json",
+	"core": null,
+	"phpVersion": "8.6",
+	"port": 8890,
+	"plugins": [
+		"https://downloads.wordpress.org/plugin/the-events-calendar.latest-stable.zip"
+	],
+	"mappings": {
+		"wp-content/plugins/datelark": "."
+	},
+	"config": {
+		"WP_DEBUG": true,
+		"WP_DEBUG_LOG": true,
+		"WP_DEBUG_DISPLAY": false
+	}
+}

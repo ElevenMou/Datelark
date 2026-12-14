@@ -1,0 +1,57 @@
+# Weekly early warning: runs the tests against the next WordPress release in development.
+# It never blocks a pull request.
+name: Next WordPress
+
+on:
+  schedule:
+    # Mondays at 04:00 UTC.
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  WP_ENV_CORE: WordPress/WordPress#master
+  WP_ENV_PHP_VERSION: '8.6'
+
+jobs:
+  php-tests:
+    name: PHP tests (next WordPress)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run test:env
+      - run: npm run composer -- install --no-interaction --no-progress
+      - run: npm run test:php
+
+  e2e:
+    name: Browser test (next WordPress)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install chromium --with-deps
+      - run: npm run test:env
+      - run: npm run test:e2e
+      - name: Keep screenshots and traces of failures
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-artifacts-next-wp
+          path: artifacts/
+          retention-days: 7
+          if-no-files-found: ignore
