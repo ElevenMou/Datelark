@@ -1,5 +1,5 @@
 === Datelark ===
-Contributors: (your wordpress.org username)
+Contributors: elevenmou
 Tags: events, calendar, event calendar, recurring events, blocks
 Requires at least: 6.8
 Tested up to: 7.2
