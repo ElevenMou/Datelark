@@ -25,22 +25,31 @@ async function removePosts( requestUtils, path, ids ) {
 }
 
 /**
- * Opens the Event details panel if it is closed.
+ * Opens the settings sidebar and the Event details panel.
  *
- * @param {Object} page   Page.
- * @param {Object} editor Editor helpers.
+ * Uses the editor's data stores rather than button labels, because the
+ * labels are translated when the site is in French or Arabic.
+ *
+ * @param {Object} page Page.
  */
-async function openPanel( page, editor ) {
-	await editor.openDocumentSettingsSidebar();
-	// Found by our own (untranslated) title, so it also works with the site in French or Arabic.
-	const toggle = page.getByRole( 'button', {
-		name: 'Event details',
-		exact: true,
+async function openPanel( page ) {
+	await page.waitForFunction( () =>
+		window.wp?.data?.select( 'core/editor' )?.getCurrentPostId()
+	);
+	await page.evaluate( () => {
+		const { dispatch, select } = window.wp.data;
+		dispatch( 'core/interface' ).enableComplementaryArea(
+			'core',
+			'edit-post/document'
+		);
+		const panel = 'datelark-event-details/datelark-event-details';
+		if ( ! select( 'core/editor' ).isEditorPanelOpened( panel ) ) {
+			dispatch( 'core/editor' ).toggleEditorPanelOpened( panel );
+		}
 	} );
-	if ( ( await toggle.getAttribute( 'aria-expanded' ) ) === 'false' ) {
-		await toggle.focus();
-		await page.keyboard.press( 'Enter' );
-	}
+	await page
+		.locator( '.datelark-event-details__fields' )
+		.waitFor( { state: 'visible' } );
 }
 
 /**
@@ -109,7 +118,7 @@ test.describe( 'Event details panel', () => {
 			postType: 'datelark_event',
 			title: 'Keyboard event',
 		} );
-		await openPanel( page, editor );
+		await openPanel( page );
 
 		// Start: typed boxes in the date picker. The end follows (+1 hour).
 		const startButton = page.getByRole( 'button', { name: /^Starts/ } );
@@ -220,7 +229,7 @@ test.describe( 'Event details panel', () => {
 
 		// After a reload the panel shows the same values.
 		await page.reload();
-		await openPanel( page, editor );
+		await openPanel( page );
 		await expect(
 			page.getByRole( 'button', { name: /^Starts/ } )
 		).toContainText( '-10 19:30' );
@@ -237,14 +246,13 @@ test.describe( 'Event details panel', () => {
 
 	test( 'an end before the start shows an error and locks saving', async ( {
 		admin,
-		editor,
 		page,
 	} ) => {
 		await admin.createNewPost( {
 			postType: 'datelark_event',
 			title: 'Backwards event',
 		} );
-		await openPanel( page, editor );
+		await openPanel( page );
 
 		const endButton = page.getByRole( 'button', { name: /^Ends/ } );
 		await endButton.focus();
@@ -305,7 +313,6 @@ test.describe( 'Dates in other languages', () => {
 	] ) {
 		test( `shows month names in ${ locale }`, async ( {
 			admin,
-			editor,
 			page,
 			requestUtils,
 		} ) => {
@@ -323,7 +330,7 @@ test.describe( 'Dates in other languages', () => {
 			);
 
 			await admin.editPost( eventId );
-			await openPanel( page, editor );
+			await openPanel( page );
 			// In French the button label is "Commence", in Arabic it is translated too,
 			// so look for the date text inside the panel instead of the label.
 			await expect(
