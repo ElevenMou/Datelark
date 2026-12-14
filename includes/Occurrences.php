@@ -214,6 +214,30 @@ final class Occurrences {
 	}
 
 	/**
+	 * The event's next occurrence that has not ended, or its last one if all have ended.
+	 *
+	 * @param int $event_id Event post ID.
+	 * @return object|null Row with start_utc, end_utc, start_local, end_local and is_past, or null if the event has no dates.
+	 */
+	public static function next_or_last( int $event_id ): ?object {
+		global $wpdb;
+		$table = Installer::occurrences_table();
+		$now   = gmdate( 'Y-m-d H:i:s' );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- admin screen only; the table name is ours.
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT start_utc, end_utc, start_local, end_local, 0 AS is_past FROM {$table} WHERE event_id = %d AND end_utc >= %s ORDER BY start_utc ASC LIMIT 1", $event_id, $now ) );
+		if ( ! $row ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- admin screen only; the table name is ours.
+			$row = $wpdb->get_row( $wpdb->prepare( "SELECT start_utc, end_utc, start_local, end_local, 1 AS is_past FROM {$table} WHERE event_id = %d ORDER BY start_utc DESC LIMIT 1", $event_id ) );
+		}
+		if ( ! $row ) {
+			return null;
+		}
+		$row->is_past = (bool) (int) $row->is_past;
+		return $row;
+	}
+
+	/**
 	 * Cache version. Changing it makes every cached query stale at once.
 	 */
 	private static function cache_version(): string {

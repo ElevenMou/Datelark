@@ -46,6 +46,9 @@ final class Plugin {
 		add_action( 'init', array( Blocks::class, 'register' ) );
 		add_action( 'enqueue_block_editor_assets', array( Editor::class, 'enqueue' ) );
 		add_action( 'rest_api_init', array( Rest::class, 'register_routes' ) );
+		add_filter( 'rest_pre_insert_' . PostTypes::EVENT, array( Meta::class, 'validate_rest_event' ), 10, 2 );
+
+		AdminList::hooks();
 
 		Occurrences::hooks();
 	}

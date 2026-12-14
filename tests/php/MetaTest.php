@@ -143,4 +143,134 @@ class MetaTest extends TestCase {
 		update_post_meta( $event_id, '_datelark_timezone', 'Europe/London' );
 		$this->assertSame( 'Europe/London', Meta::event_timezone( $event_id )->getName() );
 	}
+
+	public function test_status_and_online_link_are_registered(): void {
+		$registered = get_registered_meta_keys( 'post', PostTypes::EVENT );
+		$this->assertSame( 'scheduled', $registered['_datelark_status']['default'] );
+		$this->assertSame( Meta::STATUSES, $registered['_datelark_status']['show_in_rest']['schema']['enum'] );
+		$this->assertArrayHasKey( '_datelark_online_url', $registered );
+	}
+
+	public function test_sanitize_status_falls_back_to_scheduled(): void {
+		$this->assertSame( 'cancelled', Meta::sanitize_status( 'cancelled' ) );
+		$this->assertSame( 'moved_online', Meta::sanitize_status( 'MOVED_ONLINE' ) );
+		$this->assertSame( 'scheduled', Meta::sanitize_status( 'party' ) );
+		$this->assertSame( 'scheduled', Meta::sanitize_status( array() ) );
+	}
+
+	public function test_venue_and_organizer_ids_must_point_to_the_right_post_type(): void {
+		$venue     = self::factory()->post->create( array( 'post_type' => PostTypes::VENUE ) );
+		$organizer = self::factory()->post->create( array( 'post_type' => PostTypes::ORGANIZER ) );
+		$post      = self::factory()->post->create();
+
+		$this->assertSame( $venue, Meta::sanitize_venue_id( (string) $venue ) );
+		$this->assertSame( 0, Meta::sanitize_venue_id( $post ) );
+		$this->assertSame( 0, Meta::sanitize_venue_id( 999999 ) );
+		$this->assertSame( array( $organizer ), Meta::sanitize_organizer_ids( array( $organizer, $post, $organizer, 0 ) ) );
+	}
+
+	/**
+	 * @return array<string, array{string, string, bool, bool}>
+	 */
+	public function data_ranges(): array {
+		return array(
+			'end after start'     => array( '2027-03-10 19:00:00', '2027-03-10 21:00:00', false, true ),
+			'end equals start'    => array( '2027-03-10 19:00:00', '2027-03-10 19:00:00', false, true ),
+			'end before start'    => array( '2027-03-10 19:00:00', '2027-03-10 18:00:00', false, false ),
+			'all day, same day'   => array( '2027-03-10 10:00:00', '2027-03-10 08:00:00', true, true ),
+			'all day, day before' => array( '2027-03-10 00:00:00', '2027-03-09 23:59:59', true, false ),
+			'no end'              => array( '2027-03-10 19:00:00', '', false, true ),
+			'no start'            => array( '', '2027-03-10 19:00:00', false, true ),
+		);
+	}
+
+	/**
+	 * @dataProvider data_ranges
+	 *
+	 * @param string $start    Start.
+	 * @param string $end      End.
+	 * @param bool   $all_day  All day.
+	 * @param bool   $expected Valid.
+	 */
+	public function test_is_valid_range( string $start, string $end, bool $all_day, bool $expected ): void {
+		$this->assertSame( $expected, Meta::is_valid_range( $start, $end, $all_day ) );
+	}
+
+	public function test_rest_refuses_an_end_before_the_start(): void {
+		wp_set_current_user( self::$editor_id );
+		$event_id = self::factory()->post->create( array( 'post_type' => PostTypes::EVENT ) );
+		update_post_meta( $event_id, '_datelark_start', '2027-03-10 19:00:00' );
+
+		// Only the end is sent: the saved start is used for the check.
+		$request = new \WP_REST_Request( 'POST', '/wp/v2/' . PostTypes::EVENT . '/' . $event_id );
+		$request->set_body_params( array( 'meta' => array( '_datelark_end' => '2027-03-10 18:00' ) ) );
+		$response = rest_get_server()->dispatch( $request );
+
+		$this->assertSame( 400, $response->get_status() );
+		$this->assertSame( 'datelark_end_before_start', $response->get_data()['code'] );
+		$this->assertSame( '', get_post_meta( $event_id, '_datelark_end', true ) );
+	}
+
+	public function test_rest_refuses_an_unknown_status(): void {
+		wp_set_current_user( self::$editor_id );
+		$event_id = self::factory()->post->create( array( 'post_type' => PostTypes::EVENT ) );
+
+		$request = new \WP_REST_Request( 'POST', '/wp/v2/' . PostTypes::EVENT . '/' . $event_id );
+		$request->set_body_params( array( 'meta' => array( '_datelark_status' => 'party' ) ) );
+		$response = rest_get_server()->dispatch( $request );
+
+		$this->assertSame( 400, $response->get_status() );
+	}
+
+	public function test_rest_saves_every_new_field(): void {
+		wp_set_current_user( self::$editor_id );
+		$event_id  = self::factory()->post->create( array( 'post_type' => PostTypes::EVENT ) );
+		$venue     = self::factory()->post->create( array( 'post_type' => PostTypes::VENUE ) );
+		$organizer = self::factory()->post->create( array( 'post_type' => PostTypes::ORGANIZER ) );
+
+		$request = new \WP_REST_Request( 'POST', '/wp/v2/' . PostTypes::EVENT . '/' . $event_id );
+		$request->set_body_params(
+			array(
+				'meta' => array(
+					'_datelark_start'         => '2027-03-10T19:00:00',
+					'_datelark_end'           => '2027-03-10T21:00:00',
+					'_datelark_venue_id'      => $venue,
+					'_datelark_organizer_ids' => array( $organizer ),
+					'_datelark_status'        => 'postponed',
+					'_datelark_online_url'    => 'https://example.com/meet',
+				),
+			)
+		);
+		$response = rest_get_server()->dispatch( $request );
+
+		$this->assertSame( 200, $response->get_status() );
+		$meta = $response->get_data()['meta'];
+		$this->assertSame( $venue, $meta['_datelark_venue_id'] );
+		$this->assertSame( array( $organizer ), $meta['_datelark_organizer_ids'] );
+		$this->assertSame( 'postponed', $meta['_datelark_status'] );
+		$this->assertSame( 'https://example.com/meet', $meta['_datelark_online_url'] );
+	}
+
+	public function test_event_fields_are_kept_in_revisions(): void {
+		$keys = wp_post_revision_meta_keys( PostTypes::EVENT );
+		foreach ( array_keys( Meta::event_fields() ) as $key ) {
+			$this->assertContains( $key, $keys, "{$key} is not revisioned." );
+		}
+	}
+
+	public function test_restoring_a_revision_brings_back_the_dates(): void {
+		$event_id    = self::factory()->post->create(
+			array(
+				'post_type'  => PostTypes::EVENT,
+				'meta_input' => array( '_datelark_start' => '2027-03-10 19:00:00' ),
+			)
+		);
+		$revision_id = wp_save_post_revision( $event_id );
+		$this->assertIsInt( $revision_id );
+
+		update_post_meta( $event_id, '_datelark_start', '2027-04-01 10:00:00' );
+		wp_restore_post_revision( $revision_id );
+
+		$this->assertSame( '2027-03-10 19:00:00', get_post_meta( $event_id, '_datelark_start', true ) );
+	}
 }

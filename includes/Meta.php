@@ -23,11 +23,18 @@ final class Meta {
 	public const DATETIME_FORMAT = 'Y-m-d H:i:s';
 
 	/**
+	 * Allowed event status values. They map to schema.org eventStatus
+	 * (and "sold_out" to offer availability) in the SEO data of Part 8.
+	 */
+	public const STATUSES = array( 'scheduled', 'cancelled', 'postponed', 'moved_online', 'sold_out' );
+
+	/**
 	 * Registers all meta keys.
 	 */
 	public static function register(): void {
+		// Events support revisions, so their details are kept with each revision (WordPress 6.4+).
 		foreach ( self::event_fields() as $key => $args ) {
-			self::register_one( PostTypes::EVENT, $key, $args );
+			self::register_one( PostTypes::EVENT, $key, array_merge( array( 'revisions_enabled' => true ), $args ) );
 		}
 		foreach ( self::venue_fields() as $key => $args ) {
 			self::register_one( PostTypes::VENUE, $key, $args );
@@ -61,13 +68,15 @@ final class Meta {
 				'sanitize_callback' => array( self::class, 'sanitize_timezone' ),
 			),
 			'_datelark_venue_id'      => array(
-				'type'    => 'integer',
-				'default' => 0,
+				'type'              => 'integer',
+				'default'           => 0,
+				'sanitize_callback' => array( self::class, 'sanitize_venue_id' ),
 			),
 			'_datelark_organizer_ids' => array(
-				'type'         => 'array',
-				'default'      => array(),
-				'show_in_rest' => array(
+				'type'              => 'array',
+				'default'           => array(),
+				'sanitize_callback' => array( self::class, 'sanitize_organizer_ids' ),
+				'show_in_rest'      => array(
 					'schema' => array(
 						'type'  => 'array',
 						'items' => array( 'type' => 'integer' ),
@@ -81,6 +90,21 @@ final class Meta {
 			'_datelark_url'           => array(
 				'type'              => 'string',
 				'sanitize_callback' => 'esc_url_raw',
+			),
+			'_datelark_online_url'    => array(
+				'type'              => 'string',
+				'sanitize_callback' => 'esc_url_raw',
+			),
+			'_datelark_status'        => array(
+				'type'              => 'string',
+				'default'           => 'scheduled',
+				'sanitize_callback' => array( self::class, 'sanitize_status' ),
+				'show_in_rest'      => array(
+					'schema' => array(
+						'type' => 'string',
+						'enum' => self::STATUSES,
+					),
+				),
 			),
 			// iCalendar RRULE without the "RRULE:" prefix, e.g. FREQ=WEEKLY;BYDAY=TU,TH;UNTIL=20270630.
 			'_datelark_rrule'         => array(
@@ -211,6 +235,101 @@ final class Meta {
 	public static function sanitize_timezone( $value ): string {
 		$value = is_string( $value ) ? trim( $value ) : '';
 		return in_array( $value, timezone_identifiers_list(), true ) ? $value : '';
+	}
+
+	/**
+	 * Keeps a venue ID only when it points to a venue.
+	 *
+	 * @param mixed $value Raw value.
+	 */
+	public static function sanitize_venue_id( $value ): int {
+		$id = absint( $value );
+		return $id && PostTypes::VENUE === get_post_type( $id ) ? $id : 0;
+	}
+
+	/**
+	 * Keeps only IDs that point to organizers, once each, in the given order.
+	 *
+	 * @param mixed $value Raw value.
+	 * @return int[]
+	 */
+	public static function sanitize_organizer_ids( $value ): array {
+		$ids = array_unique( array_map( 'absint', (array) $value ) );
+		$ids = array_filter(
+			$ids,
+			static function ( $id ) {
+				return $id && PostTypes::ORGANIZER === get_post_type( $id );
+			}
+		);
+		return array_values( $ids );
+	}
+
+	/**
+	 * Keeps only a known status; anything else becomes "scheduled".
+	 *
+	 * @param mixed $value Raw value.
+	 */
+	public static function sanitize_status( $value ): string {
+		$value = is_string( $value ) ? sanitize_key( $value ) : '';
+		return in_array( $value, self::STATUSES, true ) ? $value : 'scheduled';
+	}
+
+	/**
+	 * Refuses a REST save where the event would end before it starts.
+	 *
+	 * Runs on rest_pre_insert_datelark_event, so it covers the block editor,
+	 * imports through the API and apps. Fields not sent keep their saved value.
+	 *
+	 * @param \stdClass|\WP_Error $prepared_post Post about to be saved.
+	 * @param \WP_REST_Request    $request       Request.
+	 * @return \stdClass|\WP_Error
+	 */
+	public static function validate_rest_event( $prepared_post, \WP_REST_Request $request ) {
+		if ( is_wp_error( $prepared_post ) ) {
+			return $prepared_post;
+		}
+		$meta    = $request->get_param( 'meta' );
+		$meta    = is_array( $meta ) ? $meta : array();
+		$post_id = isset( $prepared_post->ID ) ? (int) $prepared_post->ID : 0;
+
+		$value = static function ( string $key ) use ( $meta, $post_id ) {
+			if ( array_key_exists( $key, $meta ) ) {
+				return $meta[ $key ];
+			}
+			return $post_id ? get_post_meta( $post_id, $key, true ) : '';
+		};
+
+		$start   = self::sanitize_datetime( $value( '_datelark_start' ) );
+		$end     = self::sanitize_datetime( $value( '_datelark_end' ) );
+		$all_day = rest_sanitize_boolean( $value( '_datelark_all_day' ) );
+
+		if ( ! self::is_valid_range( $start, $end, (bool) $all_day ) ) {
+			return new \WP_Error(
+				'datelark_end_before_start',
+				__( 'The event cannot end before it starts.', 'datelark' ),
+				array( 'status' => 400 )
+			);
+		}
+		return $prepared_post;
+	}
+
+	/**
+	 * Whether an end is on or after its start. Empty values always pass.
+	 * All-day events compare whole days only.
+	 *
+	 * @param string $start   Local start, Y-m-d H:i:s.
+	 * @param string $end     Local end, Y-m-d H:i:s.
+	 * @param bool   $all_day All-day event.
+	 */
+	public static function is_valid_range( string $start, string $end, bool $all_day ): bool {
+		if ( '' === $start || '' === $end ) {
+			return true;
+		}
+		if ( $all_day ) {
+			return substr( $end, 0, 10 ) >= substr( $start, 0, 10 );
+		}
+		// Same fixed format, so string order is time order.
+		return $end >= $start;
 	}
 
 	/**

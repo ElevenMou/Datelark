@@ -1,0 +1,67 @@
+/**
+ * Status, cost and event website.
+ */
+import { __ } from '@wordpress/i18n';
+import { SelectControl, TextControl } from '@wordpress/components';
+
+/**
+ * Status choices. Values match Meta::STATUSES in PHP.
+ *
+ * @return {Array<{value: string, label: string}>} Options.
+ */
+export function statusOptions() {
+	return [
+		{ value: 'scheduled', label: __( 'Scheduled', 'datelark' ) },
+		{ value: 'cancelled', label: __( 'Cancelled', 'datelark' ) },
+		{ value: 'postponed', label: __( 'Postponed', 'datelark' ) },
+		{ value: 'moved_online', label: __( 'Moved online', 'datelark' ) },
+		{ value: 'sold_out', label: __( 'Sold out', 'datelark' ) },
+	];
+}
+
+/**
+ * The Status, tickets and links section.
+ *
+ * @param {Object}                    props          Props.
+ * @param {Object}                    props.meta     Event meta.
+ * @param {(changes: Object) => void} props.setMeta  Sets several meta keys at once.
+ * @param {string}                    props.urlError Website error, if any.
+ */
+export default function DetailsSection( { meta, setMeta, urlError } ) {
+	return (
+		<>
+			<SelectControl
+				label={ __( 'Status', 'datelark' ) }
+				value={ meta._datelark_status || 'scheduled' }
+				options={ statusOptions() }
+				onChange={ ( value ) => setMeta( { _datelark_status: value } ) }
+				__nextHasNoMarginBottom
+				__next40pxDefaultSize
+			/>
+			<TextControl
+				label={ __( 'Cost', 'datelark' ) }
+				value={ meta._datelark_cost || '' }
+				onChange={ ( value ) => setMeta( { _datelark_cost: value } ) }
+				help={ __(
+					'Shown as typed, for example "Free" or "€10".',
+					'datelark'
+				) }
+				__nextHasNoMarginBottom
+				__next40pxDefaultSize
+			/>
+			<TextControl
+				label={ __( 'Event website', 'datelark' ) }
+				type="url"
+				value={ meta._datelark_url || '' }
+				onChange={ ( value ) =>
+					setMeta( { _datelark_url: value.trim() } )
+				}
+				help={ urlError || undefined }
+				className={ urlError ? 'datelark-has-error' : undefined }
+				aria-invalid={ urlError ? true : undefined }
+				__nextHasNoMarginBottom
+				__next40pxDefaultSize
+			/>
+		</>
+	);
+}
