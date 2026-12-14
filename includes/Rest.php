@@ -31,16 +31,16 @@ final class Rest {
 				'permission_callback' => '__return_true', // Public data: published events only.
 				'args'                => array(
 					'start'    => array(
-						'description' => __( 'Range start, Y-m-d, in the site time zone.', 'datelark' ),
-						'type'        => 'string',
-						'format'      => 'date',
-						'required'    => true,
+						'description'       => __( 'Range start, Y-m-d, in the site time zone.', 'datelark' ),
+						'type'              => 'string',
+						'required'          => true,
+						'validate_callback' => array( self::class, 'validate_date' ),
 					),
 					'end'      => array(
-						'description' => __( 'Range end, Y-m-d, in the site time zone (exclusive).', 'datelark' ),
-						'type'        => 'string',
-						'format'      => 'date',
-						'required'    => true,
+						'description'       => __( 'Range end, Y-m-d, in the site time zone (exclusive).', 'datelark' ),
+						'type'              => 'string',
+						'required'          => true,
+						'validate_callback' => array( self::class, 'validate_date' ),
 					),
 					'cat'      => array(
 						'type'    => 'array',
@@ -64,6 +64,27 @@ final class Rest {
 					),
 				),
 			)
+		);
+	}
+
+	/**
+	 * Accepts only real calendar dates written as Y-m-d.
+	 *
+	 * The REST schema has no "date" format, so this check is done here.
+	 *
+	 * @param mixed $value Raw value.
+	 * @return true|\WP_Error
+	 */
+	public static function validate_date( $value ) {
+		$value = is_string( $value ) ? $value : '';
+		$date  = \DateTimeImmutable::createFromFormat( '!Y-m-d', $value );
+		if ( $date && $date->format( 'Y-m-d' ) === $value ) {
+			return true;
+		}
+		return new \WP_Error(
+			'rest_invalid_param',
+			__( 'Dates must be real dates written as YYYY-MM-DD.', 'datelark' ),
+			array( 'status' => 400 )
 		);
 	}
 

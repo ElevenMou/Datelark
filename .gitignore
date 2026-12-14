@@ -5,3 +5,9 @@ vendor/
 .wp-env.override.json
 .DS_Store
 Thumbs.db
+dist/
+artifacts/
+test-results/
+.phpunit.result.cache
+.wp-env.test.override.json
+.wp-env.tec.override.json
