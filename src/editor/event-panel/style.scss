@@ -1,0 +1,66 @@
+// Event details panel. Scoped to our own class names, plus core help text
+// inside our own wrappers, so it looks the same in the 6.8 and 7.2 sidebars.
+
+.datelark-event-details__fields {
+	display: grid;
+	gap: 16px;
+}
+
+.datelark-event-details__heading {
+	margin: 8px 0 0;
+	font-size: 11px;
+	font-weight: 500;
+	line-height: 1.4;
+	text-transform: uppercase;
+}
+
+.datelark-event-details__heading:first-child {
+	margin-top: 0;
+}
+
+.datelark-date-field {
+	display: grid;
+	gap: 4px;
+}
+
+.datelark-date-field__label {
+	font-size: 11px;
+	font-weight: 500;
+	line-height: 1.4;
+	text-transform: uppercase;
+}
+
+.datelark-date-field__toggle {
+	justify-content: flex-start;
+	width: 100%;
+	height: auto;
+	min-height: 40px;
+	white-space: normal;
+	text-align: start;
+}
+
+.datelark-date-field__picker {
+	padding: 8px;
+	min-width: 260px;
+}
+
+// Same red as core's own field errors.
+.datelark-field-error,
+.datelark-has-error .components-base-control__help {
+	margin: 0;
+	color: #cc1818;
+}
+
+.datelark-organizers__list {
+	margin: 8px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.datelark-organizers__item {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	justify-content: space-between;
+	padding: 4px 0;
+}

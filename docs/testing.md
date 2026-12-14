@@ -62,7 +62,7 @@ The same steps run on GitHub under **Actions > TEC sample data > Run workflow**,
 | Workflow | When | What |
 | --- | --- | --- |
 | CI | Every pull request and every push to main | Lint, JS tests, PHP tests on WordPress 6.8 and latest with PHP 8.1 and 8.6, Plugin Check, browser test |
-| Next WordPress | Mondays, or by hand | PHP and browser tests on the WordPress version in development. Never blocks anything |
+| Next WordPress | Mondays, or by hand | PHP and browser tests on the WordPress version in development, plus the browser tests on WordPress 6.8 (our minimum, with the older editor sidebar). Never blocks anything |
 | TEC sample data | By hand | Builds `tec-sample.xml` |
 
 If the browser test fails on GitHub, open the run and download **playwright-artifacts**: it has screenshots and a trace. Open the trace at https://trace.playwright.dev.
@@ -71,9 +71,13 @@ Rule: never merge a pull request with a red check.
 
 ## Adding tests
 
-- PHP: `tests/php/SomethingTest.php`, a class that extends `WP_UnitTestCase`.
+- PHP: `tests/php/SomethingTest.php`, a class that extends `Datelark\Tests\TestCase`.
 - JavaScript: `tests/js/something.test.js`.
 - Browser: `tests/e2e/something.spec.js`.
+
+## Language tests
+
+The tests site installs French and Arabic when it starts, so the browser tests can check that dates in the event panel follow the site language. If the language packs cannot be downloaded (no internet), those two tests are skipped, not failed. To add them by hand: `npm run wp-env -- --config=.wp-env.test.json run cli wp language core install fr_FR ar`.
 
 ## Why PHPUnit 9
 

@@ -11,7 +11,7 @@ const scriptConfig = {
 	...base,
 	entry: async () => ( {
 		...( typeof baseEntry === 'function' ? await baseEntry() : baseEntry ),
-		'editor/event-sidebar': './src/editor/event-sidebar.js',
+		'editor/event-sidebar': './src/editor/event-panel/index.js',
 	} ),
 };
 
