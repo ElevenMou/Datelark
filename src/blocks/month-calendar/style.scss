@@ -1,0 +1,93 @@
+// Keep this small: colors, fonts and spacing come from the theme
+// through block supports.
+.datelark-month {
+
+	&__header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		margin-bottom: 0.75rem;
+	}
+
+	&__title {
+		margin: 0;
+		font-size: 1.25em;
+	}
+
+	&__nav {
+		text-decoration: none;
+		padding: 0.25em 0.5em;
+	}
+
+	&__grid {
+		width: 100%;
+		table-layout: fixed;
+		border-collapse: collapse;
+
+		th,
+		td {
+			border: 1px solid currentcolor;
+			border-color: rgba(127, 127, 127, 0.3);
+			vertical-align: top;
+			padding: 0.35em;
+		}
+
+		th {
+			font-size: 0.85em;
+			text-align: center;
+
+			abbr {
+				text-decoration: none;
+			}
+		}
+
+		td {
+			height: 6em;
+		}
+	}
+
+	&__day.is-other-month {
+		opacity: 0.5;
+	}
+
+	&__day.is-today &__date {
+		font-weight: 700;
+		text-decoration: underline;
+	}
+
+	&__date {
+		display: block;
+		font-size: 0.85em;
+	}
+
+	&__events {
+		list-style: none;
+		margin: 0.25em 0 0;
+		padding: 0;
+		font-size: 0.85em;
+
+		li {
+			margin: 0 0 0.25em;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+
+		time {
+			font-weight: 600;
+			margin-right: 0.25em;
+		}
+	}
+
+	&__more {
+		font-size: 0.8em;
+		opacity: 0.8;
+	}
+
+	@media (max-width: 600px) {
+
+		&__grid td {
+			height: auto;
+		}
+	}
+}
