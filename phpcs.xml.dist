@@ -10,7 +10,7 @@
 	<arg name="extensions" value="php"/>
 	<arg value="sp"/>
 
-	<config name="testVersion" value="8.2-"/>
+	<config name="testVersion" value="8.1-"/>
 	<config name="minimum_wp_version" value="6.8"/>
 
 	<rule ref="WordPress">
