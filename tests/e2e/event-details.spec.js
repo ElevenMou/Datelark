@@ -32,9 +32,11 @@ async function removePosts( requestUtils, path, ids ) {
  */
 async function openPanel( page, editor ) {
 	await editor.openDocumentSettingsSidebar();
-	const toggle = page
-		.getByRole( 'region', { name: 'Editor settings' } )
-		.getByRole( 'button', { name: 'Event details' } );
+	// Found by our own (untranslated) title, so it also works with the site in French or Arabic.
+	const toggle = page.getByRole( 'button', {
+		name: 'Event details',
+		exact: true,
+	} );
 	if ( ( await toggle.getAttribute( 'aria-expanded' ) ) === 'false' ) {
 		await toggle.focus();
 		await page.keyboard.press( 'Enter' );
