@@ -14,7 +14,7 @@ use Datelark\Rest;
 /**
  * Checks that Datelark loads and wires itself to WordPress.
  */
-class PluginTest extends \WP_UnitTestCase {
+class PluginTest extends TestCase {
 
 	public function test_constants_are_defined(): void {
 		$this->assertTrue( defined( 'DATELARK_VERSION' ) );

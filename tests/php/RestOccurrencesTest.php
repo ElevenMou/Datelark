@@ -12,7 +12,7 @@ use Datelark\PostTypes;
 /**
  * Checks GET /datelark/v1/occurrences.
  */
-class RestOccurrencesTest extends \WP_UnitTestCase {
+class RestOccurrencesTest extends TestCase {
 
 	private const ROUTE = '/datelark/v1/occurrences';
 

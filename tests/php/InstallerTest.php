@@ -12,7 +12,7 @@ use Datelark\Installer;
 /**
  * Checks the occurrences table created on activation.
  */
-class InstallerTest extends \WP_UnitTestCase {
+class InstallerTest extends TestCase {
 
 	public function test_table_name_uses_site_prefix(): void {
 		global $wpdb;

@@ -10,6 +10,7 @@
 	},
 	"scripts": {
 		"build": "wp-scripts build --blocks-manifest",
+		"postbuild": "node bin/guard-build-php.js",
 		"start": "wp-scripts start --blocks-manifest",
 		"format": "wp-scripts format src tests",
 		"plugin-zip": "wp-scripts plugin-zip",
@@ -23,7 +24,7 @@
 		"test:env:destroy": "wp-env --config=.wp-env.test.json destroy",
 		"composer": "wp-env --config=.wp-env.test.json run cli --env-cwd=wp-content/plugins/datelark composer",
 		"lint": "npm run lint:js && npm run lint:css && npm run lint:php",
-		"lint:js": "wp-scripts lint-js src tests",
+		"lint:js": "wp-scripts lint-js src tests bin",
 		"lint:css": "wp-scripts lint-style \"src/**/*.scss\"",
 		"lint:php": "wp-env --config=.wp-env.test.json run cli --env-cwd=wp-content/plugins/datelark composer lint",
 		"test": "npm run test:js && npm run test:php && npm run test:e2e",

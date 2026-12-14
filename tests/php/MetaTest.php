@@ -13,7 +13,7 @@ use Datelark\PostTypes;
 /**
  * Checks the event, venue and organizer fields and their cleaning rules.
  */
-class MetaTest extends \WP_UnitTestCase {
+class MetaTest extends TestCase {
 
 	/**
 	 * Editor user ID.

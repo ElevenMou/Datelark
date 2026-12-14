@@ -42,3 +42,4 @@ tests_add_filter(
 );
 
 require $datelark_tests_dir . '/includes/bootstrap.php';
+require __DIR__ . '/TestCase.php';

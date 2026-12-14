@@ -16,14 +16,14 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Rest {
 
-	public const NAMESPACE = 'datelark/v1';
+	public const ROUTE_NAMESPACE = 'datelark/v1';
 
 	/**
 	 * Registers routes.
 	 */
 	public static function register_routes(): void {
 		register_rest_route(
-			self::NAMESPACE,
+			self::ROUTE_NAMESPACE,
 			'/occurrences',
 			array(
 				'methods'             => \WP_REST_Server::READABLE,

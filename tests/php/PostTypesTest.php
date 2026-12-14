@@ -12,7 +12,7 @@ use Datelark\PostTypes;
 /**
  * Checks events, venues, organizers and categories.
  */
-class PostTypesTest extends \WP_UnitTestCase {
+class PostTypesTest extends TestCase {
 
 	/**
 	 * Post types that must exist and show in the REST API.
