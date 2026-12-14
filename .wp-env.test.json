@@ -3,6 +3,7 @@
 	"core": null,
 	"phpVersion": "8.6",
 	"port": 8889,
+	"testsPort": 8899,
 	"plugins": [
 		"https://downloads.wordpress.org/plugin/plugin-check.latest-stable.zip"
 	],
