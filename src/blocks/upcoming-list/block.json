@@ -1,0 +1,43 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "datelark/upcoming-list",
+	"version": "0.1.0",
+	"title": "Upcoming Events",
+	"category": "widgets",
+	"icon": "list-view",
+	"description": "A list of the next upcoming events.",
+	"keywords": [ "events", "list", "upcoming" ],
+	"textdomain": "datelark",
+	"attributes": {
+		"count": {
+			"type": "integer",
+			"default": 5
+		},
+		"categories": {
+			"type": "array",
+			"items": { "type": "integer" },
+			"default": []
+		},
+		"layout": {
+			"type": "string",
+			"enum": [ "list", "compact" ],
+			"default": "list"
+		},
+		"showExcerpt": {
+			"type": "boolean",
+			"default": true
+		}
+	},
+	"supports": {
+		"html": false,
+		"align": [ "wide", "full" ],
+		"color": { "background": true, "text": true, "link": true },
+		"typography": { "fontSize": true, "lineHeight": true },
+		"spacing": { "margin": true, "padding": true }
+	},
+	"editorScript": "file:./index.js",
+	"editorStyle": "file:./index.css",
+	"style": "file:./style-index.css",
+	"render": "file:./render.php"
+}

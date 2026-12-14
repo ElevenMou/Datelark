@@ -1,0 +1,7 @@
+node_modules/
+build/
+vendor/
+*.zip
+.wp-env.override.json
+.DS_Store
+Thumbs.db
