@@ -21,8 +21,17 @@ define( 'DATELARK_DIR', plugin_dir_path( __FILE__ ) );
 define( 'DATELARK_URL', plugin_dir_url( __FILE__ ) );
 
 /*
- * Small PSR-4 style autoloader: Datelark\Foo\Bar -> includes/Foo/Bar.php.
- * Swap for Composer's autoloader once third-party libraries are added.
+ * Third-party code, copied into vendor-prefixed/ under the Datelark\Vendor\
+ * namespace by Strauss (see composer.json), so it never clashes with another
+ * plugin's copy. Built by `composer install`; shipped in the release zip.
+ * If it is missing, repeat rules are ignored and an admin notice says so.
+ */
+if ( is_readable( __DIR__ . '/vendor-prefixed/autoload.php' ) ) {
+	require_once __DIR__ . '/vendor-prefixed/autoload.php';
+}
+
+/*
+ * Small PSR-4 style autoloader for our own classes: Datelark\Foo\Bar -> includes/Foo/Bar.php.
  */
 spl_autoload_register(
 	static function ( string $class_name ): void {

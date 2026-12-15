@@ -98,10 +98,17 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.6'
+          tools: composer
+          coverage: none
+
       - name: Build the plugin zip, as users will get it
         run: |
           npm ci
           npm run build
+          composer install --no-dev --no-interaction --no-progress
           npm run plugin-zip
           unzip -q datelark.zip -d dist
 
@@ -125,6 +132,7 @@ jobs:
       - run: npm run build
       - run: npx playwright install chromium --with-deps
       - run: npm run test:env
+      - run: npm run composer -- install --no-interaction --no-progress
       - run: npm run test:e2e
 
       - name: Keep screenshots and traces of failures

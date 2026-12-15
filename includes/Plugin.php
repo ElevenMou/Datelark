@@ -51,5 +51,23 @@ final class Plugin {
 		AdminList::hooks();
 
 		Occurrences::hooks();
+
+		if ( ! Recurrence::library_available() ) {
+			add_action( 'admin_notices', array( self::class, 'missing_library_notice' ) );
+		}
+	}
+
+	/**
+	 * Warns admins when the bundled repeat-rule library is missing, which only
+	 * happens with a copy built from source without `composer install`.
+	 */
+	public static function missing_library_notice(): void {
+		if ( ! current_user_can( 'activate_plugins' ) ) {
+			return;
+		}
+		wp_admin_notice(
+			esc_html__( 'Datelark is missing its bundled files, so repeating events show only their first date. Please reinstall the plugin from wordpress.org.', 'datelark' ),
+			array( 'type' => 'error' )
+		);
 	}
 }

@@ -11,3 +11,5 @@ test-results/
 .phpunit.result.cache
 .wp-env.test.override.json
 .wp-env.tec.override.json
+bin/strauss.phar
+vendor-prefixed/
