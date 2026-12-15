@@ -7,7 +7,7 @@
  * the field. A rule the fields cannot show, for example one sent through the
  * REST API, is kept as it is and shown as "Custom repeat".
  */
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _x, sprintf } from '@wordpress/i18n';
 import { useInstanceId } from '@wordpress/compose';
 import {
 	Button,
@@ -32,7 +32,6 @@ import {
 	describeRule,
 	fieldErrors,
 	fieldsToRule,
-	monthlyModes,
 	ruleToFields,
 	startInfo,
 } from '../../shared/rrule';
@@ -140,9 +139,12 @@ export default function RepeatSection( { meta, setMeta, onErrors } ) {
 	const startMatches =
 		! info ||
 		( ( fields.freq !== 'YEARLY' || fields.month === info.month ) &&
-			( fields.monthly !== 'day' ||
-				fields.monthDay === info.day ||
-				( fields.monthDay === -1 && info.isLastDay ) ) );
+			( fields.monthly === 'weekday'
+				? fields.weekday === info.code &&
+					( fields.position === info.nth ||
+						( fields.position === -1 && info.isLastWeek ) )
+				: fields.monthDay === info.day ||
+					( fields.monthDay === -1 && info.isLastDay ) ) );
 	const summary = describeRule( rule, start, dateSettings );
 	const weekdays = dateSettings.l10n.weekdays;
 	const dayOrder = [
@@ -315,34 +317,97 @@ export default function RepeatSection( { meta, setMeta, onErrors } ) {
 						<RadioControl
 							label={ __( 'On', 'datelark' ) }
 							selected={ fields.monthly }
-							options={ monthlyModes( start )
-								.filter( ( mode ) => mode !== 'lastDay' )
-								.map( ( mode ) => ( {
-									value: mode,
-									label:
-										mode === 'day'
-											? __(
-													'A day of the month',
-													'datelark'
-												)
-											: describeRule(
-													fieldsToRule(
-														{
-															...fields,
-															interval: 1,
-															monthly: mode,
-															ends: 'never',
-														},
-														start,
-														startOfWeek
-													),
-													start,
-													dateSettings
-												),
-								} ) ) }
+							options={ [
+								{
+									value: 'day',
+									label: __(
+										'A day of the month',
+										'datelark'
+									),
+								},
+								{
+									value: 'weekday',
+									label: __(
+										'A week day of the month',
+										'datelark'
+									),
+								},
+							] }
 							onChange={ ( monthly ) => update( { monthly } ) }
 						/>
 					) }
+
+					{ [ 'MONTHLY', 'YEARLY' ].includes( fields.freq ) &&
+						fields.monthly === 'weekday' && (
+							<div className="datelark-repeat__weekday">
+								<SelectControl
+									__next40pxDefaultSize
+									label={ __( 'Which', 'datelark' ) }
+									value={ String( fields.position ) }
+									options={ [
+										{
+											value: '1',
+											label: _x(
+												'First',
+												'which week day of the month',
+												'datelark'
+											),
+										},
+										{
+											value: '2',
+											label: _x(
+												'Second',
+												'which week day of the month',
+												'datelark'
+											),
+										},
+										{
+											value: '3',
+											label: _x(
+												'Third',
+												'which week day of the month',
+												'datelark'
+											),
+										},
+										{
+											value: '4',
+											label: _x(
+												'Fourth',
+												'which week day of the month',
+												'datelark'
+											),
+										},
+										{
+											value: '-1',
+											label: _x(
+												'Last',
+												'which week day of the month',
+												'datelark'
+											),
+										},
+									] }
+									onChange={ ( position ) =>
+										update( {
+											position: Number( position ),
+										} )
+									}
+								/>
+								<SelectControl
+									__next40pxDefaultSize
+									label={ __( 'Week day', 'datelark' ) }
+									value={ fields.weekday }
+									options={ dayOrder.map( ( code ) => ( {
+										value: code,
+										label: weekdays[
+											DAY_CODES.indexOf( code )
+										],
+									} ) ) }
+									onChange={ ( weekday ) =>
+										update( { weekday } )
+									}
+								/>
+							</div>
+						) }
 
 					{ [ 'MONTHLY', 'YEARLY' ].includes( fields.freq ) &&
 						fields.monthly === 'day' && (

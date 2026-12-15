@@ -15,7 +15,6 @@ import {
 	fieldErrors,
 	fieldsToRule,
 	followStart,
-	monthlyModes,
 	normalizeRule,
 	ruleToFields,
 } from '../../src/shared/rrule';
@@ -100,6 +99,58 @@ describe( 'ruleToFields and fieldsToRule', () => {
 	} );
 } );
 
+describe( 'a chosen week day of the month', () => {
+	it.each( [
+		[ 'FREQ=MONTHLY;BYDAY=2MO', 2, 'MO', 'Monthly on the second Monday' ],
+		[ 'FREQ=MONTHLY;BYDAY=-1FR', -1, 'FR', 'Monthly on the last Friday' ],
+		[ 'FREQ=MONTHLY;BYDAY=1TU', 1, 'TU', 'Monthly on the first Tuesday' ],
+	] )( 'reads and writes %s', ( rule, position, weekday, words ) => {
+		const { kind, fields } = ruleToFields( rule, START );
+		expect( kind ).toBe( 'simple' );
+		expect( fields.monthly ).toBe( 'weekday' );
+		expect( fields.position ).toBe( position );
+		expect( fields.weekday ).toBe( weekday );
+		expect( fieldsToRule( fields, START ) ).toBe( rule );
+		expect( describeRule( rule, START ) ).toBe( words );
+	} );
+
+	it( "offers the start date's own week day first", () => {
+		// Friday 29 January 2027 is the fifth Friday, so "the last".
+		const fields = defaultFields( 'MONTHLY', '2027-01-29 19:00:00' );
+		expect( fields.position ).toBe( -1 );
+		expect( fields.weekday ).toBe( 'FR' );
+		expect(
+			fieldsToRule(
+				{ ...fields, monthly: 'weekday' },
+				'2027-01-29 19:00:00'
+			)
+		).toBe( 'FREQ=MONTHLY;BYDAY=-1FR' );
+	} );
+
+	it( 'keeps a picked week day when the start moves', () => {
+		expect(
+			followStart(
+				'FREQ=MONTHLY;BYDAY=2MO',
+				START,
+				'2027-01-06 19:00:00'
+			)
+		).toBe( 'FREQ=MONTHLY;BYDAY=2MO' );
+	} );
+
+	it( 'writes the chosen month for a yearly week day', () => {
+		const fields = {
+			...defaultFields( 'YEARLY', START ),
+			monthly: 'weekday',
+			month: 11,
+			position: 4,
+			weekday: 'TH',
+		};
+		expect( fieldsToRule( fields, START ) ).toBe(
+			'FREQ=YEARLY;BYMONTH=11;BYDAY=4TH'
+		);
+	} );
+} );
+
 describe( 'a chosen day and month', () => {
 	it( 'reads and writes a monthly day other than the start', () => {
 		const { kind, fields } = ruleToFields(
@@ -160,27 +211,6 @@ describe( 'a chosen day and month', () => {
 	} );
 } );
 
-describe( 'monthlyModes', () => {
-	it( 'offers the last week day only in the last week', () => {
-		expect( monthlyModes( '2027-01-26 19:00:00' ) ).toContain( 'last' );
-		expect( monthlyModes( START ) ).not.toContain( 'last' );
-	} );
-
-	it( 'offers the last day only on the last day', () => {
-		expect( monthlyModes( '2027-02-28 19:00:00' ) ).toContain( 'lastDay' );
-		expect( monthlyModes( '2027-02-27 19:00:00' ) ).not.toContain(
-			'lastDay'
-		);
-	} );
-
-	it( 'offers no "fifth" week day', () => {
-		expect( monthlyModes( '2027-01-29 19:00:00' ) ).toEqual( [
-			'day',
-			'last',
-		] );
-	} );
-} );
-
 describe( 'followStart', () => {
 	it( 'moves "day 15" to "day 16"', () => {
 		expect(
@@ -205,10 +235,20 @@ describe( 'followStart', () => {
 		).toBe( 'FREQ=WEEKLY;BYDAY=TU,TH' );
 	} );
 
-	it( 'falls back when "the last Tuesday" no longer fits', () => {
+	it( 'keeps "the last Tuesday", a choice, when the start moves', () => {
 		expect(
 			followStart(
 				'FREQ=MONTHLY;BYDAY=-1TU',
+				'2027-01-26 19:00:00',
+				START
+			)
+		).toBe( 'FREQ=MONTHLY;BYDAY=-1TU' );
+	} );
+
+	it( 'moves "the fourth Tuesday" along with its start', () => {
+		expect(
+			followStart(
+				'FREQ=MONTHLY;BYDAY=4TU',
 				'2027-01-26 19:00:00',
 				START
 			)

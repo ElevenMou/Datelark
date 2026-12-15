@@ -232,27 +232,14 @@ export function startInfo( start ) {
 }
 
 /**
- * Ways a monthly or yearly event can fall, offered for this start date.
+ * Which week of the month a date falls in, as the repeat picker offers it:
+ * 1 to 4, or -1 for "the last" when it is the fifth.
  *
- * @param {string} start Local start.
- * @return {string[]} Some of 'day', 'nth', 'last', 'lastDay'.
+ * @param {Object} info startInfo().
+ * @return {number} Position.
  */
-export function monthlyModes( start ) {
-	const info = startInfo( start );
-	if ( ! info ) {
-		return [ 'day' ];
-	}
-	const modes = [ 'day' ];
-	if ( info.nth <= 4 ) {
-		modes.push( 'nth' );
-	}
-	if ( info.isLastWeek ) {
-		modes.push( 'last' );
-	}
-	if ( info.isLastDay ) {
-		modes.push( 'lastDay' );
-	}
-	return modes;
+function startPosition( info ) {
+	return info.nth <= 4 ? info.nth : -1;
 }
 
 /**
@@ -270,6 +257,8 @@ export function defaultFields( freq, start ) {
 		days: info ? [ info.code ] : [ 'MO' ],
 		monthly: 'day',
 		monthDay: info ? info.day : 1,
+		position: info ? startPosition( info ) : 1,
+		weekday: info ? info.code : 'MO',
 		month: info ? info.month : 1,
 		ends: 'never',
 		until: '',
@@ -278,24 +267,18 @@ export function defaultFields( freq, start ) {
 }
 
 /**
- * The monthly or yearly day part for a mode and start.
+ * The monthly or yearly day part of the fields.
  *
- * @param {string} mode   'day', 'nth', 'last' or 'lastDay'.
+ * @param {Object} fields Fields: monthly is 'day' (monthDay) or 'weekday' (position and weekday).
  * @param {Object} info   startInfo().
- * @param {number} chosen Chosen day of the month for 'day': 1 to 31, or -1 for the last day.
  * @return {Object} BYMONTHDAY or BYDAY part.
  */
-function dayPart( mode, info, chosen ) {
-	switch ( mode ) {
-		case 'nth':
-			return { BYDAY: `${ Math.min( info.nth, 4 ) }${ info.code }` };
-		case 'last':
-			return { BYDAY: `-1${ info.code }` };
-		case 'lastDay':
-			return { BYMONTHDAY: '-1' };
-		default:
-			return { BYMONTHDAY: String( chosen || info.day ) };
+function dayPart( fields, info ) {
+	if ( fields.monthly === 'weekday' ) {
+		const position = Number( fields.position ) || startPosition( info );
+		return { BYDAY: `${ position }${ fields.weekday || info.code }` };
 	}
+	return { BYMONTHDAY: String( Number( fields.monthDay ) || info.day ) };
 }
 
 /**
@@ -336,17 +319,11 @@ export function fieldsToRule( fields, start, startOfWeek = 1 ) {
 		}
 	}
 	if ( fields.freq === 'MONTHLY' ) {
-		Object.assign(
-			parts,
-			dayPart( fields.monthly, info, Number( fields.monthDay ) )
-		);
+		Object.assign( parts, dayPart( fields, info ) );
 	}
 	if ( fields.freq === 'YEARLY' ) {
 		parts.BYMONTH = String( Number( fields.month ) || info.month );
-		Object.assign(
-			parts,
-			dayPart( fields.monthly, info, Number( fields.monthDay ) )
-		);
+		Object.assign( parts, dayPart( fields, info ) );
 	}
 	if ( fields.ends === 'count' ) {
 		parts.COUNT = String( Number( fields.count ) || 0 );
@@ -416,9 +393,12 @@ export function ruleToFields( rule, start, startOfWeek = 1 ) {
 		) {
 			fields.month = Number( parts.BYMONTH );
 		}
-		// "The last day" is the day list's last entry, not a mode of its own.
-		const modes = monthlyModes( start ).filter( ( m ) => m !== 'lastDay' );
-		const mode = modes.find(
+		const weekday = /^\+?(-1|[1-4])([A-Z]{2})$/.exec( parts.BYDAY || '' );
+		if ( weekday ) {
+			fields.position = Number( weekday[ 1 ] );
+			fields.weekday = weekday[ 2 ];
+		}
+		const mode = [ 'day', 'weekday' ].find(
 			( candidate ) =>
 				fieldsToRule(
 					{ ...fields, monthly: candidate, ends: 'never' },
@@ -491,11 +471,11 @@ export function followStart( rule, oldStart, newStart, startOfWeek = 1 ) {
 	if ( fields.month === before.month ) {
 		next.month = after.month;
 	}
-	if ( ! monthlyModes( newStart ).includes( next.monthly ) ) {
-		next.monthly = next.monthly === 'last' ? 'nth' : 'day';
-		if ( ! monthlyModes( newStart ).includes( next.monthly ) ) {
-			next.monthly = 'day';
-		}
+	if ( fields.weekday === before.code ) {
+		next.weekday = after.code;
+	}
+	if ( fields.position === startPosition( before ) ) {
+		next.position = startPosition( after );
 	}
 	return fieldsToRule( next, newStart, startOfWeek );
 }

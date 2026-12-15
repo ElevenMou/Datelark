@@ -278,7 +278,7 @@ test.describe( 'Repeat editor', () => {
 		expect( edited[ 0 ].title ).toBe( 'Repeat yoga in the park' );
 	} );
 
-	test( 'repeats monthly and yearly on a chosen day', async ( {
+	test( 'repeats monthly and yearly on a chosen day or week day', async ( {
 		admin,
 		page,
 		requestUtils,
@@ -320,6 +320,20 @@ test.describe( 'Repeat editor', () => {
 		await expect(
 			page.getByText( 'The event still takes place on its start date' )
 		).toBeVisible();
+
+		await page
+			.getByRole( 'radio', { name: 'A week day of the month' } )
+			.check();
+		await page
+			.getByRole( 'combobox', { name: 'Which' } )
+			.selectOption( 'Second' );
+		await page
+			.getByRole( 'combobox', { name: 'Week day' } )
+			.selectOption( 'Monday' );
+		await expect.poll( rule ).toBe( 'FREQ=MONTHLY;BYDAY=2MO' );
+		await expect( page.locator( '.datelark-repeat__summary' ) ).toHaveText(
+			'Monthly on the second Monday'
+		);
 
 		await page
 			.getByRole( 'combobox', { name: 'Repeats' } )
