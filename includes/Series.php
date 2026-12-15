@@ -105,16 +105,15 @@ final class Series {
 		}
 		$ids = get_posts(
 			array(
-				'post_type'        => PostTypes::EVENT,
-				'post_status'      => $statuses,
-				'posts_per_page'   => Recurrence::MAX_ROWS,
-				'fields'           => 'ids',
-				'no_found_rows'    => true,
-				'suppress_filters' => true,
-				'orderby'          => 'ID',
-				'order'            => 'ASC',
-				'meta_key'         => self::SERIES_ID_META, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- runs on save and in the editor, never on the front end.
-				'meta_value'       => (string) $series_id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- as above.
+				'post_type'      => PostTypes::EVENT,
+				'post_status'    => $statuses,
+				'posts_per_page' => Recurrence::MAX_ROWS,
+				'fields'         => 'ids',
+				'no_found_rows'  => true,
+				'orderby'        => 'ID',
+				'order'          => 'ASC',
+				'meta_key'       => self::SERIES_ID_META, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- runs on save and in the editor, never on the front end.
+				'meta_value'     => (string) $series_id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- as above.
 			)
 		);
 		$ids = array_map( 'intval', $ids );
@@ -196,8 +195,8 @@ final class Series {
 		}
 
 		$table = Installer::occurrences_table();
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- our own table.
-		$row = $wpdb->get_row( $wpdb->prepare( "SELECT start_local, end_local FROM {$table} WHERE event_id = %d AND start_local >= %s AND start_local <= %s ORDER BY start_local ASC LIMIT 1", $series_id, $day . ' 00:00:00', $day . ' 23:59:59' ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- our own table.
+		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT start_local, end_local FROM %i WHERE event_id = %d AND start_local >= %s AND start_local <= %s ORDER BY start_local ASC LIMIT 1', $table, $series_id, $day . ' 00:00:00', $day . ' 23:59:59' ) );
 		if ( ! $row ) {
 			return new \WP_Error( 'datelark_not_a_date', __( 'This day is not one of the event’s dates.', 'datelark' ), array( 'status' => 400 ) );
 		}
