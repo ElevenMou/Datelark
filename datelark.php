@@ -3,7 +3,7 @@
  * Plugin Name:       Datelark
  * Description:       A light, block-editor-first events calendar with recurring events, month and list blocks, and calendar export.
  * Version:           0.1.0
- * Requires at least: 6.8
+ * Requires at least: 6.9
  * Requires PHP:      8.1
  * Author:            Moussa Saidi
  * License:           GPL-2.0-or-later

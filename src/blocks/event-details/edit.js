@@ -1,11 +1,27 @@
 import { __ } from '@wordpress/i18n';
 import { InspectorControls, useBlockProps } from '@wordpress/block-editor';
-import { PanelBody, SelectControl } from '@wordpress/components';
-import ServerSideRender from '@wordpress/server-side-render';
+import { PanelBody, SelectControl, ToggleControl } from '@wordpress/components';
+import { ServerSideRender } from '@wordpress/server-side-render';
 
 /**
- * The editor shows the same markup as the front end, rendered by the server,
- * so templates look right in the Site Editor.
+ * Shown while the server has nothing to show: no event yet.
+ */
+function Empty() {
+	return (
+		<p className="datelark-details__placeholder">
+			{ __(
+				'Event details appear here: date, time, venue and more.',
+				'datelark'
+			) }
+		</p>
+	);
+}
+
+/**
+ * The editor shows the markup the server renders for the page, so the
+ * preview matches the front end. Block supports (colors, spacing) stay on
+ * this wrapper only, so they are not applied twice. In a template, with no
+ * event in context, the server shows the newest event.
  *
  * @param {Object}                       props               Block props.
  * @param {Object}                       props.attributes    Block attributes.
@@ -15,6 +31,16 @@ import ServerSideRender from '@wordpress/server-side-render';
 export default function Edit( { attributes, setAttributes, context } ) {
 	const blockProps = useBlockProps();
 	const isEvent = context?.postType === 'datelark_event' && context?.postId;
+	// In a template, the server previews the newest event.
+	const isTemplate =
+		! context?.postType ||
+		[ 'wp_template', 'wp_template_part' ].includes( context.postType );
+	let urlQueryArgs = {};
+	if ( isEvent ) {
+		urlQueryArgs = { post_id: context.postId };
+	} else if ( isTemplate ) {
+		urlQueryArgs = { datelark_preview: 1 };
+	}
 
 	return (
 		<div { ...blockProps }>
@@ -36,22 +62,31 @@ export default function Edit( { attributes, setAttributes, context } ) {
 						] }
 						onChange={ ( layout ) => setAttributes( { layout } ) }
 					/>
+					{ attributes.layout === 'full' && (
+						<ToggleControl
+							label={ __(
+								'Show "Add to calendar" links',
+								'datelark'
+							) }
+							help={ __(
+								'Shown for dates that have not ended yet.',
+								'datelark'
+							) }
+							checked={ attributes.showCalendarLinks }
+							onChange={ ( showCalendarLinks ) =>
+								setAttributes( { showCalendarLinks } )
+							}
+						/>
+					) }
 				</PanelBody>
 			</InspectorControls>
-			{ isEvent ? (
-				<ServerSideRender
-					block="datelark/event-details"
-					attributes={ attributes }
-					urlQueryArgs={ { post_id: context.postId } }
-				/>
-			) : (
-				<p className="datelark-details__placeholder">
-					{ __(
-						'Event details appear here: date, time, venue and more.',
-						'datelark'
-					) }
-				</p>
-			) }
+			<ServerSideRender
+				block="datelark/event-details"
+				attributes={ attributes }
+				skipBlockSupportAttributes
+				urlQueryArgs={ urlQueryArgs }
+				EmptyResponsePlaceholder={ Empty }
+			/>
 		</div>
 	);
 }

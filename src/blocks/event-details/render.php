@@ -12,6 +12,7 @@
  * @package Datelark
  */
 
+use Datelark\Bindings;
 use Datelark\Details;
 use Datelark\PostTypes;
 
@@ -21,12 +22,18 @@ $datelark_id = (int) ( $block->context['postId'] ?? 0 );
 if ( ! $datelark_id ) {
 	$datelark_id = (int) get_the_ID();
 }
+// Editor preview of a template (the editor asks with datelark_preview): show
+// the newest event, as the bound blocks do. Nowhere else.
+// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only preview flag.
+if ( ( ! $datelark_id || PostTypes::EVENT !== get_post_type( $datelark_id ) ) && ( wp_is_serving_rest_request() || did_action( 'rest_api_init' ) ) && ! empty( $_GET['datelark_preview'] ) && current_user_can( 'edit_posts' ) ) {
+	$datelark_id = Bindings::sample_event_id();
+}
 if ( ! $datelark_id || PostTypes::EVENT !== get_post_type( $datelark_id ) ) {
 	return;
 }
 
 $datelark_compact = 'compact' === ( $attributes['layout'] ?? 'full' );
-$datelark_html    = Details::html( $datelark_id, $datelark_compact );
+$datelark_html    = Details::html( $datelark_id, $datelark_compact, ! empty( $attributes['showCalendarLinks'] ) );
 if ( '' === $datelark_html ) {
 	return;
 }

@@ -316,6 +316,11 @@ final class Permalinks {
 			return;
 		}
 		if ( self::REDIRECT === $what && '' !== $value ) {
+			// A calendar file asked for at an old address still ends as a calendar file.
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only.
+			if ( isset( $_GET[ Calendar::QUERY_VAR ] ) ) {
+				$value = add_query_arg( Calendar::QUERY_VAR, '1', $value );
+			}
 			if ( wp_safe_redirect( $value, 301, 'Datelark' ) ) {
 				exit;
 			}

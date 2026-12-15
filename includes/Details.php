@@ -41,11 +41,12 @@ final class Details {
 	 *
 	 * @param int  $event_id Event post ID.
 	 * @param bool $compact  Date, time and venue only (for lists).
+	 * @param bool $calendar Show the "Add to calendar" links (full layout only).
 	 * @return string HTML, escaped.
 	 */
-	public static function html( int $event_id, bool $compact = false ): string {
-		// A password-protected event keeps its details behind the password too.
-		if ( PostTypes::EVENT !== get_post_type( $event_id ) || post_password_required( $event_id ) ) {
+	public static function html( int $event_id, bool $compact = false, bool $calendar = true ): string {
+		// A password-protected or hidden event keeps its details hidden too.
+		if ( ! Fields::can_show( $event_id ) ) {
 			return '';
 		}
 		$row = Permalinks::occurrence_for( $event_id );
@@ -95,6 +96,10 @@ final class Details {
 			if ( '' !== $online ) {
 				$items[] = array( __( 'Online', 'datelark' ), self::link( $online, __( 'Join online', 'datelark' ) ) );
 			}
+
+			if ( $calendar && $row && self::show_calendar_links( $event_id ) && Calendar::offers( $event_id, $row ) ) {
+				$items[] = array( __( 'Add to calendar', 'datelark' ), self::calendar_links_html( $event_id, $row ) );
+			}
 		}
 
 		$status = (string) get_post_meta( $event_id, '_datelark_status', true );
@@ -123,16 +128,11 @@ final class Details {
 	 */
 	private static function when_items( object $row, int $event_id ): array {
 		$date_format = (string) get_option( 'date_format' );
-		$all_day     = (bool) (int) $row->all_day;
-		$start_day   = substr( $row->start_local, 0, 10 );
-		// All-day rows end at 23:59:59 of their last day; one second back also
-		// handles an end written as the next midnight.
-		$end_local = $all_day ? gmdate( 'Y-m-d H:i:s', (int) strtotime( $row->end_local . ' UTC -1 second' ) ) : $row->end_local;
-		$end_day   = substr( $end_local, 0, 10 );
-		// A timed event that ends at midnight still ends on its start day.
-		if ( ! $all_day && str_ends_with( $row->end_local, ' 00:00:00' ) ) {
-			$end_day = substr( gmdate( 'Y-m-d H:i:s', (int) strtotime( $row->end_local . ' UTC -1 second' ) ), 0, 10 );
-		}
+		$span        = self::span( $row );
+		$all_day     = $span['all_day'];
+		$start_day   = $span['start_day'];
+		$end_local   = $span['end_local'];
+		$end_day     = $span['end_day'];
 
 		if ( ! $all_day && $end_day > $start_day ) {
 			// Several days with times: pair each date with its time, so it does
@@ -178,7 +178,7 @@ final class Details {
 	 *
 	 * @param int $event_id Event post ID.
 	 */
-	private static function event_timezone_label( int $event_id ): string {
+	public static function event_timezone_label( int $event_id ): string {
 		$tz = Meta::event_timezone( $event_id );
 		return wp_timezone()->getName() === $tz->getName() ? '' : str_replace( '_', ' ', $tz->getName() );
 	}
@@ -190,13 +190,79 @@ final class Details {
 	 * @param string $date_format Date format.
 	 */
 	private static function date_and_time( string $local, string $date_format ): string {
-		$label = sprintf(
+		return self::time_tag( $local, self::date_and_time_text( $local, $date_format ), false );
+	}
+
+	/**
+	 * A local wall time as "date, time" text.
+	 *
+	 * @param string $local       Local wall time.
+	 * @param string $date_format Date format.
+	 */
+	public static function date_and_time_text( string $local, string $date_format ): string {
+		return sprintf(
 			/* translators: 1: a date, 2: a time of day. */
 			__( '%1$s, %2$s', 'datelark' ),
 			Blocks::format_local( $local, $date_format ),
 			Blocks::format_local( $local )
 		);
-		return self::time_tag( $local, $label, false );
+	}
+
+	/**
+	 * The days an occurrence covers.
+	 *
+	 * All-day rows end at 23:59:59 of their last day; one second back also
+	 * handles an end written as the next midnight. A timed event that ends at
+	 * midnight still ends on the day before.
+	 *
+	 * @param object $row Occurrence row.
+	 * @return array{all_day: bool, start_day: string, end_local: string, end_day: string}
+	 */
+	public static function span( object $row ): array {
+		$all_day   = (bool) (int) $row->all_day;
+		$end_local = $all_day ? gmdate( 'Y-m-d H:i:s', (int) strtotime( $row->end_local . ' UTC -1 second' ) ) : $row->end_local;
+		$end_day   = substr( $end_local, 0, 10 );
+		if ( ! $all_day && str_ends_with( $row->end_local, ' 00:00:00' ) ) {
+			$end_day = substr( gmdate( 'Y-m-d H:i:s', (int) strtotime( $row->end_local . ' UTC -1 second' ) ), 0, 10 );
+		}
+		return array(
+			'all_day'   => $all_day,
+			'start_day' => substr( $row->start_local, 0, 10 ),
+			'end_local' => $end_local,
+			'end_day'   => $end_day,
+		);
+	}
+
+	/**
+	 * Whether the "Add to calendar" row is shown for an event.
+	 *
+	 * @param int $event_id Event post ID.
+	 */
+	private static function show_calendar_links( int $event_id ): bool {
+		/**
+		 * Filters whether event details show the "Add to calendar" links.
+		 *
+		 * The Event Details block also has its own setting; this filter is the
+		 * way to hide them in classic themes.
+		 *
+		 * @param bool $show     Default true.
+		 * @param int  $event_id Event post ID.
+		 */
+		return (bool) apply_filters( 'datelark_show_calendar_links', true, $event_id );
+	}
+
+	/**
+	 * Google Calendar and .ics links for one date.
+	 *
+	 * @param int    $event_id Event post ID.
+	 * @param object $row      Occurrence row.
+	 */
+	private static function calendar_links_html( int $event_id, object $row ): string {
+		return '<span class="datelark-details__calendar">'
+			. '<a href="' . esc_url( Calendar::google_url( $event_id, $row ) ) . '" rel="nofollow noopener" target="_blank">' . esc_html__( 'Google Calendar', 'datelark' ) . '<span class="screen-reader-text"> ' . esc_html__( '(opens in a new tab)', 'datelark' ) . '</span></a>'
+			. ' <span aria-hidden="true">·</span> '
+			. '<a href="' . esc_url( Calendar::ics_url( $event_id, $row ) ) . '" rel="nofollow" download>' . esc_html__( 'Download .ics', 'datelark' ) . '</a>'
+			. '</span>';
 	}
 
 	/**

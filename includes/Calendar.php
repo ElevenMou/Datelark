@@ -1,0 +1,292 @@
+<?php
+/**
+ * "Add to calendar": the Google Calendar link and a one-date .ics file.
+ *
+ * The full calendar feed and subscribe buttons come later; this file only
+ * covers adding the one date a visitor is looking at.
+ *
+ * @package Datelark
+ */
+
+namespace Datelark;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Builds calendar links and serves single-date .ics files.
+ */
+final class Calendar {
+
+	/**
+	 * Query argument that turns an event address into its .ics file. Prefixed,
+	 * so it never clashes with another calendar plugin left active during a move.
+	 */
+	public const QUERY_VAR = 'datelark_ics';
+
+	/**
+	 * Registers hooks.
+	 */
+	public static function hooks(): void {
+		// Before redirect_canonical (priority 10) and after the date page is resolved on `wp`.
+		add_action( 'template_redirect', array( self::class, 'serve' ), 1 );
+	}
+
+	/**
+	 * Whether calendar links are offered for a date: a public event, a date
+	 * that has not ended, and not cancelled.
+	 *
+	 * @param int    $event_id Event post ID.
+	 * @param object $row      Occurrence row.
+	 */
+	public static function offers( int $event_id, object $row ): bool {
+		if ( ! is_post_publicly_viewable( $event_id ) || post_password_required( $event_id ) ) {
+			return false;
+		}
+		if ( 'cancelled' === get_post_meta( $event_id, '_datelark_status', true ) ) {
+			return false;
+		}
+		return $row->end_utc >= Clock::now()->format( Meta::DATETIME_FORMAT );
+	}
+
+	/**
+	 * Google Calendar's "new event" address, filled in for one date.
+	 *
+	 * @param int    $event_id Event post ID.
+	 * @param object $row      Occurrence row.
+	 */
+	public static function google_url( int $event_id, object $row ): string {
+		[ $start, $end ] = self::google_dates( $row );
+		$args            = array(
+			'action'   => 'TEMPLATE',
+			'text'     => self::plain_title( $event_id ),
+			'dates'    => $start . '/' . $end,
+			// Line breaks would be stripped from the link, so parts are joined on one line.
+			'details'  => str_replace( "\n\n", ' — ', self::description( $event_id, $row ) ),
+			'location' => self::location( $event_id ),
+		);
+		$args            = array_filter( $args, 'strlen' );
+		return 'https://calendar.google.com/calendar/render?' . http_build_query( $args, '', '&', PHP_QUERY_RFC3986 );
+	}
+
+	/**
+	 * The address of the .ics file for one date.
+	 *
+	 * @param int    $event_id Event post ID.
+	 * @param object $row      Occurrence row.
+	 */
+	public static function ics_url( int $event_id, object $row ): string {
+		return add_query_arg( self::QUERY_VAR, '1', Permalinks::occurrence_url( $event_id, $row->start_local ) );
+	}
+
+	/**
+	 * On `template_redirect`: sends the .ics file of the event date being
+	 * viewed, or a 404 when the event is not public.
+	 */
+	public static function serve(): void {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a read-only download.
+		if ( ! isset( $_GET[ self::QUERY_VAR ] ) || ! is_singular( PostTypes::EVENT ) ) {
+			return;
+		}
+		$event_id = (int) get_queried_object_id();
+		$row      = Permalinks::occurrence_for( $event_id );
+		if ( ! $row || ! is_post_publicly_viewable( $event_id ) || post_password_required( $event_id ) ) {
+			global $wp_query;
+			$wp_query->set_404();
+			status_header( 404 );
+			nocache_headers();
+			return;
+		}
+
+		$slug = (string) get_post_field( 'post_name', $event_id );
+		$name = sanitize_file_name( ( '' !== $slug ? $slug : 'event' ) . '-' . substr( $row->start_local, 0, 10 ) . '.ics' );
+
+		status_header( 200 );
+		header( 'Content-Type: text/calendar; charset=utf-8' );
+		header( 'Content-Disposition: attachment; filename="' . $name . '"' );
+		header( 'X-Robots-Tag: noindex, nofollow', true );
+		echo self::ics( $event_id, $row ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a text/calendar file, escaped for iCalendar in ics().
+		exit;
+	}
+
+	/**
+	 * A one-date iCalendar file (RFC 5545).
+	 *
+	 * Timed dates are written in UTC, which every calendar reads without time
+	 * zone blocks; all-day dates are plain dates with the day after the last
+	 * day as the end, as the standard asks.
+	 *
+	 * @param int    $event_id Event post ID.
+	 * @param object $row      Occurrence row.
+	 */
+	public static function ics( int $event_id, object $row ): string {
+		$lines = array(
+			'BEGIN:VCALENDAR',
+			'VERSION:2.0',
+			'PRODID:-//Datelark//Datelark ' . DATELARK_VERSION . '//EN',
+			'CALSCALE:GREGORIAN',
+			'METHOD:PUBLISH',
+			'BEGIN:VEVENT',
+			'UID:' . self::uid( $event_id, $row ),
+			'DTSTAMP:' . Clock::now()->format( 'Ymd\THis\Z' ),
+		);
+
+		if ( (int) $row->all_day ) {
+			[ $first, $after ] = self::all_day_dates( $row );
+			$lines[]           = 'DTSTART;VALUE=DATE:' . $first;
+			$lines[]           = 'DTEND;VALUE=DATE:' . $after;
+		} else {
+			$lines[] = 'DTSTART:' . self::utc_stamp( $row->start_utc );
+			$lines[] = 'DTEND:' . self::utc_stamp( $row->end_utc );
+		}
+
+		$lines[]     = 'SUMMARY:' . self::text( self::plain_title( $event_id ) );
+		$description = self::description( $event_id, $row );
+		if ( '' !== $description ) {
+			$lines[] = 'DESCRIPTION:' . self::text( $description );
+		}
+		$location = self::location( $event_id );
+		if ( '' !== $location ) {
+			$lines[] = 'LOCATION:' . self::text( $location );
+		}
+		$lines[] = 'URL:' . esc_url_raw( Permalinks::occurrence_url( $event_id, $row->start_local ) );
+		$lines[] = 'STATUS:' . ( 'cancelled' === get_post_meta( $event_id, '_datelark_status', true ) ? 'CANCELLED' : 'CONFIRMED' );
+		$lines[] = 'END:VEVENT';
+		$lines[] = 'END:VCALENDAR';
+
+		return implode( "\r\n", array_map( array( self::class, 'fold' ), $lines ) ) . "\r\n";
+	}
+
+	/**
+	 * A stable identifier, so a second download updates the first instead of
+	 * adding a copy. A one-date edit keeps the identifier of the series date it
+	 * replaced; a one-off event keeps one identifier when its date moves.
+	 *
+	 * @param int    $event_id Event post ID.
+	 * @param object $row      Occurrence row.
+	 */
+	public static function uid( int $event_id, object $row ): string {
+		$host      = (string) wp_parse_url( home_url(), PHP_URL_HOST );
+		$series_id = (int) get_post_meta( $event_id, Series::SERIES_ID_META, true );
+		$day       = (string) get_post_meta( $event_id, Series::SERIES_DATE_META, true );
+		if ( $series_id && Permalinks::is_day( $day ) ) {
+			return 'datelark-' . $series_id . '-' . str_replace( '-', '', $day ) . '@' . $host;
+		}
+		if ( Permalinks::is_series( $event_id ) ) {
+			return 'datelark-' . $event_id . '-' . str_replace( '-', '', substr( $row->start_local, 0, 10 ) ) . '@' . $host;
+		}
+		return 'datelark-' . $event_id . '@' . $host;
+	}
+
+	/**
+	 * Escapes a TEXT value: backslash, semicolon, comma and line breaks.
+	 *
+	 * @param string $value Plain text.
+	 */
+	public static function text( string $value ): string {
+		$value = str_replace( array( "\r\n", "\r" ), "\n", $value );
+		return str_replace( array( '\\', ';', ',', "\n" ), array( '\\\\', '\;', '\,', '\n' ), $value );
+	}
+
+	/**
+	 * Folds a content line at 75 bytes, never inside a UTF-8 character.
+	 *
+	 * @param string $line Content line.
+	 */
+	public static function fold( string $line ): string {
+		// Old data in another encoding would make the split below fail.
+		$line = mb_scrub( $line, 'UTF-8' );
+		if ( strlen( $line ) <= 75 ) {
+			return $line;
+		}
+		$out   = '';
+		$chunk = '';
+		$limit = 75;
+		foreach ( (array) preg_split( '//u', $line, -1, PREG_SPLIT_NO_EMPTY ) as $char ) {
+			if ( strlen( $chunk ) + strlen( (string) $char ) > $limit ) {
+				$out  .= $chunk . "\r\n ";
+				$chunk = '';
+				$limit = 74; // The leading space counts.
+			}
+			$chunk .= $char;
+		}
+		return $out . $chunk;
+	}
+
+	/**
+	 * Start and end for Google's `dates` parameter.
+	 *
+	 * @param object $row Occurrence row.
+	 * @return array{0: string, 1: string}
+	 */
+	private static function google_dates( object $row ): array {
+		if ( (int) $row->all_day ) {
+			return self::all_day_dates( $row );
+		}
+		return array( self::utc_stamp( $row->start_utc ), self::utc_stamp( $row->end_utc ) );
+	}
+
+	/**
+	 * First day and the day after the last day, as Ymd.
+	 *
+	 * @param object $row Occurrence row.
+	 * @return array{0: string, 1: string}
+	 */
+	private static function all_day_dates( object $row ): array {
+		$span  = Details::span( $row );
+		$after = gmdate( 'Ymd', (int) strtotime( $span['end_day'] . ' 00:00:00 UTC +1 day' ) );
+		return array( str_replace( '-', '', $span['start_day'] ), $after );
+	}
+
+	/**
+	 * A stored UTC time (Y-m-d H:i:s) as an iCalendar UTC stamp.
+	 *
+	 * @param string $utc UTC time.
+	 */
+	private static function utc_stamp( string $utc ): string {
+		return gmdate( 'Ymd\THis\Z', (int) strtotime( $utc . ' UTC' ) );
+	}
+
+	/**
+	 * The event title as plain text.
+	 *
+	 * @param int $event_id Event post ID.
+	 */
+	private static function plain_title( int $event_id ): string {
+		return html_entity_decode( wp_strip_all_tags( get_the_title( $event_id ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+	}
+
+	/**
+	 * Short description: the excerpt, the online link, and the event address.
+	 *
+	 * @param int    $event_id Event post ID.
+	 * @param object $row      Occurrence row.
+	 */
+	private static function description( int $event_id, object $row ): string {
+		$parts   = array();
+		$excerpt = has_excerpt( $event_id ) ? html_entity_decode( wp_strip_all_tags( (string) get_post_field( 'post_excerpt', $event_id ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) : '';
+		if ( '' !== trim( $excerpt ) ) {
+			$parts[] = trim( $excerpt );
+		}
+		$online = (string) get_post_meta( $event_id, '_datelark_online_url', true );
+		if ( '' !== $online ) {
+			$parts[] = esc_url_raw( $online );
+		}
+		$parts[] = esc_url_raw( Permalinks::occurrence_url( $event_id, $row->start_local ) );
+		return implode( "\n\n", $parts );
+	}
+
+	/**
+	 * Venue name and address, or the online link for an event without a venue.
+	 *
+	 * @param int $event_id Event post ID.
+	 */
+	private static function location( int $event_id ): string {
+		$venue_id = (int) get_post_meta( $event_id, '_datelark_venue_id', true );
+		if ( $venue_id && 'publish' === get_post_status( $venue_id ) ) {
+			$name    = html_entity_decode( wp_strip_all_tags( get_the_title( $venue_id ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+			$address = Fields::venue_address( $venue_id );
+			return '' !== $address ? $name . ', ' . $address : $name;
+		}
+		return esc_url_raw( (string) get_post_meta( $event_id, '_datelark_online_url', true ) );
+	}
+}

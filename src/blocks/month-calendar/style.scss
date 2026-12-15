@@ -27,8 +27,12 @@
 
 		th,
 		td {
-			border: 1px solid currentcolor;
-			border-color: rgba(127, 127, 127, 0.3);
+			border: 1px solid rgba(127, 127, 127, 0.3);
+
+			// Follows the text color where supported, so dark themes get light lines.
+			@supports (color: color-mix(in srgb, red, red)) {
+				border-color: color-mix(in srgb, currentcolor 25%, transparent);
+			}
 			vertical-align: top;
 			padding: 0.35em;
 		}

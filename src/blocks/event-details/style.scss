@@ -27,6 +27,10 @@
 		padding-inline-start: 1.2em;
 	}
 
+	&__calendar a {
+		white-space: nowrap;
+	}
+
 	&__status {
 		margin: 0 0 0.75em;
 	}

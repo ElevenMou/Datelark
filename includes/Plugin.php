@@ -51,6 +51,9 @@ final class Plugin {
 		AdminList::hooks();
 		Permalinks::hooks();
 		Templates::hooks();
+		Bindings::hooks();
+		Calendar::hooks();
+		Patterns::hooks();
 
 		Occurrences::hooks();
 		Series::hooks();
