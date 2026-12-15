@@ -20,6 +20,9 @@ export const MAX_COUNT = 1000;
 /**
  * Week day codes in JavaScript's getUTCDay() order (0 = Sunday).
  */
+// Most days each month can have; February counts 29 for leap years.
+const DAYS_IN_MONTH = [ 31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 ];
+
 export const DAY_CODES = [ 'SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA' ];
 
 /**
@@ -266,6 +269,8 @@ export function defaultFields( freq, start ) {
 		interval: 1,
 		days: info ? [ info.code ] : [ 'MO' ],
 		monthly: 'day',
+		monthDay: info ? info.day : 1,
+		month: info ? info.month : 1,
 		ends: 'never',
 		until: '',
 		count: 10,
@@ -275,11 +280,12 @@ export function defaultFields( freq, start ) {
 /**
  * The monthly or yearly day part for a mode and start.
  *
- * @param {string} mode 'day', 'nth', 'last' or 'lastDay'.
- * @param {Object} info startInfo().
+ * @param {string} mode   'day', 'nth', 'last' or 'lastDay'.
+ * @param {Object} info   startInfo().
+ * @param {number} chosen Chosen day of the month for 'day': 1 to 31, or -1 for the last day.
  * @return {Object} BYMONTHDAY or BYDAY part.
  */
-function dayPart( mode, info ) {
+function dayPart( mode, info, chosen ) {
 	switch ( mode ) {
 		case 'nth':
 			return { BYDAY: `${ Math.min( info.nth, 4 ) }${ info.code }` };
@@ -288,7 +294,7 @@ function dayPart( mode, info ) {
 		case 'lastDay':
 			return { BYMONTHDAY: '-1' };
 		default:
-			return { BYMONTHDAY: String( info.day ) };
+			return { BYMONTHDAY: String( chosen || info.day ) };
 	}
 }
 
@@ -330,11 +336,17 @@ export function fieldsToRule( fields, start, startOfWeek = 1 ) {
 		}
 	}
 	if ( fields.freq === 'MONTHLY' ) {
-		Object.assign( parts, dayPart( fields.monthly, info ) );
+		Object.assign(
+			parts,
+			dayPart( fields.monthly, info, Number( fields.monthDay ) )
+		);
 	}
 	if ( fields.freq === 'YEARLY' ) {
-		parts.BYMONTH = String( info.month );
-		Object.assign( parts, dayPart( fields.monthly, info ) );
+		parts.BYMONTH = String( Number( fields.month ) || info.month );
+		Object.assign(
+			parts,
+			dayPart( fields.monthly, info, Number( fields.monthDay ) )
+		);
 	}
 	if ( fields.ends === 'count' ) {
 		parts.COUNT = String( Number( fields.count ) || 0 );
@@ -364,8 +376,8 @@ function explicitRule( parts, info ) {
 	if ( full.FREQ === 'MONTHLY' && ! hasDay ) {
 		full.BYMONTHDAY = String( info.day );
 	}
-	if ( full.FREQ === 'YEARLY' && full.BYMONTH === undefined && ! hasDay ) {
-		full.BYMONTH = String( info.month );
+	if ( full.FREQ === 'YEARLY' && ! hasDay ) {
+		full.BYMONTH = full.BYMONTH ?? String( info.month );
 		full.BYMONTHDAY = String( info.day );
 	}
 	if ( full.BYDAY ) {
@@ -394,7 +406,19 @@ export function ruleToFields( rule, start, startOfWeek = 1 ) {
 		fields.days = sortDays( parts.BYDAY.split( ',' ) );
 	}
 	if ( info && [ 'MONTHLY', 'YEARLY' ].includes( parts.FREQ ) ) {
-		const mode = monthlyModes( start ).find(
+		// The chosen day and month, when the rule names a single one.
+		if ( /^(-1|[1-9]|[12]\d|3[01])$/.test( parts.BYMONTHDAY || '' ) ) {
+			fields.monthDay = Number( parts.BYMONTHDAY );
+		}
+		if (
+			parts.FREQ === 'YEARLY' &&
+			/^([1-9]|1[0-2])$/.test( parts.BYMONTH || '' )
+		) {
+			fields.month = Number( parts.BYMONTH );
+		}
+		// "The last day" is the day list's last entry, not a mode of its own.
+		const modes = monthlyModes( start ).filter( ( m ) => m !== 'lastDay' );
+		const mode = modes.find(
 			( candidate ) =>
 				fieldsToRule(
 					{ ...fields, monthly: candidate, ends: 'never' },
@@ -457,6 +481,16 @@ export function followStart( rule, oldStart, newStart, startOfWeek = 1 ) {
 	) {
 		next.days = [ after.code ];
 	}
+	// A day or month that was the start's own follows it; one picked on purpose stays.
+	if (
+		fields.monthDay === before.day ||
+		( fields.monthDay === -1 && before.isLastDay && ! after.isLastDay )
+	) {
+		next.monthDay = after.day;
+	}
+	if ( fields.month === before.month ) {
+		next.month = after.month;
+	}
 	if ( ! monthlyModes( newStart ).includes( next.monthly ) ) {
 		next.monthly = next.monthly === 'last' ? 'nth' : 'day';
 		if ( ! monthlyModes( newStart ).includes( next.monthly ) ) {
@@ -488,6 +522,16 @@ export function fieldErrors( fields, start ) {
 			/* translators: %d: largest allowed number, 99. */
 			__( 'Enter a whole number from 1 to %d.', 'datelark' ),
 			MAX_INTERVAL
+		);
+	}
+	if (
+		fields.freq === 'YEARLY' &&
+		fields.monthly === 'day' &&
+		Number( fields.monthDay ) > DAYS_IN_MONTH[ Number( fields.month ) - 1 ]
+	) {
+		errors.monthDay = __(
+			'This month does not have that day.',
+			'datelark'
 		);
 	}
 	if ( fields.freq === 'WEEKLY' && ! ( fields.days || [] ).length ) {

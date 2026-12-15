@@ -10,6 +10,7 @@ import { getSettings } from '@wordpress/date';
  * Internal dependencies
  */
 import {
+	defaultFields,
 	describeRule,
 	fieldErrors,
 	fieldsToRule,
@@ -60,7 +61,7 @@ describe( 'ruleToFields and fieldsToRule', () => {
 
 	it.each( [
 		'FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1',
-		'FREQ=MONTHLY;BYMONTHDAY=10',
+		'FREQ=MONTHLY;BYMONTHDAY=10,20',
 		'FREQ=WEEKLY;BYDAY=MO;UNTIL=20270630T225959Z',
 		'FREQ=YEARLY;BYMONTH=6,12',
 	] )( 'calls %s a custom repeat', ( rule ) => {
@@ -95,6 +96,66 @@ describe( 'ruleToFields and fieldsToRule', () => {
 		};
 		expect( fieldsToRule( fields, START, 0 ) ).toBe(
 			'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,SU;WKST=SU'
+		);
+	} );
+} );
+
+describe( 'a chosen day and month', () => {
+	it( 'reads and writes a monthly day other than the start', () => {
+		const { kind, fields } = ruleToFields(
+			'FREQ=MONTHLY;BYMONTHDAY=20',
+			START
+		);
+		expect( kind ).toBe( 'simple' );
+		expect( fields.monthly ).toBe( 'day' );
+		expect( fields.monthDay ).toBe( 20 );
+		expect( fieldsToRule( fields, START ) ).toBe(
+			'FREQ=MONTHLY;BYMONTHDAY=20'
+		);
+	} );
+
+	it( 'reads and writes the last day of the month', () => {
+		const { kind, fields } = ruleToFields(
+			'FREQ=MONTHLY;BYMONTHDAY=-1',
+			START
+		);
+		expect( kind ).toBe( 'simple' );
+		expect( fields.monthDay ).toBe( -1 );
+	} );
+
+	it( 'reads and writes a yearly month and day', () => {
+		const rule = 'FREQ=YEARLY;BYMONTH=7;BYMONTHDAY=4';
+		const { kind, fields } = ruleToFields( rule, START );
+		expect( kind ).toBe( 'simple' );
+		expect( fields.month ).toBe( 7 );
+		expect( fields.monthDay ).toBe( 4 );
+		expect( fieldsToRule( fields, START ) ).toBe( rule );
+		expect( describeRule( rule, START ) ).toBe( 'Every year on 4 July' );
+	} );
+
+	it( 'refuses a day the month never has', () => {
+		const fields = {
+			...defaultFields( 'YEARLY', START ),
+			month: 2,
+			monthDay: 30,
+		};
+		expect( fieldErrors( fields, START ).monthDay ).toBeTruthy();
+		expect(
+			fieldErrors( { ...fields, monthDay: 29 }, START ).monthDay
+		).toBeUndefined();
+	} );
+
+	it( 'keeps a picked day when the start moves, and follows the start day', () => {
+		expect(
+			followStart(
+				'FREQ=MONTHLY;BYMONTHDAY=20',
+				START,
+				'2027-01-06 19:00:00'
+			)
+		).toBe( 'FREQ=MONTHLY;BYMONTHDAY=20' );
+		const own = fieldsToRule( defaultFields( 'MONTHLY', START ), START );
+		expect( followStart( own, START, '2027-01-06 19:00:00' ) ).toBe(
+			'FREQ=MONTHLY;BYMONTHDAY=6'
 		);
 	} );
 } );

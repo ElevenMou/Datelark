@@ -136,6 +136,13 @@ export default function RepeatSection( { meta, setMeta, onErrors } ) {
 	};
 
 	const { fields, kind } = draft;
+	// Whether the start date is one of the dates the chosen day or month makes.
+	const startMatches =
+		! info ||
+		( ( fields.freq !== 'YEARLY' || fields.month === info.month ) &&
+			( fields.monthly !== 'day' ||
+				fields.monthDay === info.day ||
+				( fields.monthDay === -1 && info.isLastDay ) ) );
 	const summary = describeRule( rule, start, dateSettings );
 	const weekdays = dateSettings.l10n.weekdays;
 	const dayOrder = [
@@ -287,45 +294,113 @@ export default function RepeatSection( { meta, setMeta, onErrors } ) {
 						</fieldset>
 					) }
 
+					{ fields.freq === 'YEARLY' && (
+						<SelectControl
+							__next40pxDefaultSize
+							label={ __( 'Month', 'datelark' ) }
+							value={ String( fields.month ) }
+							options={ dateSettings.l10n.months.map(
+								( name, index ) => ( {
+									value: String( index + 1 ),
+									label: name,
+								} )
+							) }
+							onChange={ ( month ) =>
+								update( { month: Number( month ) } )
+							}
+						/>
+					) }
+
 					{ [ 'MONTHLY', 'YEARLY' ].includes( fields.freq ) && (
 						<RadioControl
 							label={ __( 'On', 'datelark' ) }
 							selected={ fields.monthly }
-							options={ monthlyModes( start ).map( ( mode ) => ( {
-								value: mode,
-								label: describeRule(
-									fieldsToRule(
-										{
-											...fields,
-											interval: 1,
-											monthly: mode,
-											ends: 'never',
-										},
-										start,
-										startOfWeek
-									),
-									start,
-									dateSettings
-								),
-							} ) ) }
-							help={
-								fields.freq === 'MONTHLY' &&
-								fields.monthly === 'day' &&
-								info &&
-								info.day > 28
-									? sprintf(
-											/* translators: %d: day of the month, 29 to 31. */
-											__(
-												'Months without a day %d are skipped.',
-												'datelark'
-											),
-											info.day
-										)
-									: undefined
-							}
+							options={ monthlyModes( start )
+								.filter( ( mode ) => mode !== 'lastDay' )
+								.map( ( mode ) => ( {
+									value: mode,
+									label:
+										mode === 'day'
+											? __(
+													'A day of the month',
+													'datelark'
+												)
+											: describeRule(
+													fieldsToRule(
+														{
+															...fields,
+															interval: 1,
+															monthly: mode,
+															ends: 'never',
+														},
+														start,
+														startOfWeek
+													),
+													start,
+													dateSettings
+												),
+								} ) ) }
 							onChange={ ( monthly ) => update( { monthly } ) }
 						/>
 					) }
+
+					{ [ 'MONTHLY', 'YEARLY' ].includes( fields.freq ) &&
+						fields.monthly === 'day' && (
+							<SelectControl
+								__next40pxDefaultSize
+								label={ __( 'Day', 'datelark' ) }
+								value={ String( fields.monthDay ) }
+								options={ [
+									...Array.from(
+										{ length: 31 },
+										( _, index ) => ( {
+											value: String( index + 1 ),
+											label: String( index + 1 ),
+										} )
+									),
+									{
+										value: '-1',
+										label: __( 'Last day', 'datelark' ),
+									},
+								] }
+								onChange={ ( monthDay ) =>
+									update( { monthDay: Number( monthDay ) } )
+								}
+								{ ...errorProps( 'monthDay' ) }
+								help={
+									errors.monthDay ||
+									( fields.freq === 'MONTHLY' &&
+									fields.monthDay > 28
+										? sprintf(
+												/* translators: %d: day of the month, 29 to 31. */
+												__(
+													'Months without a day %d are skipped.',
+													'datelark'
+												),
+												fields.monthDay
+											)
+										: undefined )
+								}
+							/>
+						) }
+
+					{ info &&
+						[ 'MONTHLY', 'YEARLY' ].includes( fields.freq ) &&
+						! startMatches && (
+							<p className="datelark-repeat__note">
+								{ sprintf(
+									/* translators: %s: the event's start date. */
+									__(
+										'The event still takes place on its start date, %s. The repeats follow the day you chose.',
+										'datelark'
+									),
+									formatLocal(
+										start,
+										dateSettings.formats.date
+									)
+								) }
+							</p>
+						) }
 
 					<RadioControl
 						label={ __( 'Ends', 'datelark' ) }
