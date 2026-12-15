@@ -23,6 +23,13 @@ final class Occurrences {
 	public const CACHE_GROUP = 'datelark';
 
 	/**
+	 * Answers of next_or_last() for this request.
+	 *
+	 * @var array<string, object|null>
+	 */
+	private static array $next_memo = array();
+
+	/**
 	 * Daily job that tops up open-ended series.
 	 */
 	public const CRON_HOOK = 'datelark_extend_occurrences';
@@ -121,6 +128,8 @@ final class Occurrences {
 	 */
 	public static function rebuild( int $event_id, bool $flush_cache = true ): int {
 		global $wpdb;
+		self::$next_memo = array();
+		Fields::reset();
 
 		$table = Installer::occurrences_table();
 
@@ -186,6 +195,8 @@ final class Occurrences {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$wpdb->delete( Installer::occurrences_table(), array( 'event_id' => $event_id ), array( '%d' ) );
+		self::$next_memo = array();
+		Fields::reset();
 		self::flush_cache();
 	}
 
@@ -355,17 +366,24 @@ final class Occurrences {
 		$table = Installer::occurrences_table();
 		$now   = Clock::now()->format( Meta::DATETIME_FORMAT );
 
+		// A page can ask for the same event many times (details block, bound
+		// blocks); answer each event once per request and clock reading.
+		$memo_key = get_current_blog_id() . '|' . $event_id . '|' . $now . '|' . self::cache_version();
+		if ( array_key_exists( $memo_key, self::$next_memo ) ) {
+			return self::$next_memo[ $memo_key ] ? clone self::$next_memo[ $memo_key ] : null;
+		}
+
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- one indexed row by (event_id, start_utc); the answer moves with the clock, so it is not cached. The table name is ours.
 		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT start_utc, end_utc, start_local, end_local, all_day, 0 AS is_past FROM %i WHERE event_id = %d AND end_utc >= %s ORDER BY start_utc ASC LIMIT 1', $table, $event_id, $now ) );
 		if ( ! $row ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- one indexed row; see above. The table name is ours.
 			$row = $wpdb->get_row( $wpdb->prepare( 'SELECT start_utc, end_utc, start_local, end_local, all_day, 1 AS is_past FROM %i WHERE event_id = %d ORDER BY start_utc DESC LIMIT 1', $table, $event_id ) );
 		}
-		if ( ! $row ) {
-			return null;
+		if ( $row ) {
+			$row->is_past = (bool) (int) $row->is_past;
 		}
-		$row->is_past = (bool) (int) $row->is_past;
-		return $row;
+		self::$next_memo[ $memo_key ] = $row ? $row : null;
+		return $row ? clone $row : null;
 	}
 
 	/**
@@ -451,6 +469,8 @@ final class Occurrences {
 	 * Invalidates every cached query. Old transients expire on their own.
 	 */
 	public static function flush_cache(): void {
+		self::$next_memo = array();
+		Fields::reset();
 		update_option( 'datelark_cache_version', (string) microtime( true ), false );
 	}
 }

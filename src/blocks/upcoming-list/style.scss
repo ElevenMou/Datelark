@@ -14,6 +14,11 @@
 		padding: 0.75em 0;
 		border-bottom: 1px solid rgba(127, 127, 127, 0.3);
 
+		// Follows the text color where supported, so dark themes get light lines.
+		@supports (color: color-mix(in srgb, red, red)) {
+			border-bottom-color: color-mix(in srgb, currentcolor 25%, transparent);
+		}
+
 		&:last-child {
 			border-bottom: 0;
 		}
@@ -42,6 +47,43 @@
 
 	&__excerpt p {
 		margin: 0;
+	}
+
+	&__item.has-image {
+		grid-template-columns: minmax(4em, 8em) minmax(0, 1fr);
+		column-gap: 1em;
+
+		> :not(.datelark-list__image) {
+			grid-column: 2;
+		}
+	}
+
+	&__image {
+		grid-row: 1 / span 4;
+
+		img {
+			display: block;
+			width: 100%;
+			height: auto;
+			aspect-ratio: 4 / 3;
+			object-fit: cover;
+		}
+	}
+
+	&__pages {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 1em;
+		margin-top: 1em;
+	}
+
+	&__next {
+		margin-inline-start: auto;
+	}
+
+	&__all {
+		margin: 1em 0 0;
 	}
 
 	&.is-layout-compact &__item {

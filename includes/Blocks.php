@@ -15,6 +15,11 @@ defined( 'ABSPATH' ) || exit;
 final class Blocks {
 
 	/**
+	 * Most pages an upcoming list goes to, so deep offsets are never scanned.
+	 */
+	public const MAX_LIST_PAGES = 20;
+
+	/**
 	 * Registers every block in one call from the manifest that
 	 * `wp-scripts build --blocks-manifest` generates (WordPress 6.8+).
 	 */
@@ -50,5 +55,53 @@ final class Blocks {
 	 */
 	public static function category_ids( $value ): array {
 		return array_values( array_filter( array_map( 'absint', (array) $value ) ) );
+	}
+
+	/**
+	 * The address argument holding an upcoming list's page number.
+	 *
+	 * @param string $list_id The list's ID, set when the block is inserted.
+	 */
+	public static function list_page_var( string $list_id ): string {
+		$list_id = substr( sanitize_key( $list_id ), 0, 20 );
+		return '' !== $list_id ? 'datelark_list_' . $list_id : 'datelark_list';
+	}
+
+	/**
+	 * The page an upcoming list is asked to show, from 1 to MAX_LIST_PAGES.
+	 *
+	 * @param string $page_var Address argument.
+	 */
+	public static function list_page( string $page_var ): int {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only paging.
+		$page = isset( $_GET[ $page_var ] ) ? (int) sanitize_text_field( wp_unslash( $_GET[ $page_var ] ) ) : 1;
+		return min( self::MAX_LIST_PAGES, max( 1, $page ) );
+	}
+
+	/**
+	 * Loads the posts, meta, venues and images of list rows in a few queries
+	 * instead of a few per row.
+	 *
+	 * @param array<int, object> $rows   Occurrence rows.
+	 * @param bool               $images Also load featured images.
+	 */
+	public static function prime_list_caches( array $rows, bool $images ): void {
+		$ids = array_values( array_unique( array_map( static fn( $row ) => (int) $row->event_id, $rows ) ) );
+		if ( ! $ids ) {
+			return;
+		}
+		_prime_post_caches( $ids, false, true );
+
+		$more = array();
+		foreach ( $ids as $id ) {
+			$more[] = (int) get_post_meta( $id, '_datelark_venue_id', true );
+			if ( $images ) {
+				$more[] = (int) get_post_meta( $id, '_thumbnail_id', true );
+			}
+		}
+		$more = array_values( array_filter( array_unique( $more ) ) );
+		if ( $more ) {
+			_prime_post_caches( $more, false, true );
+		}
 	}
 }

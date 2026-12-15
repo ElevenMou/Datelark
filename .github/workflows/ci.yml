@@ -70,7 +70,7 @@ jobs:
       matrix:
         include:
           # Our minimums, then the latest of both.
-          - { wp: '6.8', php: '8.1' }
+          - { wp: '6.9', php: '8.1' }
           - { wp: latest, php: '8.1' }
           - { wp: latest, php: '8.6' }
     env:

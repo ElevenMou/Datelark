@@ -135,7 +135,9 @@ class TemplatesTest extends TestCase {
 		Templates::register_templates();
 		$template = get_block_template( 'datelark//single-datelark_event' );
 		$this->assertNotNull( $template );
-		$this->assertStringContainsString( 'wp:datelark/event-details', $template->content );
+		// The template shows the "Single event" pattern, so the two never drift apart.
+		$this->assertStringContainsString( '<!-- wp:pattern {"slug":"datelark/single-event"} /-->', $template->content );
+		$this->assertStringContainsString( 'wp:datelark/event-details', \WP_Block_Patterns_Registry::get_instance()->get_registered( 'datelark/single-event' )['content'] );
 		unregister_block_template( 'datelark//single-datelark_event' );
 		unregister_block_template( 'datelark//archive-datelark_event' );
 		unregister_block_template( 'datelark//taxonomy-datelark_event_cat' );
@@ -196,7 +198,8 @@ class TemplatesTest extends TestCase {
 		update_post_meta( $one, '_datelark_all_day', true );
 		update_post_meta( $one, '_datelark_end', '2027-03-10 00:00:00' );
 		wp_update_post( array( 'ID' => $one ) );
-		$html = Details::html( $one );
+		// Without the calendar row, whose label has " to " in it.
+		$html = Details::html( $one, false, false );
 		$this->assertStringContainsString( 'datetime="2027-03-10"', $html );
 		$this->assertStringContainsString( 'All day', $html );
 		$this->assertStringNotContainsString( ' to ', $html );
@@ -222,7 +225,7 @@ class TemplatesTest extends TestCase {
 		$late = $this->event( 'Late show', '2027-03-10 22:00:00' );
 		update_post_meta( $late, '_datelark_end', '2027-03-11 00:00:00' );
 		wp_update_post( array( 'ID' => $late ) );
-		$html = Details::html( $late );
+		$html = Details::html( $late, false, false );
 		$this->assertStringNotContainsString( ' to ', $html, 'Ending at midnight stays one day.' );
 
 		$camp = $this->event( 'Camp', '2027-03-10 09:00:00' );

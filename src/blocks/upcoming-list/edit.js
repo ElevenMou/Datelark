@@ -1,40 +1,82 @@
 import { __ } from '@wordpress/i18n';
-import { InspectorControls, useBlockProps } from '@wordpress/block-editor';
+import {
+	InspectorControls,
+	useBlockProps,
+	store as blockEditorStore,
+} from '@wordpress/block-editor';
 import {
 	PanelBody,
 	RangeControl,
 	SelectControl,
-	Spinner,
 	ToggleControl,
 } from '@wordpress/components';
-import { getSettings } from '@wordpress/date';
+import { useSelect } from '@wordpress/data';
+import { useEffect } from '@wordpress/element';
+import { ServerSideRender } from '@wordpress/server-side-render';
 import CategoryPicker from '../../shared/category-picker';
-import useOccurrences from '../../shared/use-occurrences';
-import { formatLocal, ymd } from '../../shared/dates';
 
-export default function Edit( { attributes, setAttributes } ) {
-	const { count, categories, layout, showExcerpt } = attributes;
-	const now = new Date();
-	const { occurrences, isLoading, error } = useOccurrences( {
-		start: ymd( now ),
-		end: ymd(
-			new Date( now.getFullYear() + 2, now.getMonth(), now.getDate() )
-		),
+/**
+ * A short random ID that names this list's page number in the address.
+ *
+ * @return {string} ID.
+ */
+function newListId() {
+	return Math.random().toString( 36 ).slice( 2, 8 );
+}
+
+/**
+ * The editor shows the server's own markup, so the preview matches the
+ * page; block supports stay on this wrapper only.
+ *
+ * @param {Object}                       props               Block props.
+ * @param {Object}                       props.attributes    Block attributes.
+ * @param {(attributes: Object) => void} props.setAttributes Attribute setter.
+ * @param {string}                       props.clientId      Block client ID.
+ */
+export default function Edit( { attributes, setAttributes, clientId } ) {
+	const {
+		count,
 		categories,
-		perPage: count,
-	} );
-	const dateFormat = getSettings().formats.date;
+		layout,
+		showExcerpt,
+		showVenue,
+		showImage,
+		showAllLink,
+		listId,
+	} = attributes;
+
+	// A copied list keeps its source's ID; the later copy takes a new one, so
+	// two lists on one page never page together.
+	const isCopy = useSelect(
+		( select ) => {
+			if ( ! listId ) {
+				return false;
+			}
+			const { getBlocksByName, getBlockAttributes } =
+				select( blockEditorStore );
+			const first = getBlocksByName( 'datelark/upcoming-list' ).find(
+				( id ) => getBlockAttributes( id )?.listId === listId
+			);
+			return first !== undefined && first !== clientId;
+		},
+		[ listId, clientId ]
+	);
+
+	// Give each new list its own page argument.
+	useEffect( () => {
+		if ( ! listId || isCopy ) {
+			setAttributes( { listId: newListId() } );
+		}
+	}, [ listId, isCopy, setAttributes ] );
+
+	const isFull = layout !== 'compact';
 
 	return (
-		<div
-			{ ...useBlockProps( {
-				className: `datelark-list is-layout-${ layout }`,
-			} ) }
-		>
+		<div { ...useBlockProps() }>
 			<InspectorControls>
 				<PanelBody title={ __( 'List settings', 'datelark' ) }>
 					<RangeControl
-						label={ __( 'Number of events', 'datelark' ) }
+						label={ __( 'Events per page', 'datelark' ) }
 						value={ count }
 						min={ 1 }
 						max={ 50 }
@@ -60,15 +102,42 @@ export default function Edit( { attributes, setAttributes } ) {
 						__nextHasNoMarginBottom
 						__next40pxDefaultSize
 					/>
+					{ isFull && (
+						<>
+							<ToggleControl
+								label={ __(
+									'Show featured image',
+									'datelark'
+								) }
+								checked={ showImage }
+								onChange={ ( value ) =>
+									setAttributes( { showImage: value } )
+								}
+								__nextHasNoMarginBottom
+							/>
+							<ToggleControl
+								label={ __( 'Show venue', 'datelark' ) }
+								checked={ showVenue }
+								onChange={ ( value ) =>
+									setAttributes( { showVenue: value } )
+								}
+								__nextHasNoMarginBottom
+							/>
+							<ToggleControl
+								label={ __( 'Show excerpt', 'datelark' ) }
+								checked={ showExcerpt }
+								onChange={ ( value ) =>
+									setAttributes( { showExcerpt: value } )
+								}
+								__nextHasNoMarginBottom
+							/>
+						</>
+					) }
 					<ToggleControl
-						label={ __( 'Show excerpt', 'datelark' ) }
-						help={ __(
-							'Excerpts show on the site, not in this preview.',
-							'datelark'
-						) }
-						checked={ showExcerpt }
+						label={ __( 'Show "See all events" link', 'datelark' ) }
+						checked={ showAllLink }
 						onChange={ ( value ) =>
-							setAttributes( { showExcerpt: value } )
+							setAttributes( { showAllLink: value } )
 						}
 						__nextHasNoMarginBottom
 					/>
@@ -86,39 +155,11 @@ export default function Edit( { attributes, setAttributes } ) {
 				</PanelBody>
 			</InspectorControls>
 
-			{ isLoading && <Spinner /> }
-			{ error && <p>{ error }</p> }
-			{ ! isLoading && ! error && occurrences.length === 0 && (
-				<p className="datelark-list__empty">
-					{ __( 'No upcoming events.', 'datelark' ) }
-				</p>
-			) }
-			{ occurrences.length > 0 && (
-				<ul className="datelark-list__items">
-					{ occurrences.map( ( event ) => (
-						<li className="datelark-list__item" key={ event.id }>
-							<span className="datelark-list__when">
-								<span className="datelark-list__date">
-									{ formatLocal(
-										event.start_local,
-										dateFormat
-									) }
-								</span>
-								<span className="datelark-list__time">
-									{ event.all_day
-										? __( 'All day', 'datelark' )
-										: `${ formatLocal(
-												event.start_local
-											) } – ${ formatLocal( event.end_local ) }` }
-								</span>
-							</span>
-							<span className="datelark-list__title">
-								{ event.title }
-							</span>
-						</li>
-					) ) }
-				</ul>
-			) }
+			<ServerSideRender
+				block="datelark/upcoming-list"
+				attributes={ attributes }
+				skipBlockSupportAttributes
+			/>
 		</div>
 	);
 }
