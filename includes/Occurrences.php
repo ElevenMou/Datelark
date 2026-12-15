@@ -316,7 +316,75 @@ final class Occurrences {
 			return $cached;
 		}
 
-		$table = Installer::occurrences_table();
+		$table             = Installer::occurrences_table();
+		[ $joins, $where ] = self::range_clauses( $start_utc, $end_utc, $args );
+
+		$sql = "SELECT DISTINCT o.id, o.event_id, o.start_utc, o.end_utc, o.start_local, o.end_local, o.all_day, p.post_title
+			FROM {$table} o
+			INNER JOIN {$wpdb->posts} p ON p.ID = o.event_id
+			{$joins}
+			WHERE " . implode( ' AND ', $where ) . '
+			ORDER BY o.start_utc ASC, o.id ASC
+			LIMIT ' . absint( $args['limit'] ) . ' OFFSET ' . absint( $args['offset'] );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- every value above is prepared or cast.
+		$rows = (array) $wpdb->get_results( $sql );
+
+		wp_cache_set( $cache_key, $rows, self::CACHE_GROUP, HOUR_IN_SECONDS );
+		set_transient( 'datelark_' . $cache_key, $rows, HOUR_IN_SECONDS );
+
+		return $rows;
+	}
+
+	/**
+	 * How many published occurrences overlap a UTC range, with the same
+	 * filters as between().
+	 *
+	 * @param string               $start_utc Range start, Y-m-d H:i:s UTC.
+	 * @param string               $end_utc   Range end, Y-m-d H:i:s UTC.
+	 * @param array<string, mixed> $args      Filters: categories, venue.
+	 */
+	public static function count_between( string $start_utc, string $end_utc, array $args = array() ): int {
+		global $wpdb;
+		$args = wp_parse_args(
+			$args,
+			array(
+				'categories' => array(),
+				'venue'      => 0,
+			)
+		);
+
+		$cache_key = 'cnt_' . md5( wp_json_encode( array( $start_utc, $end_utc, $args['categories'], $args['venue'] ) ) ) . '_' . self::cache_version();
+		$cached    = wp_cache_get( $cache_key, self::CACHE_GROUP );
+		if ( false === $cached ) {
+			$cached = get_transient( 'datelark_' . $cache_key );
+		}
+		if ( false !== $cached ) {
+			return (int) $cached;
+		}
+
+		$table             = Installer::occurrences_table();
+		[ $joins, $where ] = self::range_clauses( $start_utc, $end_utc, $args );
+		$sql               = "SELECT COUNT(DISTINCT o.id) FROM {$table} o INNER JOIN {$wpdb->posts} p ON p.ID = o.event_id {$joins} WHERE " . implode( ' AND ', $where );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- every value is prepared or cast in range_clauses().
+		$count = (int) $wpdb->get_var( $sql );
+
+		wp_cache_set( $cache_key, $count, self::CACHE_GROUP, HOUR_IN_SECONDS );
+		set_transient( 'datelark_' . $cache_key, $count, HOUR_IN_SECONDS );
+		return $count;
+	}
+
+	/**
+	 * Joins and conditions shared by between() and count_between().
+	 *
+	 * @param string               $start_utc Range start.
+	 * @param string               $end_utc   Range end.
+	 * @param array<string, mixed> $args      Filters.
+	 * @return array{0: string, 1: string[]}
+	 */
+	private static function range_clauses( string $start_utc, string $end_utc, array $args ): array {
+		global $wpdb;
 		$joins = '';
 		$where = array(
 			"p.post_status = 'publish'",
@@ -337,22 +405,7 @@ final class Occurrences {
 			$joins  .= " INNER JOIN {$wpdb->postmeta} vm ON vm.post_id = p.ID AND vm.meta_key = '_datelark_venue_id'";
 			$where[] = $wpdb->prepare( 'vm.meta_value = %d', $venue );
 		}
-
-		$sql = "SELECT DISTINCT o.id, o.event_id, o.start_utc, o.end_utc, o.start_local, o.end_local, o.all_day, p.post_title
-			FROM {$table} o
-			INNER JOIN {$wpdb->posts} p ON p.ID = o.event_id
-			{$joins}
-			WHERE " . implode( ' AND ', $where ) . '
-			ORDER BY o.start_utc ASC, o.id ASC
-			LIMIT ' . absint( $args['limit'] ) . ' OFFSET ' . absint( $args['offset'] );
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- every value above is prepared or cast.
-		$rows = (array) $wpdb->get_results( $sql );
-
-		wp_cache_set( $cache_key, $rows, self::CACHE_GROUP, HOUR_IN_SECONDS );
-		set_transient( 'datelark_' . $cache_key, $rows, HOUR_IN_SECONDS );
-
-		return $rows;
+		return array( $joins, $where );
 	}
 
 	/**
@@ -461,7 +514,7 @@ final class Occurrences {
 	/**
 	 * Cache version. Changing it makes every cached query stale at once.
 	 */
-	private static function cache_version(): string {
+	public static function cache_version(): string {
 		return (string) get_option( 'datelark_cache_version', '1' );
 	}
 

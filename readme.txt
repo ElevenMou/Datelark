@@ -28,5 +28,8 @@ Datelark needs WordPress 6.9 or later, the first version that lets you pick even
 
 == Changelog ==
 
+= Unreleased =
+* Month calendar changes month without reloading the page, with a Month and List switch, multi-day events on every day, category colors and an agenda layout on narrow screens.
+
 = 0.1.0 =
 * Starter version.

@@ -1,15 +1,19 @@
-import { __, sprintf } from '@wordpress/i18n';
-import { InspectorControls, useBlockProps } from '@wordpress/block-editor';
+import { __ } from '@wordpress/i18n';
+import {
+	InspectorControls,
+	useBlockProps,
+	store as blockEditorStore,
+} from '@wordpress/block-editor';
 import {
 	PanelBody,
 	RangeControl,
 	SelectControl,
-	Spinner,
+	ToggleControl,
 } from '@wordpress/components';
-import { dateI18n, getSettings } from '@wordpress/date';
+import { useSelect } from '@wordpress/data';
+import { useEffect } from '@wordpress/element';
+import { ServerSideRender } from '@wordpress/server-side-render';
 import CategoryPicker from '../../shared/category-picker';
-import useOccurrences from '../../shared/use-occurrences';
-import { formatLocal, ymd } from '../../shared/dates';
 
 const WEEKDAYS = [
 	{ label: __( 'Site setting', 'datelark' ), value: -1 },
@@ -19,67 +23,78 @@ const WEEKDAYS = [
 ];
 
 /**
- * Builds the whole weeks that cover the current month.
+ * A short random ID that names this calendar's month in the address and its
+ * router region.
  *
- * @param {number} weekStart 0 = Sunday ... 6 = Saturday.
- * @return {{ month: Date, days: Date[], start: string, end: string }} Grid.
+ * @return {string} ID.
  */
-function buildGrid( weekStart ) {
-	const now = new Date();
-	const month = new Date( now.getFullYear(), now.getMonth(), 1 );
-	const lead = ( month.getDay() - weekStart + 7 ) % 7;
-	const first = new Date( month.getFullYear(), month.getMonth(), 1 - lead );
-	const daysInMonth = new Date(
-		month.getFullYear(),
-		month.getMonth() + 1,
-		0
-	).getDate();
-	const total = Math.ceil( ( lead + daysInMonth ) / 7 ) * 7;
-	const days = Array.from(
-		{ length: total },
-		( _, i ) =>
-			new Date(
-				first.getFullYear(),
-				first.getMonth(),
-				first.getDate() + i
-			)
-	);
-	const after = new Date(
-		first.getFullYear(),
-		first.getMonth(),
-		first.getDate() + total
-	);
-	return { month, days, start: ymd( first ), end: ymd( after ) };
+function newCalendarId() {
+	return Math.random().toString( 36 ).slice( 2, 8 );
 }
 
-export default function Edit( { attributes, setAttributes } ) {
-	const { categories, startOfWeek, maxPerDay } = attributes;
-	const siteWeekStart = getSettings().l10n?.startOfWeek ?? 1;
-	const weekStart = startOfWeek >= 0 ? startOfWeek : siteWeekStart;
-	const grid = buildGrid( weekStart );
-	const { occurrences, isLoading, error } = useOccurrences( {
-		start: grid.start,
-		end: grid.end,
+/**
+ * The editor shows the server's own markup, so the preview matches the
+ * page; block supports stay on this wrapper only.
+ *
+ * @param {Object}                       props               Block props.
+ * @param {Object}                       props.attributes    Block attributes.
+ * @param {(attributes: Object) => void} props.setAttributes Attribute setter.
+ * @param {string}                       props.clientId      Block client ID.
+ */
+export default function Edit( { attributes, setAttributes, clientId } ) {
+	const {
 		categories,
-		perPage: 500,
-	} );
+		startOfWeek,
+		maxPerDay,
+		defaultView,
+		showPast,
+		showColors,
+		calendarId,
+	} = attributes;
 
-	const byDay = {};
-	occurrences.forEach( ( occurrence ) => {
-		const key = occurrence.start_local.slice( 0, 10 );
-		( byDay[ key ] = byDay[ key ] || [] ).push( occurrence );
-	} );
+	// A copied calendar keeps its source's ID; the later copy takes a new one,
+	// so two calendars on one page never change month together.
+	const isCopy = useSelect(
+		( select ) => {
+			if ( ! calendarId ) {
+				return false;
+			}
+			const { getBlocksByName, getBlockAttributes } =
+				select( blockEditorStore );
+			const first = getBlocksByName( 'datelark/month-calendar' ).find(
+				( id ) => getBlockAttributes( id )?.calendarId === calendarId
+			);
+			return first !== undefined && first !== clientId;
+		},
+		[ calendarId, clientId ]
+	);
 
-	const today = ymd( new Date() );
-	const weeks = [];
-	for ( let i = 0; i < grid.days.length; i += 7 ) {
-		weeks.push( grid.days.slice( i, i + 7 ) );
-	}
+	useEffect( () => {
+		if ( ! calendarId || isCopy ) {
+			setAttributes( { calendarId: newCalendarId() } );
+		}
+	}, [ calendarId, isCopy, setAttributes ] );
 
 	return (
-		<div { ...useBlockProps( { className: 'datelark-month' } ) }>
+		<div { ...useBlockProps() }>
 			<InspectorControls>
 				<PanelBody title={ __( 'Calendar settings', 'datelark' ) }>
+					<SelectControl
+						label={ __( 'Default view', 'datelark' ) }
+						value={ defaultView }
+						options={ [
+							{
+								label: __( 'Month', 'datelark' ),
+								value: 'month',
+							},
+							{ label: __( 'List', 'datelark' ), value: 'list' },
+						] }
+						onChange={ ( value ) =>
+							setAttributes( { defaultView: value } )
+						}
+						__nextHasNoMarginBottom
+						__next40pxDefaultSize
+					/>
 					<SelectControl
 						label={ __( 'Week starts on', 'datelark' ) }
 						value={ startOfWeek }
@@ -103,6 +118,25 @@ export default function Edit( { attributes, setAttributes } ) {
 						__nextHasNoMarginBottom
 						__next40pxDefaultSize
 					/>
+					<ToggleControl
+						label={ __(
+							'Show events that have ended',
+							'datelark'
+						) }
+						checked={ showPast }
+						onChange={ ( value ) =>
+							setAttributes( { showPast: value } )
+						}
+						__nextHasNoMarginBottom
+					/>
+					<ToggleControl
+						label={ __( 'Show category colors', 'datelark' ) }
+						checked={ showColors }
+						onChange={ ( value ) =>
+							setAttributes( { showColors: value } )
+						}
+						__nextHasNoMarginBottom
+					/>
 				</PanelBody>
 				<PanelBody
 					title={ __( 'Categories', 'datelark' ) }
@@ -117,89 +151,11 @@ export default function Edit( { attributes, setAttributes } ) {
 				</PanelBody>
 			</InspectorControls>
 
-			<div className="datelark-month__header">
-				<span className="datelark-month__nav" aria-hidden="true">
-					&larr;
-				</span>
-				<h2 className="datelark-month__title">
-					{ dateI18n( 'F Y', grid.month ) }
-				</h2>
-				<span className="datelark-month__nav" aria-hidden="true">
-					&rarr;
-				</span>
-			</div>
-			{ isLoading && <Spinner /> }
-			{ error && <p>{ error }</p> }
-			<table className="datelark-month__grid">
-				<thead>
-					<tr>
-						{ weeks[ 0 ].map( ( day ) => (
-							<th scope="col" key={ ymd( day ) }>
-								{ dateI18n( 'D', day ) }
-							</th>
-						) ) }
-					</tr>
-				</thead>
-				<tbody>
-					{ weeks.map( ( week ) => (
-						<tr key={ ymd( week[ 0 ] ) }>
-							{ week.map( ( day ) => {
-								const key = ymd( day );
-								const events = byDay[ key ] || [];
-								const classes = [ 'datelark-month__day' ];
-								if (
-									day.getMonth() !== grid.month.getMonth()
-								) {
-									classes.push( 'is-other-month' );
-								}
-								if ( key === today ) {
-									classes.push( 'is-today' );
-								}
-								return (
-									<td
-										key={ key }
-										className={ classes.join( ' ' ) }
-									>
-										<span className="datelark-month__date">
-											{ day.getDate() }
-										</span>
-										{ events.length > 0 && (
-											<ul className="datelark-month__events">
-												{ events
-													.slice( 0, maxPerDay )
-													.map( ( event ) => (
-														<li key={ event.id }>
-															{ ! event.all_day && (
-																<time>
-																	{ formatLocal(
-																		event.start_local
-																	) }
-																</time>
-															) }
-															{ event.title }
-														</li>
-													) ) }
-											</ul>
-										) }
-										{ events.length > maxPerDay && (
-											<span className="datelark-month__more">
-												{ sprintf(
-													/* translators: %d: number of hidden events. */
-													__(
-														'+%d more',
-														'datelark'
-													),
-													events.length - maxPerDay
-												) }
-											</span>
-										) }
-									</td>
-								);
-							} ) }
-						</tr>
-					) ) }
-				</tbody>
-			</table>
+			<ServerSideRender
+				block="datelark/month-calendar"
+				attributes={ attributes }
+				skipBlockSupportAttributes
+			/>
 		</div>
 	);
 }

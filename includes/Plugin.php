@@ -54,6 +54,8 @@ final class Plugin {
 		Bindings::hooks();
 		Calendar::hooks();
 		Patterns::hooks();
+		Month::hooks();
+		Colors::hooks();
 
 		Occurrences::hooks();
 		Series::hooks();

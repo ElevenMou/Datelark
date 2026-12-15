@@ -139,4 +139,66 @@ class RestOccurrencesTest extends TestCase {
 
 		$this->assertSame( array(), $data );
 	}
+
+	public function test_long_ranges_are_refused(): void {
+		$response = $this->get(
+			array(
+				'start' => '2027-01-01',
+				'end'   => '2027-06-01',
+			)
+		);
+		$this->assertSame( 400, $response->get_status() );
+		$this->assertSame( 'datelark_range_too_long', $response->get_data()['code'] );
+	}
+
+	public function test_end_before_start_is_refused(): void {
+		$response = $this->get(
+			array(
+				'start' => '2027-03-10',
+				'end'   => '2027-03-01',
+			)
+		);
+		$this->assertSame( 400, $response->get_status() );
+	}
+
+	public function test_rows_carry_categories_status_and_totals(): void {
+		$term = self::factory()->term->create(
+			array(
+				'taxonomy' => PostTypes::CATEGORY,
+				'name'     => 'Music',
+			)
+		);
+		update_term_meta( $term, \Datelark\MonthView::COLOR_META, '#1e73be' );
+		$id = $this->make_event( '2027-03-10 19:00:00', '2027-03-12 21:00:00', 'UTC' );
+		update_post_meta( $id, '_datelark_status', 'cancelled' );
+		wp_set_object_terms( $id, array( $term ), PostTypes::CATEGORY );
+		$this->make_event( '2027-03-15 19:00:00', '2027-03-15 21:00:00', 'UTC' );
+		$this->make_event( '2027-03-16 19:00:00', '2027-03-16 21:00:00', 'UTC', 'draft' );
+		$this->make_event( '2027-03-17 19:00:00', '2027-03-17 21:00:00', 'UTC', 'private' );
+		\Datelark\Occurrences::flush_cache();
+
+		$response = $this->get(
+			array(
+				'start'    => '2027-03-01',
+				'end'      => '2027-04-01',
+				'per_page' => 1,
+			)
+		);
+		$data     = $response->get_data();
+		$this->assertCount( 1, $data );
+		$this->assertSame( '2', $response->get_headers()['X-WP-Total'] );
+		$this->assertSame( '2', $response->get_headers()['X-WP-TotalPages'] );
+		$this->assertTrue( $data[0]['multi_day'] );
+		$this->assertSame( 'cancelled', $data[0]['status'] );
+		$this->assertSame( '#1e73be', $data[0]['categories'][0]['color'] );
+		$this->assertNull( $data[0]['venue'] );
+	}
+
+	public function test_route_describes_itself(): void {
+		$options = rest_get_server()->get_route_options( self::ROUTE );
+		$this->assertIsCallable( $options['schema'] );
+		$schema = call_user_func( $options['schema'] );
+		$this->assertSame( 'datelark-occurrence', $schema['title'] );
+		$this->assertArrayHasKey( 'categories', $schema['properties'] );
+	}
 }

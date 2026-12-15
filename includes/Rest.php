@@ -25,6 +25,11 @@ final class Rest {
 	public const PREVIEW_MAX = 50;
 
 	/**
+	 * Longest range one occurrences request may ask for, in days.
+	 */
+	public const MAX_RANGE_DAYS = 100;
+
+	/**
 	 * Registers routes.
 	 */
 	public static function register_routes(): void {
@@ -32,41 +37,44 @@ final class Rest {
 			self::ROUTE_NAMESPACE,
 			'/occurrences',
 			array(
-				'methods'             => \WP_REST_Server::READABLE,
-				'callback'            => array( self::class, 'get_occurrences' ),
-				'permission_callback' => '__return_true', // Public data: published events only.
-				'args'                => array(
-					'start'    => array(
-						'description'       => __( 'Range start, Y-m-d, in the site time zone.', 'datelark' ),
-						'type'              => 'string',
-						'required'          => true,
-						'validate_callback' => array( self::class, 'validate_date' ),
-					),
-					'end'      => array(
-						'description'       => __( 'Range end, Y-m-d, in the site time zone (exclusive).', 'datelark' ),
-						'type'              => 'string',
-						'required'          => true,
-						'validate_callback' => array( self::class, 'validate_date' ),
-					),
-					'cat'      => array(
-						'type'    => 'array',
-						'items'   => array( 'type' => 'integer' ),
-						'default' => array(),
-					),
-					'venue'    => array(
-						'type'    => 'integer',
-						'default' => 0,
-					),
-					'per_page' => array(
-						'type'    => 'integer',
-						'default' => 100,
-						'minimum' => 1,
-						'maximum' => 500,
-					),
-					'page'     => array(
-						'type'    => 'integer',
-						'default' => 1,
-						'minimum' => 1,
+				'schema' => array( self::class, 'occurrence_schema' ),
+				array(
+					'methods'             => \WP_REST_Server::READABLE,
+					'callback'            => array( self::class, 'get_occurrences' ),
+					'permission_callback' => '__return_true', // Public data: published events only.
+					'args'                => array(
+						'start'    => array(
+							'description'       => __( 'Range start, Y-m-d, in the site time zone.', 'datelark' ),
+							'type'              => 'string',
+							'required'          => true,
+							'validate_callback' => array( self::class, 'validate_date' ),
+						),
+						'end'      => array(
+							'description'       => __( 'Range end, Y-m-d, in the site time zone (exclusive).', 'datelark' ),
+							'type'              => 'string',
+							'required'          => true,
+							'validate_callback' => array( self::class, 'validate_date' ),
+						),
+						'cat'      => array(
+							'type'    => 'array',
+							'items'   => array( 'type' => 'integer' ),
+							'default' => array(),
+						),
+						'venue'    => array(
+							'type'    => 'integer',
+							'default' => 0,
+						),
+						'per_page' => array(
+							'type'    => 'integer',
+							'default' => 100,
+							'minimum' => 1,
+							'maximum' => 500,
+						),
+						'page'     => array(
+							'type'    => 'integer',
+							'default' => 1,
+							'minimum' => 1,
+						),
 					),
 				),
 			)
@@ -282,45 +290,199 @@ final class Rest {
 	/**
 	 * GET /occurrences?start=&end=&cat=&venue=&per_page=&page=
 	 *
+	 * Returns published occurrences that overlap the range, soonest first,
+	 * with X-WP-Total and X-WP-TotalPages headers like core endpoints.
+	 *
 	 * @param \WP_REST_Request $request Request.
+	 * @return \WP_REST_Response|\WP_Error
 	 */
-	public static function get_occurrences( \WP_REST_Request $request ): \WP_REST_Response {
+	public static function get_occurrences( \WP_REST_Request $request ) {
 		$site_tz = wp_timezone();
 		$utc     = new \DateTimeZone( 'UTC' );
-		$start   = ( new \DateTimeImmutable( (string) $request['start'], $site_tz ) )->setTimezone( $utc );
-		$end     = ( new \DateTimeImmutable( (string) $request['end'], $site_tz ) )->setTimezone( $utc );
-		$limit   = (int) $request['per_page'];
+		$start   = new \DateTimeImmutable( (string) $request['start'], $site_tz );
+		$end     = new \DateTimeImmutable( (string) $request['end'], $site_tz );
+		if ( $end <= $start ) {
+			return new \WP_Error( 'datelark_bad_range', __( 'The end must be after the start.', 'datelark' ), array( 'status' => 400 ) );
+		}
+		if ( $start->diff( $end )->days > self::MAX_RANGE_DAYS ) {
+			return new \WP_Error(
+				'datelark_range_too_long',
+				/* translators: %d: number of days. */
+				sprintf( __( 'Ask for at most %d days at a time.', 'datelark' ), self::MAX_RANGE_DAYS ),
+				array( 'status' => 400 )
+			);
+		}
+
+		$limit = (int) $request['per_page'];
+		$page  = (int) $request['page'];
+		$from  = $start->setTimezone( $utc )->format( Meta::DATETIME_FORMAT );
+		$to    = $end->setTimezone( $utc )->format( Meta::DATETIME_FORMAT );
+		$args  = array(
+			'categories' => (array) $request['cat'],
+			'venue'      => (int) $request['venue'],
+		);
 
 		$rows = Occurrences::between(
-			$start->format( Meta::DATETIME_FORMAT ),
-			$end->format( Meta::DATETIME_FORMAT ),
-			array(
-				'categories' => (array) $request['cat'],
-				'venue'      => (int) $request['venue'],
-				'limit'      => $limit,
-				'offset'     => ( (int) $request['page'] - 1 ) * $limit,
+			$from,
+			$to,
+			$args + array(
+				'limit'  => $limit,
+				'offset' => ( $page - 1 ) * $limit,
 			)
 		);
+		MonthView::prime( $rows );
 
-		$data = array_map(
-			static function ( $row ) {
-				$event_id = (int) $row->event_id;
-				return array(
-					'id'          => (int) $row->id,
-					'event_id'    => $event_id,
-					'title'       => get_the_title( $event_id ),
-					'link'        => Permalinks::occurrence_url( $event_id, $row->start_local ),
-					'start_utc'   => $row->start_utc,
-					'end_utc'     => $row->end_utc,
-					'start_local' => $row->start_local,
-					'end_local'   => $row->end_local,
-					'all_day'     => (bool) (int) $row->all_day,
-					'timezone'    => Meta::event_timezone( $event_id )->getName(),
+		$data = array();
+		foreach ( $rows as $row ) {
+			$item   = self::prepare_occurrence( $row );
+			$data[] = rest_filter_response_by_context( $item, self::occurrence_schema(), 'view' );
+		}
+
+		$response = rest_ensure_response( $data );
+		$total    = Occurrences::count_between( $from, $to, $args );
+		$response->header( 'X-WP-Total', (string) $total );
+		$response->header( 'X-WP-TotalPages', (string) (int) ceil( $total / max( 1, $limit ) ) );
+		return $response;
+	}
+
+	/**
+	 * One occurrence as the endpoint returns it.
+	 *
+	 * @param object $row Occurrence row.
+	 * @return array<string, mixed>
+	 */
+	public static function prepare_occurrence( object $row ): array {
+		$event_id = (int) $row->event_id;
+		$span     = Details::span( $row );
+		$open     = ! post_password_required( $event_id );
+
+		$categories = array();
+		$terms      = get_the_terms( $event_id, PostTypes::CATEGORY );
+		if ( is_array( $terms ) ) {
+			foreach ( $terms as $term ) {
+				$categories[] = array(
+					'id'    => (int) $term->term_id,
+					'name'  => html_entity_decode( $term->name, ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
+					'slug'  => $term->slug,
+					'color' => MonthView::term_color( (int) $term->term_id ),
 				);
-			},
-			$rows
-		);
+			}
+		}
 
-		return rest_ensure_response( $data );
+		$venue    = null;
+		$venue_id = (int) get_post_meta( $event_id, '_datelark_venue_id', true );
+		if ( $open && $venue_id && 'publish' === get_post_status( $venue_id ) ) {
+			$venue = array(
+				'id'   => $venue_id,
+				'name' => html_entity_decode( wp_strip_all_tags( get_the_title( $venue_id ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
+			);
+		}
+
+		return array(
+			'id'          => (int) $row->id,
+			'event_id'    => $event_id,
+			'title'       => get_the_title( $event_id ),
+			'link'        => Permalinks::occurrence_url( $event_id, $row->start_local ),
+			'start_utc'   => $row->start_utc,
+			'end_utc'     => $row->end_utc,
+			'start_local' => $row->start_local,
+			'end_local'   => $row->end_local,
+			'all_day'     => (bool) (int) $row->all_day,
+			'multi_day'   => $span['start_day'] !== $span['end_day'],
+			'timezone'    => Meta::event_timezone( $event_id )->getName(),
+			'status'      => 'cancelled' === get_post_meta( $event_id, '_datelark_status', true ) ? 'cancelled' : 'scheduled',
+			'categories'  => $categories,
+			'venue'       => $venue,
+		);
+	}
+
+	/**
+	 * Schema of one occurrence, so the route describes itself and `_fields` works.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function occurrence_schema(): array {
+		$date = static fn( string $description ): array => array(
+			'description' => $description,
+			'type'        => 'string',
+			'context'     => array( 'view' ),
+			'readonly'    => true,
+		);
+		return array(
+			'$schema'    => 'http://json-schema.org/draft-04/schema#',
+			'title'      => 'datelark-occurrence',
+			'type'       => 'object',
+			'properties' => array(
+				'id'          => array(
+					'description' => __( 'Occurrence ID.', 'datelark' ),
+					'type'        => 'integer',
+					'context'     => array( 'view' ),
+					'readonly'    => true,
+				),
+				'event_id'    => array(
+					'description' => __( 'Event post ID.', 'datelark' ),
+					'type'        => 'integer',
+					'context'     => array( 'view' ),
+					'readonly'    => true,
+				),
+				'title'       => $date( __( 'Event title, as HTML.', 'datelark' ) ),
+				'link'        => array(
+					'description' => __( 'Address of the event page for this date.', 'datelark' ),
+					'type'        => 'string',
+					'format'      => 'uri',
+					'context'     => array( 'view' ),
+					'readonly'    => true,
+				),
+				'start_utc'   => $date( __( 'Start in UTC, Y-m-d H:i:s.', 'datelark' ) ),
+				'end_utc'     => $date( __( 'End in UTC, Y-m-d H:i:s.', 'datelark' ) ),
+				'start_local' => $date( __( 'Start in the event time zone, Y-m-d H:i:s.', 'datelark' ) ),
+				'end_local'   => $date( __( 'End in the event time zone, Y-m-d H:i:s.', 'datelark' ) ),
+				'all_day'     => array(
+					'description' => __( 'Whether the date is all day.', 'datelark' ),
+					'type'        => 'boolean',
+					'context'     => array( 'view' ),
+					'readonly'    => true,
+				),
+				'multi_day'   => array(
+					'description' => __( 'Whether the date covers more than one day.', 'datelark' ),
+					'type'        => 'boolean',
+					'context'     => array( 'view' ),
+					'readonly'    => true,
+				),
+				'timezone'    => $date( __( 'IANA time zone of the event.', 'datelark' ) ),
+				'status'      => array(
+					'description' => __( 'Event status.', 'datelark' ),
+					'type'        => 'string',
+					'enum'        => array( 'scheduled', 'cancelled' ),
+					'context'     => array( 'view' ),
+					'readonly'    => true,
+				),
+				'categories'  => array(
+					'description' => __( 'Event categories, with their calendar colors.', 'datelark' ),
+					'type'        => 'array',
+					'context'     => array( 'view' ),
+					'readonly'    => true,
+					'items'       => array(
+						'type'       => 'object',
+						'properties' => array(
+							'id'    => array( 'type' => 'integer' ),
+							'name'  => array( 'type' => 'string' ),
+							'slug'  => array( 'type' => 'string' ),
+							'color' => array( 'type' => 'string' ),
+						),
+					),
+				),
+				'venue'       => array(
+					'description' => __( 'The published venue, or null.', 'datelark' ),
+					'type'        => array( 'object', 'null' ),
+					'context'     => array( 'view' ),
+					'readonly'    => true,
+					'properties'  => array(
+						'id'   => array( 'type' => 'integer' ),
+						'name' => array( 'type' => 'string' ),
+					),
+				),
+			),
+		);
 	}
 }
