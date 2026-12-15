@@ -113,12 +113,14 @@ $datelark_inner = Month::cached(
 // the page's own address and is filled in on every render.
 $datelark_inner = str_replace( esc_url( MonthView::LIST_URL_TOKEN ), esc_url( $datelark_list ), $datelark_inner );
 
-$datelark_key      = '' !== $datelark_id ? $datelark_id : 'main';
-$datelark_announce = 'list' === $datelark_view
+$datelark_key = '' !== $datelark_id ? $datelark_id : 'main';
+if ( 'list' === $datelark_view ) {
 	/* translators: %s: a month and year, such as "February 2027". */
-	? sprintf( __( 'Now showing %s as a list', 'datelark' ), $datelark_title )
+	$datelark_announce = sprintf( __( 'Now showing %s as a list', 'datelark' ), $datelark_title );
+} else {
 	/* translators: %s: a month and year, such as "February 2027". */
-	: sprintf( __( 'Now showing %s', 'datelark' ), $datelark_title );
+	$datelark_announce = sprintf( __( 'Now showing %s', 'datelark' ), $datelark_title );
+}
 
 $datelark_calendar = array(
 	'title'     => $datelark_title,

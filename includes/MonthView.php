@@ -180,9 +180,10 @@ final class MonthView {
 					$hidden,
 					self::day_label( $day )
 				);
+				/* translators: %d: number of events not shown. */
+				$more = sprintf( __( '+%d more', 'datelark' ), $hidden );
 				$out .= '<a class="datelark-month__more" href="' . esc_url( $this->c['list_url'] . '#' . $this->day_anchor( $day ) ) . '" rel="nofollow" aria-label="' . esc_attr( $label ) . '" data-wp-on--click="actions.go">'
-					/* translators: %d: number of events not shown. */
-					. esc_html( sprintf( __( '+%d more', 'datelark' ), $hidden ) ) . '</a>';
+					. esc_html( $more ) . '</a>';
 			}
 		}
 		return $out . '</td>';
@@ -320,14 +321,14 @@ final class MonthView {
 
 		if ( $all_day ) {
 			return sprintf(
-				/* translators: 1: first day, 2: last day. */
+				/* translators: 1: first date, 2: last date of an event that runs over several days. */
 				__( '%1$s to %2$s', 'datelark' ),
 				Blocks::format_local( $entry['start_day'] . ' 00:00:00', $date ),
 				Blocks::format_local( $entry['end_day'] . ' 00:00:00', $date )
 			);
 		}
 		return sprintf(
-			/* translators: 1: start day and time, 2: end day and time. */
+			/* translators: 1: first date, 2: last date of an event that runs over several days. */
 			__( '%1$s to %2$s', 'datelark' ),
 			Blocks::format_local( $row->start_local, $date ) . ' ' . Blocks::format_local( $row->start_local ),
 			Blocks::format_local( $row->end_local, $date ) . ' ' . Blocks::format_local( $row->end_local )
