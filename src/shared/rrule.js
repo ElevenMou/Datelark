@@ -20,6 +20,9 @@ export const MAX_COUNT = 1000;
 /**
  * Week day codes in JavaScript's getUTCDay() order (0 = Sunday).
  */
+// Most days each month can have; February counts 29 for leap years.
+const DAYS_IN_MONTH = [ 31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 ];
+
 export const DAY_CODES = [ 'SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA' ];
 
 /**
@@ -229,27 +232,14 @@ export function startInfo( start ) {
 }
 
 /**
- * Ways a monthly or yearly event can fall, offered for this start date.
+ * Which week of the month a date falls in, as the repeat picker offers it:
+ * 1 to 4, or -1 for "the last" when it is the fifth.
  *
- * @param {string} start Local start.
- * @return {string[]} Some of 'day', 'nth', 'last', 'lastDay'.
+ * @param {Object} info startInfo().
+ * @return {number} Position.
  */
-export function monthlyModes( start ) {
-	const info = startInfo( start );
-	if ( ! info ) {
-		return [ 'day' ];
-	}
-	const modes = [ 'day' ];
-	if ( info.nth <= 4 ) {
-		modes.push( 'nth' );
-	}
-	if ( info.isLastWeek ) {
-		modes.push( 'last' );
-	}
-	if ( info.isLastDay ) {
-		modes.push( 'lastDay' );
-	}
-	return modes;
+function startPosition( info ) {
+	return info.nth <= 4 ? info.nth : -1;
 }
 
 /**
@@ -266,6 +256,10 @@ export function defaultFields( freq, start ) {
 		interval: 1,
 		days: info ? [ info.code ] : [ 'MO' ],
 		monthly: 'day',
+		monthDay: info ? info.day : 1,
+		position: info ? startPosition( info ) : 1,
+		weekday: info ? info.code : 'MO',
+		month: info ? info.month : 1,
 		ends: 'never',
 		until: '',
 		count: 10,
@@ -273,23 +267,18 @@ export function defaultFields( freq, start ) {
 }
 
 /**
- * The monthly or yearly day part for a mode and start.
+ * The monthly or yearly day part of the fields.
  *
- * @param {string} mode 'day', 'nth', 'last' or 'lastDay'.
- * @param {Object} info startInfo().
+ * @param {Object} fields Fields: monthly is 'day' (monthDay) or 'weekday' (position and weekday).
+ * @param {Object} info   startInfo().
  * @return {Object} BYMONTHDAY or BYDAY part.
  */
-function dayPart( mode, info ) {
-	switch ( mode ) {
-		case 'nth':
-			return { BYDAY: `${ Math.min( info.nth, 4 ) }${ info.code }` };
-		case 'last':
-			return { BYDAY: `-1${ info.code }` };
-		case 'lastDay':
-			return { BYMONTHDAY: '-1' };
-		default:
-			return { BYMONTHDAY: String( info.day ) };
+function dayPart( fields, info ) {
+	if ( fields.monthly === 'weekday' ) {
+		const position = Number( fields.position ) || startPosition( info );
+		return { BYDAY: `${ position }${ fields.weekday || info.code }` };
 	}
+	return { BYMONTHDAY: String( Number( fields.monthDay ) || info.day ) };
 }
 
 /**
@@ -330,11 +319,11 @@ export function fieldsToRule( fields, start, startOfWeek = 1 ) {
 		}
 	}
 	if ( fields.freq === 'MONTHLY' ) {
-		Object.assign( parts, dayPart( fields.monthly, info ) );
+		Object.assign( parts, dayPart( fields, info ) );
 	}
 	if ( fields.freq === 'YEARLY' ) {
-		parts.BYMONTH = String( info.month );
-		Object.assign( parts, dayPart( fields.monthly, info ) );
+		parts.BYMONTH = String( Number( fields.month ) || info.month );
+		Object.assign( parts, dayPart( fields, info ) );
 	}
 	if ( fields.ends === 'count' ) {
 		parts.COUNT = String( Number( fields.count ) || 0 );
@@ -364,8 +353,8 @@ function explicitRule( parts, info ) {
 	if ( full.FREQ === 'MONTHLY' && ! hasDay ) {
 		full.BYMONTHDAY = String( info.day );
 	}
-	if ( full.FREQ === 'YEARLY' && full.BYMONTH === undefined && ! hasDay ) {
-		full.BYMONTH = String( info.month );
+	if ( full.FREQ === 'YEARLY' && ! hasDay ) {
+		full.BYMONTH = full.BYMONTH ?? String( info.month );
 		full.BYMONTHDAY = String( info.day );
 	}
 	if ( full.BYDAY ) {
@@ -394,7 +383,22 @@ export function ruleToFields( rule, start, startOfWeek = 1 ) {
 		fields.days = sortDays( parts.BYDAY.split( ',' ) );
 	}
 	if ( info && [ 'MONTHLY', 'YEARLY' ].includes( parts.FREQ ) ) {
-		const mode = monthlyModes( start ).find(
+		// The chosen day and month, when the rule names a single one.
+		if ( /^(-1|[1-9]|[12]\d|3[01])$/.test( parts.BYMONTHDAY || '' ) ) {
+			fields.monthDay = Number( parts.BYMONTHDAY );
+		}
+		if (
+			parts.FREQ === 'YEARLY' &&
+			/^([1-9]|1[0-2])$/.test( parts.BYMONTH || '' )
+		) {
+			fields.month = Number( parts.BYMONTH );
+		}
+		const weekday = /^\+?(-1|[1-4])([A-Z]{2})$/.exec( parts.BYDAY || '' );
+		if ( weekday ) {
+			fields.position = Number( weekday[ 1 ] );
+			fields.weekday = weekday[ 2 ];
+		}
+		const mode = [ 'day', 'weekday' ].find(
 			( candidate ) =>
 				fieldsToRule(
 					{ ...fields, monthly: candidate, ends: 'never' },
@@ -457,11 +461,21 @@ export function followStart( rule, oldStart, newStart, startOfWeek = 1 ) {
 	) {
 		next.days = [ after.code ];
 	}
-	if ( ! monthlyModes( newStart ).includes( next.monthly ) ) {
-		next.monthly = next.monthly === 'last' ? 'nth' : 'day';
-		if ( ! monthlyModes( newStart ).includes( next.monthly ) ) {
-			next.monthly = 'day';
-		}
+	// A day or month that was the start's own follows it; one picked on purpose stays.
+	if (
+		fields.monthDay === before.day ||
+		( fields.monthDay === -1 && before.isLastDay && ! after.isLastDay )
+	) {
+		next.monthDay = after.day;
+	}
+	if ( fields.month === before.month ) {
+		next.month = after.month;
+	}
+	if ( fields.weekday === before.code ) {
+		next.weekday = after.code;
+	}
+	if ( fields.position === startPosition( before ) ) {
+		next.position = startPosition( after );
 	}
 	return fieldsToRule( next, newStart, startOfWeek );
 }
@@ -488,6 +502,16 @@ export function fieldErrors( fields, start ) {
 			/* translators: %d: largest allowed number, 99. */
 			__( 'Enter a whole number from 1 to %d.', 'datelark' ),
 			MAX_INTERVAL
+		);
+	}
+	if (
+		fields.freq === 'YEARLY' &&
+		fields.monthly === 'day' &&
+		Number( fields.monthDay ) > DAYS_IN_MONTH[ Number( fields.month ) - 1 ]
+	) {
+		errors.monthDay = __(
+			'This month does not have that day.',
+			'datelark'
 		);
 	}
 	if ( fields.freq === 'WEEKLY' && ! ( fields.days || [] ).length ) {

@@ -278,6 +278,78 @@ test.describe( 'Repeat editor', () => {
 		expect( edited[ 0 ].title ).toBe( 'Repeat yoga in the park' );
 	} );
 
+	test( 'repeats monthly and yearly on a chosen day or week day', async ( {
+		admin,
+		page,
+		requestUtils,
+	} ) => {
+		const event = await requestUtils.rest( {
+			method: 'POST',
+			path: EVENTS,
+			data: {
+				title: 'Repeat chosen day',
+				status: 'draft',
+				meta: {
+					_datelark_start: `${ ymd( FIRST ) } 19:00:00`,
+					_datelark_end: `${ ymd( FIRST ) } 20:00:00`,
+				},
+			},
+		} );
+		ids.push( event.id );
+		await admin.editPost( event.id );
+		await openPanel( page );
+
+		const rule = () =>
+			page.evaluate(
+				() =>
+					window.wp.data
+						.select( 'core/editor' )
+						.getEditedPostAttribute( 'meta' )._datelark_rrule
+			);
+
+		await page
+			.getByRole( 'combobox', { name: 'Repeats' } )
+			.selectOption( 'MONTHLY' );
+		await page
+			.getByRole( 'combobox', { name: 'Day', exact: true } )
+			.selectOption( '20' );
+		await expect.poll( rule ).toBe( 'FREQ=MONTHLY;BYMONTHDAY=20' );
+		await expect( page.locator( '.datelark-repeat__summary' ) ).toHaveText(
+			'Monthly on day 20'
+		);
+		await expect(
+			page.getByText( 'The event still takes place on its start date' )
+		).toBeVisible();
+
+		await page
+			.getByRole( 'radio', { name: 'A week day of the month' } )
+			.check();
+		await page
+			.getByRole( 'combobox', { name: 'Which' } )
+			.selectOption( 'Second' );
+		await page
+			.getByRole( 'combobox', { name: 'Week day' } )
+			.selectOption( 'Monday' );
+		await expect.poll( rule ).toBe( 'FREQ=MONTHLY;BYDAY=2MO' );
+		await expect( page.locator( '.datelark-repeat__summary' ) ).toHaveText(
+			'Monthly on the second Monday'
+		);
+
+		await page
+			.getByRole( 'combobox', { name: 'Repeats' } )
+			.selectOption( 'YEARLY' );
+		await page
+			.getByRole( 'combobox', { name: 'Month' } )
+			.selectOption( 'July' );
+		await page
+			.getByRole( 'combobox', { name: 'Day', exact: true } )
+			.selectOption( '4' );
+		await expect.poll( rule ).toBe( 'FREQ=YEARLY;BYMONTH=7;BYMONTHDAY=4' );
+		await expect( page.locator( '.datelark-repeat__summary' ) ).toHaveText(
+			'Every year on 4 July'
+		);
+	} );
+
 	test( 'shows the summary in French', async ( {
 		admin,
 		page,

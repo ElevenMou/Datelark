@@ -138,3 +138,13 @@
 .datelark-dates__tag {
 	color: #757575;
 }
+
+.datelark-repeat__weekday {
+	display: flex;
+	gap: 8px;
+
+	> * {
+		flex: 1;
+		min-width: 0;
+	}
+}
