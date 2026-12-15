@@ -243,7 +243,8 @@ final class Recurrence {
 
 		try {
 			$rule = new RRule( $args );
-		} catch ( \Throwable $e ) {
+		} catch ( \InvalidArgumentException $e ) {
+			// RuleParser already refuses what the library would; this is a last guard.
 			return array(
 				'dates' => array(),
 				'cut'   => false,
