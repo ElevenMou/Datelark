@@ -113,9 +113,10 @@ final class Meta {
 			),
 			// Dates (Y-m-d) removed from the series.
 			'_datelark_exdates'       => array(
-				'type'         => 'array',
-				'default'      => array(),
-				'show_in_rest' => array(
+				'type'              => 'array',
+				'default'           => array(),
+				'sanitize_callback' => array( self::class, 'sanitize_exdates' ),
+				'show_in_rest'      => array(
 					'schema' => array(
 						'type'  => 'array',
 						'items' => array(
@@ -313,6 +314,13 @@ final class Meta {
 		}
 
 		$rrule = $value( '_datelark_rrule' );
+		if ( $post_id && Series::series_of( $post_id ) && is_string( $rrule ) && '' !== trim( $rrule ) ) {
+			return new \WP_Error(
+				'datelark_edit_has_rule',
+				__( 'One date of a series cannot repeat. Change the repeat on the series instead.', 'datelark' ),
+				array( 'status' => 400 )
+			);
+		}
 		if ( is_string( $rrule ) && '' !== trim( $rrule ) ) {
 			$timezone = self::sanitize_timezone( $value( '_datelark_timezone' ) );
 			$timezone = '' !== $timezone ? new \DateTimeZone( $timezone ) : wp_timezone();
@@ -384,6 +392,26 @@ final class Meta {
 		}
 		ksort( $dates );
 		return array_slice( array_values( $dates ), 0, Recurrence::MAX_ROWS );
+	}
+
+	/**
+	 * Keeps valid skipped days only, as Y-m-d, once each, sorted, at most
+	 * Recurrence::MAX_ROWS of them.
+	 *
+	 * @param mixed $value Raw value.
+	 * @return string[]
+	 */
+	public static function sanitize_exdates( $value ): array {
+		$days = array();
+		foreach ( (array) $value as $item ) {
+			$item = is_string( $item ) ? substr( trim( $item ), 0, 10 ) : '';
+			$date = \DateTimeImmutable::createFromFormat( '!Y-m-d', $item );
+			if ( $date && $date->format( 'Y-m-d' ) === $item ) {
+				$days[ $item ] = $item;
+			}
+		}
+		ksort( $days );
+		return array_slice( array_values( $days ), 0, Recurrence::MAX_ROWS );
 	}
 
 	/**

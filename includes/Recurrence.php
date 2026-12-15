@@ -80,19 +80,55 @@ final class Recurrence {
 	 *         must top the series up later; null when every date is already stored.
 	 */
 	public static function expand_series( int $event_id ): array {
+		return self::expand_fields( self::saved_fields( $event_id ), $event_id );
+	}
+
+	/**
+	 * An event's saved dates and repeat settings, as expand_fields() takes them.
+	 *
+	 * @param int $event_id Event post ID.
+	 * @return array{start: string, end: string, all_day: bool, timezone: \DateTimeZone, rrule: string, rdates: string[], exdates: string[], detached: string[]}
+	 */
+	public static function saved_fields( int $event_id ): array {
+		return array(
+			'start'    => (string) get_post_meta( $event_id, '_datelark_start', true ),
+			'end'      => (string) get_post_meta( $event_id, '_datelark_end', true ),
+			'all_day'  => (bool) get_post_meta( $event_id, '_datelark_all_day', true ),
+			'timezone' => Meta::event_timezone( $event_id ),
+			'rrule'    => (string) get_post_meta( $event_id, '_datelark_rrule', true ),
+			'rdates'   => array_map( 'strval', (array) get_post_meta( $event_id, '_datelark_rdates', true ) ),
+			'exdates'  => array_map( 'strval', (array) get_post_meta( $event_id, '_datelark_exdates', true ) ),
+			'detached' => Series::detached_dates( $event_id ),
+		);
+	}
+
+	/**
+	 * Builds rows from dates and repeat settings, saved or not.
+	 *
+	 * The editor's preview passes unsaved values here, so what it shows is
+	 * exactly what a save would write.
+	 *
+	 * Fields, as saved_fields() gives them. "detached" holds the days (Y-m-d)
+	 * that have their own published one-date edit; they are dropped like skipped days.
+	 *
+	 * @param array<string, mixed> $fields   Event fields.
+	 * @param int                  $event_id Event post ID, or 0 for an unsaved event.
+	 * @return array{rows: array<int, array{start_local: string, end_local: string, start_utc: string, end_utc: string, all_day: int}>, filled_until: string|null}
+	 */
+	public static function expand_fields( array $fields, int $event_id = 0 ): array {
 		$empty = array(
 			'rows'         => array(),
 			'filled_until' => null,
 		);
 
-		$start = (string) get_post_meta( $event_id, '_datelark_start', true );
+		$start = $fields['start'];
 		if ( '' === $start ) {
 			return $empty;
 		}
 
-		$tz      = Meta::event_timezone( $event_id );
-		$all_day = (bool) get_post_meta( $event_id, '_datelark_all_day', true );
-		$end     = (string) get_post_meta( $event_id, '_datelark_end', true );
+		$tz      = $fields['timezone'];
+		$all_day = $fields['all_day'];
+		$end     = $fields['end'];
 		$first   = \DateTimeImmutable::createFromFormat( '!' . Meta::DATETIME_FORMAT, $start, $tz );
 		$last    = '' !== $end ? \DateTimeImmutable::createFromFormat( '!' . Meta::DATETIME_FORMAT, $end, $tz ) : false;
 
@@ -114,7 +150,7 @@ final class Recurrence {
 		$starts       = array( $first->format( Meta::DATETIME_FORMAT ) => $first );
 		$filled_until = null;
 
-		$rrule = (string) get_post_meta( $event_id, '_datelark_rrule', true );
+		$rrule = $fields['rrule'];
 		if ( '' !== $rrule ) {
 			$window_end = Clock::now()->setTimezone( $tz )->modify( self::WINDOW );
 			$parts      = RuleParser::parse( $rrule );
@@ -156,7 +192,7 @@ final class Recurrence {
 			}
 		}
 
-		foreach ( (array) get_post_meta( $event_id, '_datelark_rdates', true ) as $rdate ) {
+		foreach ( $fields['rdates'] as $rdate ) {
 			$date = \DateTimeImmutable::createFromFormat( '!' . Meta::DATETIME_FORMAT, (string) $rdate, $tz );
 			if ( $date ) {
 				if ( $all_day ) {
@@ -166,7 +202,8 @@ final class Recurrence {
 			}
 		}
 
-		$exdates = array_flip( array_map( 'strval', (array) get_post_meta( $event_id, '_datelark_exdates', true ) ) );
+		// Skipped days, and days that have their own published one-date edit, are dropped alike.
+		$exdates = array_flip( array_map( 'strval', array_merge( $fields['exdates'], $fields['detached'] ) ) );
 		foreach ( $starts as $key => $local_start ) {
 			if ( isset( $exdates[ $local_start->format( 'Y-m-d' ) ] ) ) {
 				unset( $starts[ $key ] );

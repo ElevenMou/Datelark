@@ -47,10 +47,14 @@ final class Editor {
 			wp_style_add_data( 'datelark-event-sidebar', 'rtl', 'replace' );
 		}
 
+		$post = get_post();
+
 		wp_add_inline_script(
 			'datelark-event-sidebar',
 			'window.datelarkEditor = ' . wp_json_encode(
 				array(
+					// Only for a saved event the user may copy; a new event has nothing to copy yet.
+					'duplicateUrl'         => $post && 'auto-draft' !== $post->post_status && Duplicate::can( $post->ID ) ? Duplicate::url( $post->ID ) : '',
 					'siteTimezone'         => wp_timezone_string(),
 					// A raw offset such as UTC+1 ignores daylight saving, so the panel suggests a city.
 					'siteTimezoneIsOffset' => '' === (string) get_option( 'timezone_string' ),

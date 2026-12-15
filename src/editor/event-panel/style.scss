@@ -64,3 +64,77 @@
 	justify-content: space-between;
 	padding: 4px 0;
 }
+
+.datelark-repeat__interval {
+	display: flex;
+	gap: 8px;
+	align-items: flex-end;
+
+	.components-base-control {
+		flex: 0 0 96px;
+	}
+}
+
+.datelark-repeat__unit {
+	padding-bottom: 10px;
+}
+
+.datelark-repeat__days {
+	display: grid;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.datelark-repeat__note,
+.datelark-repeat__summary {
+	margin: 0;
+}
+
+.datelark-repeat__summary:empty {
+	display: none;
+}
+
+.datelark-repeat__summary {
+	font-weight: 500;
+}
+
+.datelark-repeat__custom {
+	display: grid;
+	gap: 8px;
+
+	p {
+		margin: 0;
+	}
+}
+
+.datelark-dates {
+	display: grid;
+	gap: 8px;
+}
+
+.datelark-dates__list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.datelark-dates__item {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 8px;
+	align-items: baseline;
+	justify-content: space-between;
+	padding: 4px 0;
+	border-bottom: 1px solid #f0f0f0;
+}
+
+.datelark-dates__actions {
+	display: flex;
+	gap: 8px;
+}
+
+.datelark-dates__tag {
+	color: #757575;
+}

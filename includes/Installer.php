@@ -68,6 +68,9 @@ final class Installer {
 	 *
 	 * Version 2 adds all_day, and a unique key so the same event can never
 	 * hold the same local start twice.
+	 *
+	 * is_override is 1 on the rows of a one-date edit ("Edit only this date"),
+	 * and override_post_id then holds the series it was detached from.
 	 */
 	public static function create_tables(): void {
 		global $wpdb;
