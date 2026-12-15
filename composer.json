@@ -18,6 +18,7 @@
 		"prefix-namespaces": [
 			"sh -c 'test -f ./bin/strauss.phar || curl -fsSL -o bin/strauss.phar https://github.com/BrianHenryIE/strauss/releases/download/0.32.0/strauss.phar'",
 			"@php bin/strauss.phar",
+			"@php bin/patch-vendor-prefixed.php",
 			"@composer dump-autoload"
 		],
 		"post-install-cmd": [
