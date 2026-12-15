@@ -353,19 +353,91 @@ final class Occurrences {
 	public static function next_or_last( int $event_id ): ?object {
 		global $wpdb;
 		$table = Installer::occurrences_table();
-		$now   = gmdate( 'Y-m-d H:i:s' );
+		$now   = Clock::now()->format( Meta::DATETIME_FORMAT );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- admin screen only; the table name is ours.
-		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT start_utc, end_utc, start_local, end_local, 0 AS is_past FROM %i WHERE event_id = %d AND end_utc >= %s ORDER BY start_utc ASC LIMIT 1', $table, $event_id, $now ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- one indexed row by (event_id, start_utc); the answer moves with the clock, so it is not cached. The table name is ours.
+		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT start_utc, end_utc, start_local, end_local, all_day, 0 AS is_past FROM %i WHERE event_id = %d AND end_utc >= %s ORDER BY start_utc ASC LIMIT 1', $table, $event_id, $now ) );
 		if ( ! $row ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- admin screen only; the table name is ours.
-			$row = $wpdb->get_row( $wpdb->prepare( 'SELECT start_utc, end_utc, start_local, end_local, 1 AS is_past FROM %i WHERE event_id = %d ORDER BY start_utc DESC LIMIT 1', $table, $event_id ) );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- one indexed row; see above. The table name is ours.
+			$row = $wpdb->get_row( $wpdb->prepare( 'SELECT start_utc, end_utc, start_local, end_local, all_day, 1 AS is_past FROM %i WHERE event_id = %d ORDER BY start_utc DESC LIMIT 1', $table, $event_id ) );
 		}
 		if ( ! $row ) {
 			return null;
 		}
 		$row->is_past = (bool) (int) $row->is_past;
 		return $row;
+	}
+
+	/**
+	 * The event's occurrence that starts on a local day, or null.
+	 *
+	 * Uses the unique (event_id, start_local) key.
+	 *
+	 * @param int    $event_id Event post ID.
+	 * @param string $day      Local day, Y-m-d.
+	 * @return object|null Row with start_utc, end_utc, start_local, end_local and all_day.
+	 */
+	public static function on_day( int $event_id, string $day ): ?object {
+		global $wpdb;
+		$next = gmdate( 'Y-m-d', (int) strtotime( $day . ' 00:00:00 UTC +1 day' ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- one indexed lookup per date page; the table name is ours.
+		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT start_utc, end_utc, start_local, end_local, all_day FROM %i WHERE event_id = %d AND start_local >= %s AND start_local < %s ORDER BY start_local ASC LIMIT 1', Installer::occurrences_table(), $event_id, $day . ' 00:00:00', $next . ' 00:00:00' ) );
+		return $row ? $row : null;
+	}
+
+	/**
+	 * The first and last local start stored for an event, or null when it has no rows.
+	 *
+	 * @param int $event_id Event post ID.
+	 * @return array{0: string, 1: string}|null
+	 */
+	public static function local_range( int $event_id ): ?array {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- only for a dated address with no row; the table name is ours.
+		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT MIN(start_local) AS first_start, MAX(start_local) AS last_start FROM %i WHERE event_id = %d', Installer::occurrences_table(), $event_id ) );
+		if ( ! $row || null === $row->first_start ) {
+			return null;
+		}
+		return array( (string) $row->first_start, (string) $row->last_start );
+	}
+
+	/**
+	 * Published event IDs for the events lists, in list order.
+	 *
+	 * Upcoming: events with a date that has not ended, soonest next date first.
+	 * Past: events whose dates have all ended, most recently ended first.
+	 * "Now" is rounded down to the hour so the cached list is reused; the cache
+	 * version changes whenever an event is saved, so new events show at once.
+	 *
+	 * @param bool $past Past events instead of upcoming ones.
+	 * @return int[]
+	 */
+	public static function list_event_ids( bool $past ): array {
+		global $wpdb;
+
+		$now       = Clock::now()->format( 'Y-m-d H:00:00' );
+		$cache_key = 'ids_' . ( $past ? 'past' : 'next' ) . '_' . md5( $now ) . '_' . self::cache_version();
+		$cached    = wp_cache_get( $cache_key, self::CACHE_GROUP );
+		if ( false === $cached ) {
+			$cached = get_transient( 'datelark_' . $cache_key );
+		}
+		if ( is_array( $cached ) ) {
+			return $cached;
+		}
+
+		$table = Installer::occurrences_table();
+		if ( $past ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- cached below; the table name is ours.
+			$ids = $wpdb->get_col( $wpdb->prepare( "SELECT o.event_id FROM %i o INNER JOIN %i p ON p.ID = o.event_id AND p.post_status = 'publish' GROUP BY o.event_id HAVING MAX(o.end_utc) < %s ORDER BY MAX(o.end_utc) DESC, o.event_id DESC", $table, $wpdb->posts, $now ) );
+		} else {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- cached below; the table name is ours.
+			$ids = $wpdb->get_col( $wpdb->prepare( "SELECT o.event_id FROM %i o INNER JOIN %i p ON p.ID = o.event_id AND p.post_status = 'publish' WHERE o.end_utc >= %s GROUP BY o.event_id ORDER BY MIN(o.start_utc) ASC, o.event_id ASC", $table, $wpdb->posts, $now ) );
+		}
+		$ids = array_map( 'intval', (array) $ids );
+
+		wp_cache_set( $cache_key, $ids, self::CACHE_GROUP, HOUR_IN_SECONDS );
+		set_transient( 'datelark_' . $cache_key, $ids, HOUR_IN_SECONDS );
+		return $ids;
 	}
 
 	/**

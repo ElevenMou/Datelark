@@ -20,8 +20,33 @@ abstract class TestCase extends \WP_UnitTestCase {
 
 	public function set_up(): void {
 		parent::set_up();
+		// Cached query results (and the options cache) outlive each test's
+		// database rollback; start every test from a clean cache.
+		wp_cache_flush();
 		if ( ! registered_meta_key_exists( 'post', '_datelark_start', PostTypes::EVENT ) ) {
 			Meta::register();
 		}
+	}
+
+	/**
+	 * Turns on pretty permalinks with the event and category rules.
+	 *
+	 * Post types only add their rewrite rules when permalinks are on at
+	 * registration, which they are not when the test suite boots.
+	 *
+	 * @param string $structure Permalink structure; '' for plain links.
+	 */
+	protected function use_permalinks( string $structure = '/%postname%/' ): void {
+		$this->set_permalink_structure( $structure );
+		unregister_taxonomy( PostTypes::CATEGORY );
+		foreach ( array( PostTypes::EVENT, PostTypes::VENUE, PostTypes::ORGANIZER ) as $type ) {
+			unregister_post_type( $type );
+		}
+		PostTypes::register();
+		if ( ! registered_meta_key_exists( 'post', '_datelark_start', PostTypes::EVENT ) ) {
+			Meta::register();
+		}
+		\Datelark\Permalinks::add_rules();
+		flush_rewrite_rules( false );
 	}
 }

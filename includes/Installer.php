@@ -30,8 +30,13 @@ final class Installer {
 	public static function activate(): void {
 		self::create_tables();
 		PostTypes::register();
+		Permalinks::add_rules();
+		// The plugin's hooks are not loaded yet during activation.
+		add_filter( 'rewrite_rules_array', array( Permalinks::class, 'put_rules_first' ) );
 		Occurrences::schedule_cron();
 		flush_rewrite_rules();
+		// The rules just written are the current ones; no second flush on the next request.
+		update_option( Permalinks::RULES_OPTION, Permalinks::rules_fingerprint(), true );
 	}
 
 	/**
@@ -40,6 +45,11 @@ final class Installer {
 	public static function deactivate(): void {
 		wp_clear_scheduled_hook( Occurrences::CRON_HOOK );
 		wp_clear_scheduled_hook( Occurrences::CRON_MORE_HOOK );
+		// Take our addresses out of the rules; the next activation writes them again.
+		remove_filter( 'rewrite_rules_array', array( Permalinks::class, 'put_rules_first' ) );
+		unregister_post_type( PostTypes::EVENT );
+		unregister_taxonomy( PostTypes::CATEGORY );
+		delete_option( Permalinks::RULES_OPTION );
 		flush_rewrite_rules();
 	}
 

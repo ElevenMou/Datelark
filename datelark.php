@@ -51,3 +51,22 @@ register_activation_hook( __FILE__, array( Datelark\Installer::class, 'activate'
 register_deactivation_hook( __FILE__, array( Datelark\Installer::class, 'deactivate' ) );
 
 add_action( 'plugins_loaded', array( Datelark\Plugin::class, 'instance' ) );
+
+if ( ! function_exists( 'datelark_event_details' ) ) {
+	/**
+	 * Prints an event's details: date, time, repeat, venue and more.
+	 *
+	 * For classic themes that turned off the automatic details with the
+	 * `datelark_inject_details` filter and want them somewhere else.
+	 *
+	 * @param int|WP_Post|null $post    Event; the current post by default.
+	 * @param bool             $compact Date, time and venue only.
+	 */
+	function datelark_event_details( $post = null, bool $compact = false ): void {
+		$post = get_post( $post );
+		if ( ! $post ) {
+			return;
+		}
+		echo Datelark\Templates::wrap( Datelark\Details::html( $post->ID, $compact ), $compact ? 'is-compact' : '' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Details::html().
+	}
+}

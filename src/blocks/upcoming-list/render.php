@@ -12,6 +12,7 @@
 use Datelark\Blocks;
 use Datelark\Meta;
 use Datelark\Occurrences;
+use Datelark\Permalinks;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -51,7 +52,7 @@ $datelark_wrapper = get_block_wrapper_attributes( array( 'class' => 'datelark-li
 						<span class="datelark-list__date"><?php echo esc_html( $datelark_date ); ?></span>
 						<span class="datelark-list__time"><?php echo esc_html( $datelark_time ); ?></span>
 					</time>
-					<a class="datelark-list__title" href="<?php echo esc_url( get_permalink( $datelark_id ) ); ?>">
+					<a class="datelark-list__title" href="<?php echo esc_url( Permalinks::occurrence_url( $datelark_id, $datelark_row->start_local ) ); ?>">
 						<?php echo esc_html( get_the_title( $datelark_id ) ); ?>
 					</a>
 					<?php

@@ -10,6 +10,10 @@
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
+// Bookkeeping that holds no site data goes in every case.
+delete_option( 'datelark_rewrite_rules' );
+delete_option( 'datelark_cache_version' );
+
 if ( ! get_option( 'datelark_remove_data_on_uninstall' ) ) {
 	return;
 }

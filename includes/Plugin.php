@@ -49,6 +49,8 @@ final class Plugin {
 		add_filter( 'rest_pre_insert_' . PostTypes::EVENT, array( Meta::class, 'validate_rest_event' ), 10, 2 );
 
 		AdminList::hooks();
+		Permalinks::hooks();
+		Templates::hooks();
 
 		Occurrences::hooks();
 		Series::hooks();

@@ -1,0 +1,23 @@
+{
+	"_comment": "Repeat summaries for an event starting Tuesday 5 January 2027, 19:00, with the default date format F j, Y. Read by tests/js/rrule.test.js and tests/php/SummaryTest.php, so the JavaScript and PHP summaries never drift apart.",
+	"start": "2027-01-05 19:00:00",
+	"described": [
+		[ "FREQ=WEEKLY;BYDAY=TU,TH;UNTIL=20270630", "Every Tuesday and Thursday until June 30, 2027" ],
+		[ "FREQ=WEEKLY;INTERVAL=2;BYDAY=TU;COUNT=10", "Every 2 weeks on Tuesday, 10 times" ],
+		[ "FREQ=MONTHLY;BYDAY=1TU", "Monthly on the first Tuesday" ],
+		[ "FREQ=MONTHLY;BYMONTHDAY=-1", "Monthly on the last day" ],
+		[ "FREQ=YEARLY;BYMONTH=1;BYMONTHDAY=5", "Every year on 5 January" ],
+		[ "FREQ=DAILY;COUNT=1", "Once (no repeat)" ],
+		[ "FREQ=DAILY;INTERVAL=3", "Every 3 days" ],
+		[ "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR", "Every weekday (Monday to Friday)" ],
+		[ "FREQ=YEARLY;BYMONTH=3;BYDAY=3TU", "Every year on the third Tuesday of March" ],
+		[ "FREQ=WEEKLY;BYDAY=MO,WE,FR", "Every Monday, Wednesday, and Friday" ],
+		[ "FREQ=MONTHLY;INTERVAL=2;BYMONTHDAY=15", "Every 2 months on day 15" ]
+	],
+	"custom": [
+		"FREQ=DAILY;BYDAY=MO,TU",
+		"FREQ=MONTHLY;BYDAY=FR;BYMONTHDAY=13",
+		"FREQ=WEEKLY;BYMONTH=6;BYDAY=MO",
+		"FREQ=MONTHLY;BYDAY=TU"
+	]
+}

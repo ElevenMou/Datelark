@@ -1,0 +1,250 @@
+<?php
+/**
+ * Event pages: block templates for block themes, details in classic themes,
+ * and the upcoming and past lists.
+ *
+ * Block themes get three plugin templates (single event, events archive,
+ * event category). A theme's own template of the same name always wins, and
+ * site owners can edit ours in the Site Editor. Classic themes keep their own
+ * templates; the details are added above the content instead. One check,
+ * wp_is_block_theme(), picks the road, so details never print twice.
+ *
+ * @package Datelark
+ */
+
+namespace Datelark;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Registers templates and adapts the events lists.
+ */
+final class Templates {
+
+	/**
+	 * Template names (file name in templates/ = slug in the template hierarchy).
+	 */
+	private const TEMPLATES = array(
+		'single-datelark_event',
+		'archive-datelark_event',
+		'taxonomy-datelark_event_cat',
+	);
+
+	/**
+	 * Whether the details were already added to this request's content.
+	 *
+	 * @var bool
+	 */
+	private static int $content_done_for = 0;
+
+	/**
+	 * Registers hooks.
+	 */
+	public static function hooks(): void {
+		add_action( 'init', array( self::class, 'register_templates' ) );
+		add_action( 'pre_get_posts', array( self::class, 'filter_lists' ) );
+		add_action( 'wp_enqueue_scripts', array( self::class, 'enqueue_classic_styles' ) );
+		add_filter( 'the_content', array( self::class, 'add_details_to_content' ), 20 );
+		add_filter( 'the_excerpt', array( self::class, 'add_date_to_excerpt' ), 20 );
+		add_filter( 'get_the_archive_description', array( self::class, 'add_list_switch' ) );
+		add_filter( 'post_type_archive_title', array( self::class, 'past_archive_title' ), 10, 2 );
+	}
+
+	/**
+	 * Whether the details are added to classic themes' content and excerpts.
+	 */
+	private static function inject(): bool {
+		/**
+		 * Filters whether Datelark adds event details to the content of classic themes.
+		 *
+		 * Return false to place them yourself with datelark_event_details().
+		 *
+		 * @param bool $inject Default true for classic themes.
+		 */
+		return ! wp_is_block_theme() && (bool) apply_filters( 'datelark_inject_details', true );
+	}
+
+	/**
+	 * Registers the block templates, for block themes only. A classic theme that
+	 * opts into block templates would otherwise get our templates, which use
+	 * header and footer parts it may not have.
+	 */
+	public static function register_templates(): void {
+		if ( ! function_exists( 'register_block_template' ) || ! wp_is_block_theme() ) {
+			return;
+		}
+		$titles = array(
+			'single-datelark_event'       => array( __( 'Single event', 'datelark' ), __( 'Shows one event, or one date of a repeating event.', 'datelark' ) ),
+			'archive-datelark_event'      => array( __( 'Events list', 'datelark' ), __( 'Lists upcoming events, soonest first, or past events.', 'datelark' ) ),
+			'taxonomy-datelark_event_cat' => array( __( 'Event category', 'datelark' ), __( 'Lists the upcoming events of one category.', 'datelark' ) ),
+		);
+		foreach ( self::TEMPLATES as $slug ) {
+			$file = DATELARK_DIR . 'templates/' . $slug . '.html';
+			if ( ! is_readable( $file ) ) {
+				continue;
+			}
+			$content = (string) file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a local file shipped with the plugin.
+			// Templates are saved as markup, so their few words are translated here.
+			$content = str_replace( '{{no_events}}', esc_html__( 'No events to show.', 'datelark' ), $content );
+			register_block_template(
+				'datelark//' . $slug,
+				array(
+					'title'       => $titles[ $slug ][0],
+					'description' => $titles[ $slug ][1],
+					'content'     => $content,
+				)
+			);
+		}
+	}
+
+	/**
+	 * Whether a query is the main front-end events list (archive or category).
+	 *
+	 * @param \WP_Query $query Query.
+	 */
+	private static function is_events_list( \WP_Query $query ): bool {
+		return ! is_admin()
+			&& $query->is_main_query()
+			&& ! $query->is_feed()
+			&& ( $query->is_post_type_archive( PostTypes::EVENT ) || $query->is_tax( PostTypes::CATEGORY ) );
+	}
+
+	/**
+	 * Whether the past-events list was asked for.
+	 *
+	 * @param \WP_Query|null $query Query; the main one by default.
+	 */
+	public static function is_past_list( ?\WP_Query $query = null ): bool {
+		$value = $query ? $query->get( Permalinks::PAST_VAR ) : get_query_var( Permalinks::PAST_VAR );
+		return '1' === (string) $value;
+	}
+
+	/**
+	 * Lists upcoming events, soonest first, or past events, most recent first.
+	 * Pages of past events stay open; they only leave the default list.
+	 *
+	 * @param \WP_Query $query Query.
+	 */
+	public static function filter_lists( \WP_Query $query ): void {
+		if ( ! self::is_events_list( $query ) ) {
+			return;
+		}
+		$past = self::is_past_list( $query );
+		/**
+		 * Filters whether the events archive and category pages hide events that have ended.
+		 *
+		 * @param bool $hide Default true.
+		 */
+		if ( ! $past && ! apply_filters( 'datelark_hide_past_events', true ) ) {
+			return;
+		}
+		$ids = Occurrences::list_event_ids( $past );
+		// An empty post__in means "no limit" to WP_Query; [0] means "nothing".
+		$query->set( 'post__in', $ids ? $ids : array( 0 ) );
+		$query->set( 'orderby', 'post__in' );
+		$query->set( 'post_type', PostTypes::EVENT );
+	}
+
+	/**
+	 * Classic themes: the details block's small stylesheet on event pages and
+	 * lists, where the details are added without the block.
+	 */
+	public static function enqueue_classic_styles(): void {
+		if ( ! self::inject() ) {
+			return;
+		}
+		if ( is_singular( PostTypes::EVENT ) || is_post_type_archive( PostTypes::EVENT ) || is_tax( PostTypes::CATEGORY ) ) {
+			wp_enqueue_style( 'datelark-event-details-style' );
+		}
+	}
+
+	/**
+	 * Classic themes: event details above the content of a single event, once.
+	 *
+	 * @param string $content Post content.
+	 */
+	public static function add_details_to_content( $content ) {
+		if ( get_the_ID() === self::$content_done_for || ! is_string( $content ) || ! self::inject() || is_feed() || ! is_singular( PostTypes::EVENT ) || ! in_the_loop() || ! is_main_query() || get_the_ID() !== get_queried_object_id() ) {
+			return $content;
+		}
+		self::$content_done_for = (int) get_the_ID();
+		return self::wrap( Details::html( get_the_ID() ), 'is-classic' ) . $content;
+	}
+
+	/**
+	 * Classic themes: the date and venue above each excerpt in the events lists.
+	 * Uses the display filter only, so SEO descriptions and feeds are untouched.
+	 *
+	 * @param string $excerpt Excerpt HTML.
+	 */
+	public static function add_date_to_excerpt( $excerpt ) {
+		if ( ! is_string( $excerpt ) || ! self::inject() || is_feed() || ! in_the_loop() || ! is_main_query() || PostTypes::EVENT !== get_post_type() ) {
+			return $excerpt;
+		}
+		if ( ! is_post_type_archive( PostTypes::EVENT ) && ! is_tax( PostTypes::CATEGORY ) ) {
+			return $excerpt;
+		}
+		return self::wrap( Details::html( (int) get_the_ID(), true ), 'is-compact' ) . $excerpt;
+	}
+
+	/**
+	 * Wraps details markup.
+	 *
+	 * @param string $inner Details HTML.
+	 * @param string $extra_class Extra class.
+	 */
+	public static function wrap( string $inner, string $extra_class = '' ): string {
+		if ( '' === $inner ) {
+			return '';
+		}
+		return '<div class="datelark-details ' . esc_attr( $extra_class ) . '">' . $inner . '</div>';
+	}
+
+	/**
+	 * Link between the upcoming and past lists, for the current list.
+	 *
+	 * @return string HTML, escaped; '' outside the events lists.
+	 */
+	public static function list_switch_html(): string {
+		if ( ! is_post_type_archive( PostTypes::EVENT ) && ! is_tax( PostTypes::CATEGORY ) ) {
+			return '';
+		}
+		$term_id = is_tax( PostTypes::CATEGORY ) ? (int) get_queried_object_id() : 0;
+		if ( self::is_past_list() ) {
+			$url   = $term_id ? get_term_link( $term_id, PostTypes::CATEGORY ) : get_post_type_archive_link( PostTypes::EVENT );
+			$label = __( 'Upcoming events', 'datelark' );
+		} else {
+			$url   = Permalinks::past_url( $term_id );
+			$label = __( 'Past events', 'datelark' );
+		}
+		if ( ! is_string( $url ) || '' === $url ) {
+			return '';
+		}
+		return '<p class="datelark-list-switch"><a href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a></p>';
+	}
+
+	/**
+	 * Classic themes: the list switch under the archive title.
+	 *
+	 * @param string $description Archive description.
+	 */
+	public static function add_list_switch( $description ) {
+		if ( ! is_string( $description ) || ! self::inject() || ! is_main_query() ) {
+			return $description;
+		}
+		return $description . self::list_switch_html();
+	}
+
+	/**
+	 * "Past events" as the archive title of the past list.
+	 *
+	 * @param string $title     Archive title.
+	 * @param string $post_type Post type.
+	 */
+	public static function past_archive_title( $title, $post_type = '' ) {
+		if ( PostTypes::EVENT === $post_type && self::is_past_list() ) {
+			return __( 'Past events', 'datelark' );
+		}
+		return $title;
+	}
+}

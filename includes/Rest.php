@@ -309,7 +309,7 @@ final class Rest {
 					'id'          => (int) $row->id,
 					'event_id'    => $event_id,
 					'title'       => get_the_title( $event_id ),
-					'link'        => get_permalink( $event_id ),
+					'link'        => Permalinks::occurrence_url( $event_id, $row->start_local ),
 					'start_utc'   => $row->start_utc,
 					'end_utc'     => $row->end_utc,
 					'start_local' => $row->start_local,

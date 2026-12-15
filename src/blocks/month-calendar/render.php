@@ -15,6 +15,7 @@
 use Datelark\Blocks;
 use Datelark\Meta;
 use Datelark\Occurrences;
+use Datelark\Permalinks;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -109,7 +110,7 @@ $datelark_next        = add_query_arg( 'datelark_month', $datelark_month->modify
 								<ul class="datelark-month__events">
 									<?php foreach ( array_slice( $datelark_events, 0, $datelark_max_per_day ) as $datelark_event ) : ?>
 										<li>
-											<a href="<?php echo esc_url( get_permalink( (int) $datelark_event->event_id ) ); ?>">
+											<a href="<?php echo esc_url( Permalinks::occurrence_url( (int) $datelark_event->event_id, $datelark_event->start_local ) ); ?>">
 												<?php if ( ! get_post_meta( (int) $datelark_event->event_id, '_datelark_all_day', true ) ) : ?>
 													<time datetime="<?php echo esc_attr( str_replace( ' ', 'T', $datelark_event->start_local ) ); ?>"><?php echo esc_html( Blocks::format_local( $datelark_event->start_local ) ); ?></time>
 												<?php endif; ?>

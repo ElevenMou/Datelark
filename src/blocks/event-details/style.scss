@@ -1,0 +1,41 @@
+// Keep this small: colors, fonts and spacing come from the theme
+// through block supports.
+.datelark-details {
+
+	&__list {
+		margin: 0 0 1.5em;
+	}
+
+	&__item {
+		display: grid;
+		grid-template-columns: minmax(6em, max-content) minmax(0, 1fr);
+		gap: 0 1em;
+		padding: 0.25em 0;
+	}
+
+	dt {
+		font-weight: 600;
+	}
+
+	dd {
+		margin: 0;
+		overflow-wrap: anywhere;
+	}
+
+	&__dates {
+		margin: 0;
+		padding-inline-start: 1.2em;
+	}
+
+	&__status {
+		margin: 0 0 0.75em;
+	}
+
+	&.is-compact &__list {
+		margin-bottom: 0.5em;
+	}
+
+	&.is-compact &__item {
+		padding: 0;
+	}
+}
