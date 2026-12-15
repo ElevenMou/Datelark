@@ -23,13 +23,53 @@ final class Occurrences {
 	public const CACHE_GROUP = 'datelark';
 
 	/**
+	 * Daily job that tops up open-ended series.
+	 */
+	public const CRON_HOOK = 'datelark_extend_occurrences';
+
+	/**
+	 * One-time follow-up run when more series are waiting than one run handles.
+	 */
+	public const CRON_MORE_HOOK = 'datelark_extend_occurrences_more';
+
+	/**
+	 * Series topped up per run. Short runs matter: WP-Cron runs during a visitor's page load.
+	 */
+	public const BATCH = 50;
+
+	/**
+	 * A series whose dates reach less far ahead than this is topped up.
+	 * Two years are filled on each rebuild, so a series needs work about once a month.
+	 */
+	public const TOP_UP_BEFORE = '+23 months';
+
+	/**
+	 * Event meta: UTC time up to which an open-ended series has rows.
+	 * Absent when every date of the event is already stored.
+	 */
+	public const FILLED_UNTIL_META = '_datelark_filled_until';
+
+	/**
+	 * FILLED_UNTIL_META value that asks the background job to rebuild an event
+	 * as soon as possible: after a schema upgrade, or when the repeat-rule
+	 * library was missing during the last rebuild.
+	 */
+	public const REBUILD_PENDING = '1970-01-01 00:00:00';
+
+	/**
+	 * Rows per INSERT statement, to stay well under max_allowed_packet on old hosts.
+	 */
+	private const INSERT_CHUNK = 500;
+
+	/**
 	 * Registers hooks that keep the table in step with events.
 	 */
 	public static function hooks(): void {
 		// Fires after the post, its terms and its meta are saved, including REST saves from the block editor.
 		add_action( 'wp_after_insert_post', array( self::class, 'on_save' ), 10, 2 );
 		add_action( 'before_delete_post', array( self::class, 'on_delete' ) );
-		add_action( 'datelark_extend_occurrences', array( self::class, 'extend_open_series' ) );
+		add_action( self::CRON_HOOK, array( self::class, 'extend_open_series' ) );
+		add_action( self::CRON_MORE_HOOK, array( self::class, 'extend_open_series' ) );
 		add_action( 'init', array( self::class, 'schedule_cron' ) );
 	}
 
@@ -38,8 +78,8 @@ final class Occurrences {
 	 * the wp_next_scheduled() check stops duplicates. Unscheduled on deactivation.
 	 */
 	public static function schedule_cron(): void {
-		if ( ! wp_next_scheduled( 'datelark_extend_occurrences' ) ) {
-			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', 'datelark_extend_occurrences' );
+		if ( ! wp_next_scheduled( self::CRON_HOOK ) ) {
+			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', self::CRON_HOOK );
 		}
 	}
 
@@ -70,34 +110,66 @@ final class Occurrences {
 	/**
 	 * Deletes and re-creates every row for one event.
 	 *
-	 * @param int $event_id Event post ID.
+	 * No explicit transaction: MySQL commits any open transaction when a new one
+	 * starts, which would break callers (and the WordPress test suite) that
+	 * already hold one. The old rows are deleted and the new ones written in as
+	 * few statements as possible, and readers use the cache cleared at the end.
+	 *
+	 * @param int  $event_id    Event post ID.
+	 * @param bool $flush_cache Clear the query cache afterwards. The daily job clears it once per run instead.
 	 * @return int Number of rows written.
 	 */
-	public static function rebuild( int $event_id ): int {
+	public static function rebuild( int $event_id, bool $flush_cache = true ): int {
 		global $wpdb;
 
-		self::delete_for_event( $event_id );
+		$table = Installer::occurrences_table();
 
-		$rows = Recurrence::expand( $event_id );
-		foreach ( $rows as $row ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
-			$wpdb->insert(
-				Installer::occurrences_table(),
-				array(
-					'event_id'         => $event_id,
-					'start_utc'        => $row['start_utc'],
-					'end_utc'          => $row['end_utc'],
-					'start_local'      => $row['start_local'],
-					'end_local'        => $row['end_local'],
-					'is_override'      => 0,
-					'override_post_id' => 0,
-				),
-				array( '%d', '%s', '%s', '%s', '%s', '%d', '%d' )
-			);
+		// One rebuild of an event at a time, so a save and the daily job can never mix their rows.
+		$lock = $wpdb->prefix . 'datelark_rebuild_' . $event_id;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$locked = (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 10)', $lock ) );
+
+		// Read the event inside the lock, so the newest saved rule wins.
+		$series = Recurrence::expand_series( $event_id );
+		$rows   = $series['rows'];
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->delete( $table, array( 'event_id' => $event_id ), array( '%d' ) );
+
+		$written = 0;
+		foreach ( array_chunk( $rows, self::INSERT_CHUNK ) as $chunk ) {
+			$values = array();
+			foreach ( $chunk as $row ) {
+				$values[] = $wpdb->prepare(
+					'(%d, %s, %s, %s, %s, %d, 0, 0)',
+					$event_id,
+					$row['start_utc'],
+					$row['end_utc'],
+					$row['start_local'],
+					$row['end_local'],
+					$row['all_day']
+				);
+			}
+			// IGNORE: if two saves of the same event overlap, the unique key keeps one copy of each date.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- every value is prepared above; the table name is ours.
+			$written += (int) $wpdb->query( "INSERT IGNORE INTO {$table} (event_id, start_utc, end_utc, start_local, end_local, all_day, is_override, override_post_id) VALUES " . implode( ', ', $values ) );
 		}
 
-		self::flush_cache();
-		return count( $rows );
+		if ( null !== $series['filled_until'] ) {
+			update_post_meta( $event_id, self::FILLED_UNTIL_META, $series['filled_until'] );
+		} else {
+			delete_post_meta( $event_id, self::FILLED_UNTIL_META );
+		}
+
+		if ( $locked ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
+		}
+
+		if ( $flush_cache ) {
+			self::flush_cache();
+		}
+		return $written;
 	}
 
 	/**
@@ -113,27 +185,81 @@ final class Occurrences {
 	}
 
 	/**
-	 * Daily cron: rebuilds open-ended series so the rolling window keeps moving forward.
+	 * Daily job: tops up open-ended series whose dates are running out.
+	 *
+	 * Handles BATCH series per run, the ones closest to running out first. When
+	 * more are waiting, it schedules a one-time follow-up run a minute later
+	 * instead of running long.
+	 *
+	 * @return int Number of series topped up.
 	 */
-	public static function extend_open_series(): void {
+	public static function extend_open_series(): int {
+		$threshold = Clock::now()->modify( self::TOP_UP_BEFORE )->format( Meta::DATETIME_FORMAT );
+
 		$ids = get_posts(
 			array(
 				'post_type'      => PostTypes::EVENT,
-				'post_status'    => 'publish',
-				'posts_per_page' => -1,
+				// Drafts and scheduled events too: the admin list shows their dates.
+				'post_status'    => 'any',
+				'posts_per_page' => self::BATCH + 1,
 				'fields'         => 'ids',
+				'no_found_rows'  => true,
+				'meta_key'       => self::FILLED_UNTIL_META, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- cron only, never on the front end.
+				'orderby'        => 'meta_value',
+				'order'          => 'ASC',
 				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- cron only, never on the front end.
 				'meta_query'     => array(
 					array(
-						'key'     => '_datelark_rrule',
-						'value'   => '',
-						'compare' => '!=',
+						'key'     => self::FILLED_UNTIL_META,
+						'value'   => $threshold,
+						'compare' => '<',
+						'type'    => 'DATETIME',
 					),
 				),
 			)
 		);
+
+		$more = count( $ids ) > self::BATCH;
+		$ids  = array_slice( $ids, 0, self::BATCH );
 		foreach ( $ids as $id ) {
-			self::rebuild( (int) $id );
+			self::rebuild( (int) $id, false );
+		}
+		if ( $ids ) {
+			self::flush_cache();
+		}
+		if ( $more && ! wp_next_scheduled( self::CRON_MORE_HOOK ) ) {
+			wp_schedule_single_event( time() + MINUTE_IN_SECONDS, self::CRON_MORE_HOOK );
+		}
+		return count( $ids );
+	}
+
+	/**
+	 * Marks every event for a rebuild by the background job and starts it.
+	 *
+	 * Used after a schema upgrade. The job works through the events BATCH at a
+	 * time, so a big site is never rebuilt in a single request.
+	 */
+	public static function queue_full_rebuild(): void {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- one-off upgrade step.
+		$wpdb->delete( $wpdb->postmeta, array( 'meta_key' => self::FILLED_UNTIL_META ) );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->query(
+			$wpdb->prepare(
+				"INSERT INTO {$wpdb->postmeta} (post_id, meta_key, meta_value)
+				SELECT ID, %s, %s FROM {$wpdb->posts}
+				WHERE post_type = %s AND post_status NOT IN ('trash', 'auto-draft', 'inherit')",
+				self::FILLED_UNTIL_META,
+				self::REBUILD_PENDING,
+				PostTypes::EVENT
+			)
+		);
+		wp_cache_flush_group( 'post_meta' );
+
+		if ( ! wp_next_scheduled( self::CRON_MORE_HOOK ) ) {
+			wp_schedule_single_event( time(), self::CRON_MORE_HOOK );
 		}
 	}
 
@@ -150,7 +276,7 @@ final class Occurrences {
 	 *     @type int   $limit      Max rows, default 500.
 	 *     @type int   $offset     Rows to skip.
 	 * }
-	 * @return array<int, object> Rows with id, event_id, start_utc, end_utc, start_local, end_local, post_title.
+	 * @return array<int, object> Rows with id, event_id, start_utc, end_utc, start_local, end_local, all_day, post_title.
 	 */
 	public static function between( string $start_utc, string $end_utc, array $args = array() ): array {
 		global $wpdb;
@@ -196,7 +322,7 @@ final class Occurrences {
 			$where[] = $wpdb->prepare( 'vm.meta_value = %d', $venue );
 		}
 
-		$sql = "SELECT DISTINCT o.id, o.event_id, o.start_utc, o.end_utc, o.start_local, o.end_local, p.post_title
+		$sql = "SELECT DISTINCT o.id, o.event_id, o.start_utc, o.end_utc, o.start_local, o.end_local, o.all_day, p.post_title
 			FROM {$table} o
 			INNER JOIN {$wpdb->posts} p ON p.ID = o.event_id
 			{$joins}

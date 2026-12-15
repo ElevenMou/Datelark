@@ -43,7 +43,11 @@
 		"uninstall.php",
 		"readme.txt",
 		"includes",
-		"build"
+		"build",
+		"vendor-prefixed/autoload.php",
+		"vendor-prefixed/composer",
+		"vendor-prefixed/rlanvin/php-rrule/LICENSE",
+		"vendor-prefixed/rlanvin/php-rrule/src"
 	],
 	"devDependencies": {
 		"@playwright/test": "^1.66.0",

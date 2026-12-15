@@ -123,7 +123,7 @@ final class Rest {
 					'end_utc'     => $row->end_utc,
 					'start_local' => $row->start_local,
 					'end_local'   => $row->end_local,
-					'all_day'     => (bool) get_post_meta( $event_id, '_datelark_all_day', true ),
+					'all_day'     => (bool) (int) $row->all_day,
 					'timezone'    => Meta::event_timezone( $event_id )->getName(),
 				);
 			},

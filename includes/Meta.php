@@ -127,9 +127,10 @@ final class Meta {
 			),
 			// Extra one-off dates (Y-m-d H:i:s local) added to the series.
 			'_datelark_rdates'        => array(
-				'type'         => 'array',
-				'default'      => array(),
-				'show_in_rest' => array(
+				'type'              => 'array',
+				'default'           => array(),
+				'sanitize_callback' => array( self::class, 'sanitize_rdates' ),
+				'show_in_rest'      => array(
 					'schema' => array(
 						'type'  => 'array',
 						'items' => array( 'type' => 'string' ),
@@ -310,7 +311,37 @@ final class Meta {
 				array( 'status' => 400 )
 			);
 		}
+
+		$rrule = $value( '_datelark_rrule' );
+		if ( is_string( $rrule ) && '' !== trim( $rrule ) ) {
+			$timezone = self::sanitize_timezone( $value( '_datelark_timezone' ) );
+			$timezone = '' !== $timezone ? new \DateTimeZone( $timezone ) : wp_timezone();
+			if ( ! self::is_usable_rrule( self::sanitize_rrule( $rrule ), $start, $timezone ) ) {
+				return new \WP_Error(
+					'datelark_invalid_rrule',
+					__( 'This repeat rule is not supported, or it never matches a date.', 'datelark' ),
+					array( 'status' => 400 )
+				);
+			}
+		}
 		return $prepared_post;
+	}
+
+	/**
+	 * Whether a sanitized rule is accepted and gives at least one date after the start.
+	 *
+	 * @param string        $rrule    Rule from sanitize_rrule(); empty when it was refused.
+	 * @param string        $start    Local start, Y-m-d H:i:s, or empty.
+	 * @param \DateTimeZone $timezone Event time zone.
+	 */
+	public static function is_usable_rrule( string $rrule, string $start, \DateTimeZone $timezone ): bool {
+		if ( '' === $rrule ) {
+			return false;
+		}
+		if ( '' === $start || ! Recurrence::library_available() ) {
+			return true;
+		}
+		return Recurrence::rule_has_dates( $rrule, new \DateTimeImmutable( $start, $timezone ) );
 	}
 
 	/**
@@ -333,14 +364,40 @@ final class Meta {
 	}
 
 	/**
-	 * Allows only the characters an RRULE can contain.
+	 * Keeps valid extra dates only, as Y-m-d H:i:s, once each, sorted, at most
+	 * Recurrence::MAX_ROWS of them. A date without a time means midnight.
+	 *
+	 * @param mixed $value Raw value.
+	 * @return string[]
+	 */
+	public static function sanitize_rdates( $value ): array {
+		$dates = array();
+		foreach ( (array) $value as $item ) {
+			$item = is_string( $item ) ? trim( $item ) : '';
+			if ( preg_match( '/^\d{4}-\d{2}-\d{2}$/', $item ) ) {
+				$item .= ' 00:00:00';
+			}
+			$date = self::sanitize_datetime( $item );
+			if ( '' !== $date ) {
+				$dates[ $date ] = $date;
+			}
+		}
+		ksort( $dates );
+		return array_slice( array_values( $dates ), 0, Recurrence::MAX_ROWS );
+	}
+
+	/**
+	 * Keeps a repeat rule only when the engine accepts it (see RuleParser), in a tidy standard form.
+	 * A refused rule is stored as empty, so the event stays a one-off. REST saves get a clear
+	 * error instead, from validate_rest_event().
 	 *
 	 * @param mixed $value Raw value.
 	 */
 	public static function sanitize_rrule( $value ): string {
-		$value = is_string( $value ) ? strtoupper( trim( $value ) ) : '';
-		$value = preg_replace( '/^RRULE:/', '', $value );
-		return (string) preg_replace( '/[^A-Z0-9=;,\-+]/', '', (string) $value );
+		$value = is_string( $value ) ? $value : '';
+		// Spaces and stray characters are dropped before the rule is read.
+		$value = (string) preg_replace( '/[^A-Za-z0-9=;,:\-+]/', '', $value );
+		return RuleParser::normalize( $value );
 	}
 
 	/**
@@ -349,7 +406,7 @@ final class Meta {
 	 * @param int $event_id Event post ID.
 	 */
 	public static function event_timezone( int $event_id ): \DateTimeZone {
-		$name = (string) get_post_meta( $event_id, '_datelark_timezone', true );
+		$name = self::sanitize_timezone( get_post_meta( $event_id, '_datelark_timezone', true ) );
 		return '' !== $name ? new \DateTimeZone( $name ) : wp_timezone();
 	}
 }

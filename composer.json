@@ -4,7 +4,8 @@
 	"type": "wordpress-plugin",
 	"license": "GPL-2.0-or-later",
 	"require": {
-		"php": ">=8.1"
+		"php": ">=8.1",
+		"rlanvin/php-rrule": "^3.0"
 	},
 	"require-dev": {
 		"dealerdirect/phpcodesniffer-composer-installer": "^1.2",
@@ -14,6 +15,18 @@
 		"yoast/phpunit-polyfills": "^4.0"
 	},
 	"scripts": {
+		"prefix-namespaces": [
+			"sh -c 'test -f ./bin/strauss.phar || curl -fsSL -o bin/strauss.phar https://github.com/BrianHenryIE/strauss/releases/download/0.32.0/strauss.phar'",
+			"@php bin/strauss.phar",
+			"@php bin/patch-vendor-prefixed.php",
+			"@composer dump-autoload"
+		],
+		"post-install-cmd": [
+			"@prefix-namespaces"
+		],
+		"post-update-cmd": [
+			"@prefix-namespaces"
+		],
 		"lint": "phpcs",
 		"lint:fix": "phpcbf",
 		"test": "phpunit"
@@ -27,5 +40,17 @@
 		},
 		"sort-packages": true
 	},
-	"minimum-stability": "stable"
+	"minimum-stability": "stable",
+	"extra": {
+		"strauss": {
+			"target_directory": "vendor-prefixed",
+			"namespace_prefix": "Datelark\\Vendor\\",
+			"classmap_prefix": "Datelark_Vendor_",
+			"constant_prefix": "DATELARK_VENDOR_",
+			"packages": [
+				"rlanvin/php-rrule"
+			],
+			"delete_vendor_packages": true
+		}
+	}
 }

@@ -17,7 +17,7 @@ final class Installer {
 	/**
 	 * Bump this whenever the schema in create_tables() changes.
 	 */
-	public const DB_VERSION = '1';
+	public const DB_VERSION = '2';
 
 	/**
 	 * Option that stores the installed schema version.
@@ -38,7 +38,8 @@ final class Installer {
 	 * Runs on plugin deactivation. Data is kept.
 	 */
 	public static function deactivate(): void {
-		wp_clear_scheduled_hook( 'datelark_extend_occurrences' );
+		wp_clear_scheduled_hook( Occurrences::CRON_HOOK );
+		wp_clear_scheduled_hook( Occurrences::CRON_MORE_HOOK );
 		flush_rewrite_rules();
 	}
 
@@ -64,6 +65,9 @@ final class Installer {
 	 *
 	 * One row per dated occurrence of an event. A one-off event has one row,
 	 * a recurring series has one row per date inside the rolling window.
+	 *
+	 * Version 2 adds all_day, and a unique key so the same event can never
+	 * hold the same local start twice.
 	 */
 	public static function create_tables(): void {
 		global $wpdb;
@@ -72,6 +76,19 @@ final class Installer {
 
 		$table           = self::occurrences_table();
 		$charset_collate = $wpdb->get_charset_collate();
+		$old_version     = (string) get_option( self::DB_VERSION_OPTION, '' );
+
+		/*
+		 * Upgrading from version 1: its rows hold only first dates (no repeat
+		 * rules were expanded) and may hold duplicates that would stop the new
+		 * unique key from being added. Empty the table first; every event is
+		 * rebuilt by the background job below.
+		 */
+		$from_v1 = '' !== $old_version && version_compare( $old_version, '2', '<' );
+		if ( $from_v1 ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- our own table.
+			$wpdb->query( "DELETE FROM {$table}" );
+		}
 
 		// dbDelta is picky: two spaces after PRIMARY KEY, one field per line, KEY not INDEX.
 		$sql = "CREATE TABLE {$table} (
@@ -81,9 +98,11 @@ final class Installer {
 			end_utc datetime NOT NULL,
 			start_local datetime NOT NULL,
 			end_local datetime NOT NULL,
+			all_day tinyint(1) unsigned NOT NULL DEFAULT 0,
 			is_override tinyint(1) unsigned NOT NULL DEFAULT 0,
 			override_post_id bigint(20) unsigned NOT NULL DEFAULT 0,
 			PRIMARY KEY  (id),
+			UNIQUE KEY event_start_local (event_id,start_local),
 			KEY start_utc (start_utc),
 			KEY event_start (event_id,start_utc)
 		) {$charset_collate};";
@@ -91,5 +110,9 @@ final class Installer {
 		dbDelta( $sql );
 
 		update_option( self::DB_VERSION_OPTION, self::DB_VERSION, false );
+
+		if ( $from_v1 ) {
+			Occurrences::queue_full_rebuild();
+		}
 	}
 }
