@@ -51,6 +51,8 @@ final class Plugin {
 		AdminList::hooks();
 
 		Occurrences::hooks();
+		Series::hooks();
+		Duplicate::hooks();
 
 		if ( ! Recurrence::library_available() ) {
 			add_action( 'admin_notices', array( self::class, 'missing_library_notice' ) );

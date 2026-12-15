@@ -31,12 +31,19 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.6'
-          tools: composer
+          tools: composer, wp-cli
           coverage: none
 
       - run: npm ci
       - run: npm run build
       - run: npm run lint:js
+      # Every translatable string must be readable by translators: a warning
+      # (missing or clashing translator comment, bad placeholder) fails the job.
+      - name: Translation strings
+        run: |
+          wp i18n make-pot . "$RUNNER_TEMP/datelark.pot" --slug=datelark --domain=datelark --exclude=node_modules,vendor,vendor-prefixed,tests,build,dist,artifacts 2> "$RUNNER_TEMP/pot.log" || { cat "$RUNNER_TEMP/pot.log"; exit 1; }
+          cat "$RUNNER_TEMP/pot.log"
+          ! grep -q '^Warning' "$RUNNER_TEMP/pot.log"
       - run: npm run lint:css
       - run: composer install --no-interaction --no-progress
       - run: composer lint

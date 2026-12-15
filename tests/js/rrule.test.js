@@ -1,0 +1,276 @@
+/**
+ * Unit tests for the repeat rule helpers and the plain-language summary.
+ */
+import { readFileSync } from 'node:fs';
+import { afterEach, describe, expect, it } from 'vitest';
+import { setLocaleData, resetLocaleData } from '@wordpress/i18n';
+import { getSettings } from '@wordpress/date';
+
+/**
+ * Internal dependencies
+ */
+import {
+	describeRule,
+	fieldErrors,
+	fieldsToRule,
+	followStart,
+	monthlyModes,
+	normalizeRule,
+	ruleToFields,
+} from '../../src/shared/rrule';
+
+const rules = JSON.parse(
+	readFileSync( new URL( '../fixtures/rules.json', import.meta.url ) )
+);
+
+// Tuesday 5 January 2027, 19:00.
+const START = '2027-01-05 19:00:00';
+
+describe( 'normalizeRule matches the PHP RuleParser', () => {
+	it.each( rules.accepted )( 'accepts %s', ( input, tidy ) => {
+		expect( normalizeRule( input ) ).toBe( tidy );
+	} );
+
+	it.each( rules.refused )( 'refuses "%s"', ( input ) => {
+		expect( normalizeRule( input ) ).toBe( '' );
+	} );
+} );
+
+describe( 'ruleToFields and fieldsToRule', () => {
+	it.each( [
+		'FREQ=DAILY',
+		'FREQ=DAILY;INTERVAL=3;COUNT=10',
+		'FREQ=WEEKLY;BYDAY=TU,TH;UNTIL=20270630',
+		'FREQ=WEEKLY;INTERVAL=2;BYDAY=TU;COUNT=10',
+		'FREQ=WEEKLY;INTERVAL=2;BYDAY=TU,TH;WKST=MO',
+		'FREQ=MONTHLY;BYMONTHDAY=5',
+		'FREQ=MONTHLY;BYDAY=1TU',
+		'FREQ=YEARLY;BYMONTH=1;BYMONTHDAY=5',
+		'FREQ=YEARLY;BYMONTH=1;BYDAY=1TU',
+	] )( 'reads and writes %s back unchanged', ( rule ) => {
+		const { kind, fields } = ruleToFields( rule, START );
+		expect( kind ).toBe( 'simple' );
+		expect( fieldsToRule( fields, START ) ).toBe( rule );
+	} );
+
+	it( 'treats implied parts as simple', () => {
+		expect( ruleToFields( 'FREQ=WEEKLY', START ).kind ).toBe( 'simple' );
+		expect( ruleToFields( 'FREQ=MONTHLY', START ).kind ).toBe( 'simple' );
+	} );
+
+	it.each( [
+		'FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1',
+		'FREQ=MONTHLY;BYMONTHDAY=10',
+		'FREQ=WEEKLY;BYDAY=MO;UNTIL=20270630T225959Z',
+		'FREQ=YEARLY;BYMONTH=6,12',
+	] )( 'calls %s a custom repeat', ( rule ) => {
+		expect( ruleToFields( rule, START ).kind ).toBe( 'custom' );
+	} );
+
+	it( 'reads no rule as no repeat', () => {
+		expect( ruleToFields( '', START ).kind ).toBe( 'none' );
+	} );
+
+	it( 'adds the week start for "every 2 weeks" on a day other than the start', () => {
+		const fields = {
+			freq: 'WEEKLY',
+			interval: 2,
+			days: [ 'MO' ],
+			ends: 'never',
+		};
+		// Saturday 2 January 2027, on a site whose week starts on Saturday.
+		const rule = fieldsToRule( fields, '2027-01-02 10:00:00', 6 );
+		expect( rule ).toBe( 'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO;WKST=SA' );
+		expect( ruleToFields( rule, '2027-01-02 10:00:00', 6 ).kind ).toBe(
+			'simple'
+		);
+	} );
+
+	it( 'adds the week start for "every 2 weeks" on several days', () => {
+		const fields = {
+			freq: 'WEEKLY',
+			interval: 2,
+			days: [ 'SU', 'MO' ],
+			ends: 'never',
+		};
+		expect( fieldsToRule( fields, START, 0 ) ).toBe(
+			'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,SU;WKST=SU'
+		);
+	} );
+} );
+
+describe( 'monthlyModes', () => {
+	it( 'offers the last week day only in the last week', () => {
+		expect( monthlyModes( '2027-01-26 19:00:00' ) ).toContain( 'last' );
+		expect( monthlyModes( START ) ).not.toContain( 'last' );
+	} );
+
+	it( 'offers the last day only on the last day', () => {
+		expect( monthlyModes( '2027-02-28 19:00:00' ) ).toContain( 'lastDay' );
+		expect( monthlyModes( '2027-02-27 19:00:00' ) ).not.toContain(
+			'lastDay'
+		);
+	} );
+
+	it( 'offers no "fifth" week day', () => {
+		expect( monthlyModes( '2027-01-29 19:00:00' ) ).toEqual( [
+			'day',
+			'last',
+		] );
+	} );
+} );
+
+describe( 'followStart', () => {
+	it( 'moves "day 15" to "day 16"', () => {
+		expect(
+			followStart(
+				'FREQ=MONTHLY;BYMONTHDAY=15',
+				'2027-01-15 19:00:00',
+				'2027-01-16 19:00:00'
+			)
+		).toBe( 'FREQ=MONTHLY;BYMONTHDAY=16' );
+	} );
+
+	it( 'moves a lone week day with the start, and keeps chosen days', () => {
+		expect(
+			followStart( 'FREQ=WEEKLY;BYDAY=TU', START, '2027-01-06 19:00:00' )
+		).toBe( 'FREQ=WEEKLY;BYDAY=WE' );
+		expect(
+			followStart(
+				'FREQ=WEEKLY;BYDAY=TU,TH',
+				START,
+				'2027-01-06 19:00:00'
+			)
+		).toBe( 'FREQ=WEEKLY;BYDAY=TU,TH' );
+	} );
+
+	it( 'falls back when "the last Tuesday" no longer fits', () => {
+		expect(
+			followStart(
+				'FREQ=MONTHLY;BYDAY=-1TU',
+				'2027-01-26 19:00:00',
+				START
+			)
+		).toBe( 'FREQ=MONTHLY;BYDAY=1TU' );
+	} );
+
+	it( 'leaves a custom rule alone', () => {
+		const rule = 'FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1';
+		expect( followStart( rule, START, '2027-01-06 19:00:00' ) ).toBe(
+			rule
+		);
+	} );
+} );
+
+describe( 'fieldErrors', () => {
+	const base = {
+		freq: 'WEEKLY',
+		interval: 1,
+		days: [ 'TU' ],
+		ends: 'never',
+	};
+
+	it( 'accepts valid fields', () => {
+		expect( fieldErrors( base, START ) ).toEqual( {} );
+	} );
+
+	it( 'asks for at least one day', () => {
+		expect( fieldErrors( { ...base, days: [] }, START ) ).toHaveProperty(
+			'days'
+		);
+	} );
+
+	it( 'refuses a count of 0 and an interval of 100', () => {
+		const errors = fieldErrors(
+			{ ...base, interval: 100, ends: 'count', count: 0 },
+			START
+		);
+		expect( Object.keys( errors ).sort() ).toEqual( [
+			'count',
+			'interval',
+		] );
+	} );
+
+	it( 'refuses an end before the start', () => {
+		expect(
+			fieldErrors(
+				{ ...base, ends: 'until', until: '2027-01-04' },
+				START
+			)
+		).toHaveProperty( 'until' );
+	} );
+} );
+
+describe( 'describeRule', () => {
+	afterEach( () => resetLocaleData() );
+
+	it.each( [
+		[
+			'FREQ=WEEKLY;BYDAY=TU,TH;UNTIL=20270630',
+			'Every Tuesday and Thursday until June 30, 2027',
+		],
+		[
+			'FREQ=WEEKLY;INTERVAL=2;BYDAY=TU;COUNT=10',
+			'Every 2 weeks on Tuesday, 10 times',
+		],
+		[ 'FREQ=MONTHLY;BYDAY=1TU', 'Monthly on the first Tuesday' ],
+		[ 'FREQ=MONTHLY;BYMONTHDAY=-1', 'Monthly on the last day' ],
+		[ 'FREQ=YEARLY;BYMONTH=1;BYMONTHDAY=5', 'Every year on 5 January' ],
+		[ 'FREQ=DAILY;COUNT=1', 'Once (no repeat)' ],
+		[ 'FREQ=DAILY;INTERVAL=3', 'Every 3 days' ],
+		[
+			'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR',
+			'Every weekday (Monday to Friday)',
+		],
+		[
+			'FREQ=YEARLY;BYMONTH=3;BYDAY=3TU',
+			'Every year on the third Tuesday of March',
+		],
+	] )( 'describes %s', ( rule, text ) => {
+		expect( describeRule( rule, START ) ).toBe( text );
+	} );
+
+	it.each( [
+		'FREQ=DAILY;BYDAY=MO,TU',
+		'FREQ=MONTHLY;BYDAY=FR;BYMONTHDAY=13',
+		'FREQ=WEEKLY;BYMONTH=6;BYDAY=MO',
+		'FREQ=MONTHLY;BYDAY=TU',
+	] )( 'calls %s a custom repeat instead of leaving a part out', ( rule ) => {
+		expect( describeRule( rule, START ) ).toBe( 'Custom repeat' );
+	} );
+
+	it( 'uses translated strings, day names and list words', () => {
+		setLocaleData(
+			{
+				'': { domain: 'datelark', lang: 'fr' },
+				'Every %s': [ 'Chaque %s' ],
+				'%1$s until %2$s': [ '%1$s jusqu’au %2$s' ],
+			},
+			'datelark'
+		);
+		const settings = {
+			...getSettings(),
+			formats: { ...getSettings().formats, date: 'Y-m-d' },
+			l10n: {
+				...getSettings().l10n,
+				locale: 'fr_FR',
+				weekdays: [
+					'dimanche',
+					'lundi',
+					'mardi',
+					'mercredi',
+					'jeudi',
+					'vendredi',
+					'samedi',
+				],
+			},
+		};
+		expect(
+			describeRule(
+				'FREQ=WEEKLY;BYDAY=TU,TH;UNTIL=20270630',
+				START,
+				settings
+			)
+		).toBe( 'Chaque mardi et jeudi jusqu’au 2027-06-30' );
+	} );
+} );

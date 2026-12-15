@@ -160,7 +160,7 @@ final class RuleParser {
 	 * @return array{date: string, time: string|null}|null
 	 */
 	private static function parse_until_parts( string $until ): ?array {
-		if ( ! preg_match( '/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})Z)?$/', $until, $m ) ) {
+		if ( ! preg_match( '/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})Z)?$/D', $until, $m ) ) {
 			return null;
 		}
 		if ( ! checkdate( (int) $m[2], (int) $m[3], (int) $m[1] ) ) {
@@ -187,7 +187,7 @@ final class RuleParser {
 	 */
 	private static function valid_byday( string $value, string $freq ): bool {
 		foreach ( explode( ',', $value ) as $day ) {
-			if ( ! preg_match( '/^([+-]?\d{1,2})?(MO|TU|WE|TH|FR|SA|SU)$/', $day, $m ) ) {
+			if ( ! preg_match( '/^([+-]?\d{1,2})?(MO|TU|WE|TH|FR|SA|SU)$/D', $day, $m ) ) {
 				return false;
 			}
 			if ( isset( $m[1] ) && '' !== $m[1] ) {
@@ -222,7 +222,7 @@ final class RuleParser {
 	 * @param int    $max   Highest allowed.
 	 */
 	private static function is_int_in( string $value, int $min, int $max ): bool {
-		return 1 === preg_match( '/^\d{1,4}$/', $value ) && (int) $value >= $min && (int) $value <= $max;
+		return 1 === preg_match( '/^\d{1,4}$/D', $value ) && (int) $value >= $min && (int) $value <= $max;
 	}
 
 	/**
@@ -232,7 +232,7 @@ final class RuleParser {
 	 * @param int    $max   Largest size.
 	 */
 	private static function is_signed_in( string $value, int $max ): bool {
-		if ( ! preg_match( '/^[+-]?\d{1,2}$/', $value ) ) {
+		if ( ! preg_match( '/^[+-]?\d{1,2}$/D', $value ) ) {
 			return false;
 		}
 		$n = abs( (int) $value );

@@ -21,6 +21,7 @@ import { getSettings } from '@wordpress/date';
  * Internal dependencies
  */
 import { formatLocal } from '../../shared/dates';
+import { followStart } from '../../shared/rrule';
 import {
 	fromPicker,
 	pickerSettings,
@@ -39,7 +40,7 @@ import {
  * @param {(value: string) => void} props.onChange Called with the new stored value.
  * @param {string}                  props.error    Error message to show under the field.
  */
-function DateField( { label, value, allDay, onChange, error } ) {
+export function DateField( { label, value, allDay, onChange, error } ) {
 	const id = useInstanceId( DateField, 'datelark-date-field' );
 	const dateSettings = getSettings();
 	const picker = pickerSettings( dateSettings );
@@ -125,6 +126,15 @@ export default function WhenSection( { meta, setMeta, error } ) {
 
 	const changeStart = ( next ) => {
 		const changes = { _datelark_start: allDay ? wholeDay( next ) : next };
+		// "Day 15 of each month" follows the start to "day 16", and so on.
+		if ( meta._datelark_rrule && start ) {
+			changes._datelark_rrule = followStart(
+				meta._datelark_rrule,
+				start,
+				changes._datelark_start,
+				Number( getSettings().l10n.startOfWeek ) || 0
+			);
+		}
 		if ( start && end ) {
 			const moved = shiftEnd( start, next, end );
 			changes._datelark_end = allDay ? wholeDay( moved, 'end' ) : moved;

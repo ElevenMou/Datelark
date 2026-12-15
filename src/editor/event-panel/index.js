@@ -6,15 +6,18 @@
  * or web addresses lock saving until they are fixed; the server checks the
  * same rules again (Meta::validate_rest_event()).
  */
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { registerPlugin } from '@wordpress/plugins';
 import {
 	PluginDocumentSettingPanel,
+	PluginPostStatusInfo,
 	store as editorStore,
 } from '@wordpress/editor';
+import { Button, Notice } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
-import { useEntityProp } from '@wordpress/core-data';
-import { useEffect, useRef } from '@wordpress/element';
+import { store as coreStore, useEntityProp } from '@wordpress/core-data';
+import { getSettings } from '@wordpress/date';
+import { useEffect, useRef, useState } from '@wordpress/element';
 
 /**
  * Internal dependencies
@@ -23,6 +26,9 @@ import WhenSection from './when';
 import TimezoneSection from './timezone';
 import PeoplePlacesSection from './people-places';
 import DetailsSection from './details';
+import RepeatSection from './repeat';
+import DatesList from './dates-list';
+import { formatLocal } from '../../shared/dates';
 import {
 	defaultTimes,
 	isValidRange,
@@ -44,14 +50,28 @@ function Heading( { children } ) {
 }
 
 function EventDetailsPanel() {
-	const { postType, postId, isNew } = useSelect( ( select ) => {
-		const editor = select( editorStore );
-		return {
-			postType: editor.getCurrentPostType(),
-			postId: editor.getCurrentPostId(),
-			isNew: editor.isEditedPostNew(),
-		};
-	}, [] );
+	const { postType, postId, isNew, isSaved, series } = useSelect(
+		( select ) => {
+			const editor = select( editorStore );
+			const id = editor.getCurrentPostId();
+			return {
+				postType: editor.getCurrentPostType(),
+				postId: id,
+				isNew: editor.isEditedPostNew(),
+				isSaved:
+					! editor.isEditedPostNew() && ! editor.isEditedPostDirty(),
+				// Read-only link between a series and its one-date edits (Series::rest_value()).
+				series:
+					select( coreStore ).getEntityRecord(
+						'postType',
+						POST_TYPE,
+						id
+					)?.datelark_series || null,
+			};
+		},
+		[]
+	);
+	const [ repeatErrors, setRepeatErrors ] = useState( {} );
 	const [ meta = {}, setMetaObject ] = useEntityProp(
 		'postType',
 		POST_TYPE,
@@ -98,7 +118,12 @@ function EventDetailsPanel() {
 	const urlError = isValidWebAddress( meta._datelark_url )
 		? ''
 		: addressError;
-	const hasErrors = !! ( rangeError || linkError || urlError );
+	const hasErrors = !! (
+		rangeError ||
+		linkError ||
+		urlError ||
+		Object.keys( repeatErrors ).length
+	);
 
 	useEffect( () => {
 		if ( hasErrors ) {
@@ -130,6 +155,45 @@ function EventDetailsPanel() {
 				/>
 				<TimezoneSection meta={ meta } setMeta={ setMeta } />
 
+				{ series?.series ? (
+					<Notice status="info" isDismissible={ false }>
+						{ sprintf(
+							/* translators: 1: a date, 2: title of the repeating event. */
+							__(
+								'This is the %1$s date of “%2$s”. Changes here affect only this date.',
+								'datelark'
+							),
+							formatLocal(
+								`${ series.date } 00:00:00`,
+								getSettings().formats.date
+							),
+							series.series.title
+						) }{ ' ' }
+						{ series.series.edit_link && (
+							<a href={ series.series.edit_link }>
+								{ __( 'Open the whole series', 'datelark' ) }
+							</a>
+						) }
+					</Notice>
+				) : (
+					<>
+						<Heading>{ __( 'Repeat', 'datelark' ) }</Heading>
+						<RepeatSection
+							meta={ meta }
+							setMeta={ setMeta }
+							onErrors={ setRepeatErrors }
+						/>
+						<DatesList
+							meta={ meta }
+							setMeta={ setMeta }
+							postId={ isNew ? 0 : postId }
+							isSaved={ isSaved }
+							edits={ series?.edits || [] }
+							hasRule={ !! meta._datelark_rrule }
+						/>
+					</>
+				) }
+
 				<Heading>{ __( 'Where and who', 'datelark' ) }</Heading>
 				<PeoplePlacesSection
 					meta={ meta }
@@ -150,4 +214,26 @@ function EventDetailsPanel() {
 	);
 }
 
+/**
+ * "Duplicate event" in the post summary panel, for saved events.
+ */
+function DuplicateButton() {
+	const postType = useSelect(
+		( select ) => select( editorStore ).getCurrentPostType(),
+		[]
+	);
+	const url = window.datelarkEditor?.duplicateUrl;
+	if ( postType !== POST_TYPE || ! url ) {
+		return null;
+	}
+	return (
+		<PluginPostStatusInfo>
+			<Button variant="secondary" href={ url } __next40pxDefaultSize>
+				{ __( 'Duplicate event', 'datelark' ) }
+			</Button>
+		</PluginPostStatusInfo>
+	);
+}
+
 registerPlugin( 'datelark-event-details', { render: EventDetailsPanel } );
+registerPlugin( 'datelark-duplicate', { render: DuplicateButton } );

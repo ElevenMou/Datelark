@@ -136,18 +136,23 @@ final class Occurrences {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$wpdb->delete( $table, array( 'event_id' => $event_id ), array( '%d' ) );
 
+		// Rows of a one-date edit are marked, with the series they came from, so lists can tell them apart.
+		$series_id = Series::series_of( $event_id );
+
 		$written = 0;
 		foreach ( array_chunk( $rows, self::INSERT_CHUNK ) as $chunk ) {
 			$values = array();
 			foreach ( $chunk as $row ) {
 				$values[] = $wpdb->prepare(
-					'(%d, %s, %s, %s, %s, %d, 0, 0)',
+					'(%d, %s, %s, %s, %s, %d, %d, %d)',
 					$event_id,
 					$row['start_utc'],
 					$row['end_utc'],
 					$row['start_local'],
 					$row['end_local'],
-					$row['all_day']
+					$row['all_day'],
+					$series_id ? 1 : 0,
+					$series_id
 				);
 			}
 			// IGNORE: if two saves of the same event overlap, the unique key keeps one copy of each date.
