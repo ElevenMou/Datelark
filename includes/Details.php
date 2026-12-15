@@ -1,0 +1,271 @@
+<?php
+/**
+ * The event details markup: date, time, repeat, venue, organizers, cost, links, status.
+ *
+ * One function prints it for the Event details block (block themes) and for
+ * the content of classic themes, so the two never differ.
+ *
+ * @package Datelark
+ */
+
+namespace Datelark;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Renders event details.
+ */
+final class Details {
+
+	/**
+	 * Coming dates listed under a repeating event.
+	 */
+	public const NEXT_DATES = 5;
+
+	/**
+	 * Status words, for the notice shown when an event is not going ahead as planned.
+	 *
+	 * @return array<string, string>
+	 */
+	public static function status_labels(): array {
+		return array(
+			'cancelled'    => __( 'Cancelled', 'datelark' ),
+			'postponed'    => __( 'Postponed', 'datelark' ),
+			'moved_online' => __( 'Moved online', 'datelark' ),
+			'sold_out'     => __( 'Sold out', 'datelark' ),
+		);
+	}
+
+	/**
+	 * The details of an event.
+	 *
+	 * @param int  $event_id Event post ID.
+	 * @param bool $compact  Date, time and venue only (for lists).
+	 * @return string HTML, escaped.
+	 */
+	public static function html( int $event_id, bool $compact = false ): string {
+		// A password-protected event keeps its details behind the password too.
+		if ( PostTypes::EVENT !== get_post_type( $event_id ) || post_password_required( $event_id ) ) {
+			return '';
+		}
+		$row = Permalinks::occurrence_for( $event_id );
+
+		$items = array();
+		if ( $row ) {
+			$items = array_merge( $items, self::when_items( $row, $event_id ) );
+		}
+
+		if ( ! $compact && Permalinks::is_series( $event_id ) ) {
+			$summary = Summary::describe( (string) get_post_meta( $event_id, '_datelark_rrule', true ), (string) get_post_meta( $event_id, '_datelark_start', true ) );
+			if ( '' !== $summary ) {
+				$items[] = array( __( 'Repeats', 'datelark' ), esc_html( $summary ) );
+			}
+			$next = self::next_dates_html( $event_id, $row );
+			if ( '' !== $next ) {
+				$items[] = array( __( 'Next dates', 'datelark' ), $next );
+			}
+		}
+
+		$venue_id = (int) get_post_meta( $event_id, '_datelark_venue_id', true );
+		if ( $venue_id && 'publish' === get_post_status( $venue_id ) ) {
+			$items[] = array( __( 'Venue', 'datelark' ), self::venue_html( $venue_id, $compact ) );
+		}
+
+		if ( ! $compact ) {
+			$organizers = array();
+			foreach ( (array) get_post_meta( $event_id, '_datelark_organizer_ids', true ) as $organizer_id ) {
+				$title = get_the_title( (int) $organizer_id );
+				if ( (int) $organizer_id && '' !== $title && 'publish' === get_post_status( (int) $organizer_id ) ) {
+					$organizers[] = esc_html( $title );
+				}
+			}
+			if ( $organizers ) {
+				$items[] = array( _n( 'Organizer', 'Organizers', count( $organizers ), 'datelark' ), implode( ', ', $organizers ) );
+			}
+
+			$cost = (string) get_post_meta( $event_id, '_datelark_cost', true );
+			if ( '' !== $cost ) {
+				$items[] = array( __( 'Cost', 'datelark' ), esc_html( $cost ) );
+			}
+			$url = (string) get_post_meta( $event_id, '_datelark_url', true );
+			if ( '' !== $url ) {
+				$items[] = array( __( 'Website', 'datelark' ), self::link( $url ) );
+			}
+			$online = (string) get_post_meta( $event_id, '_datelark_online_url', true );
+			if ( '' !== $online ) {
+				$items[] = array( __( 'Online', 'datelark' ), self::link( $online, __( 'Join online', 'datelark' ) ) );
+			}
+		}
+
+		$status = (string) get_post_meta( $event_id, '_datelark_status', true );
+		$labels = self::status_labels();
+		$notice = isset( $labels[ $status ] )
+			? '<p class="datelark-details__status is-' . esc_attr( $status ) . '"><strong>' . esc_html( $labels[ $status ] ) . '</strong></p>'
+			: '';
+
+		if ( ! $items && '' === $notice ) {
+			return '';
+		}
+
+		$out = $notice . '<dl class="datelark-details__list">';
+		foreach ( $items as $item ) {
+			$out .= '<div class="datelark-details__item"><dt>' . esc_html( $item[0] ) . '</dt><dd>' . $item[1] . '</dd></div>';
+		}
+		return $out . '</dl>';
+	}
+
+	/**
+	 * Date and time rows for one occurrence, in the event's own time zone.
+	 *
+	 * @param object $row      Occurrence row.
+	 * @param int    $event_id Event post ID.
+	 * @return array<int, array{0: string, 1: string}>
+	 */
+	private static function when_items( object $row, int $event_id ): array {
+		$date_format = (string) get_option( 'date_format' );
+		$all_day     = (bool) (int) $row->all_day;
+		$start_day   = substr( $row->start_local, 0, 10 );
+		// All-day rows end at 23:59:59 of their last day; one second back also
+		// handles an end written as the next midnight.
+		$end_local = $all_day ? gmdate( 'Y-m-d H:i:s', (int) strtotime( $row->end_local . ' UTC -1 second' ) ) : $row->end_local;
+		$end_day   = substr( $end_local, 0, 10 );
+		// A timed event that ends at midnight still ends on its start day.
+		if ( ! $all_day && str_ends_with( $row->end_local, ' 00:00:00' ) ) {
+			$end_day = substr( gmdate( 'Y-m-d H:i:s', (int) strtotime( $row->end_local . ' UTC -1 second' ) ), 0, 10 );
+		}
+
+		if ( ! $all_day && $end_day > $start_day ) {
+			// Several days with times: pair each date with its time, so it does
+			// not read as daily hours.
+			$when = sprintf(
+				/* translators: 1: first date, 2: last date of an event that runs over several days. */
+				__( '%1$s to %2$s', 'datelark' ),
+				self::date_and_time( $row->start_local, $date_format ),
+				self::date_and_time( $row->end_local, $date_format )
+			);
+			$event_tz = self::event_timezone_label( $event_id );
+			return array( array( __( 'Date', 'datelark' ), '' !== $event_tz ? $when . ' (' . esc_html( $event_tz ) . ')' : $when ) );
+		}
+
+		$date = self::time_tag( $row->start_local, Blocks::format_local( $row->start_local, $date_format ), $all_day );
+		if ( $end_day > $start_day ) {
+			$date = sprintf(
+				/* translators: 1: first date, 2: last date of an event that runs over several days. */
+				__( '%1$s to %2$s', 'datelark' ),
+				$date,
+				self::time_tag( $end_local, Blocks::format_local( $end_local, $date_format ), true )
+			);
+		}
+
+		$items = array( array( __( 'Date', 'datelark' ), $date ) );
+		if ( $all_day ) {
+			$items[] = array( __( 'Time', 'datelark' ), esc_html__( 'All day', 'datelark' ) );
+		} else {
+			$time = sprintf(
+				/* translators: 1: start time, 2: end time. */
+				__( '%1$s – %2$s', 'datelark' ),
+				Blocks::format_local( $row->start_local ),
+				Blocks::format_local( $row->end_local )
+			);
+			$event_tz = self::event_timezone_label( $event_id );
+			$items[]  = array( __( 'Time', 'datelark' ), esc_html( '' !== $event_tz ? $time . ' (' . $event_tz . ')' : $time ) );
+		}
+		return $items;
+	}
+
+	/**
+	 * The event's time zone name when it differs from the site's, else ''.
+	 *
+	 * @param int $event_id Event post ID.
+	 */
+	private static function event_timezone_label( int $event_id ): string {
+		$tz = Meta::event_timezone( $event_id );
+		return wp_timezone()->getName() === $tz->getName() ? '' : str_replace( '_', ' ', $tz->getName() );
+	}
+
+	/**
+	 * A <time> element with both the date and the time of a local wall time.
+	 *
+	 * @param string $local       Local wall time.
+	 * @param string $date_format Date format.
+	 */
+	private static function date_and_time( string $local, string $date_format ): string {
+		$label = sprintf(
+			/* translators: 1: a date, 2: a time of day. */
+			__( '%1$s, %2$s', 'datelark' ),
+			Blocks::format_local( $local, $date_format ),
+			Blocks::format_local( $local )
+		);
+		return self::time_tag( $local, $label, false );
+	}
+
+	/**
+	 * A <time> element for a local wall time.
+	 *
+	 * @param string $local   Local time, Y-m-d H:i:s.
+	 * @param string $label   Shown text.
+	 * @param bool   $all_day Date only.
+	 */
+	private static function time_tag( string $local, string $label, bool $all_day ): string {
+		$machine = $all_day ? substr( $local, 0, 10 ) : str_replace( ' ', 'T', substr( $local, 0, 16 ) );
+		return '<time datetime="' . esc_attr( $machine ) . '">' . esc_html( $label ) . '</time>';
+	}
+
+	/**
+	 * Links to the coming dates of a series, without the one being shown.
+	 *
+	 * @param int         $event_id Event post ID.
+	 * @param object|null $shown    Occurrence on the page.
+	 */
+	private static function next_dates_html( int $event_id, ?object $shown ): string {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- one indexed query per event page; the table name is ours.
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT start_local FROM %i WHERE event_id = %d AND end_utc >= %s ORDER BY start_utc ASC LIMIT %d', Installer::occurrences_table(), $event_id, Clock::now()->format( Meta::DATETIME_FORMAT ), self::NEXT_DATES + 1 ) );
+
+		$links = array();
+		foreach ( (array) $rows as $next ) {
+			if ( $shown && $next->start_local === $shown->start_local ) {
+				continue;
+			}
+			$label   = Blocks::format_local( $next->start_local, (string) get_option( 'date_format' ) );
+			$links[] = '<li><a href="' . esc_url( Permalinks::occurrence_url( $event_id, $next->start_local ) ) . '">' . esc_html( $label ) . '</a></li>';
+		}
+		$links = array_slice( $links, 0, self::NEXT_DATES );
+		return $links ? '<ul class="datelark-details__dates">' . implode( '', $links ) . '</ul>' : '';
+	}
+
+	/**
+	 * Venue name, with its address unless compact.
+	 *
+	 * @param int  $venue_id Venue post ID.
+	 * @param bool $compact  Name only.
+	 */
+	private static function venue_html( int $venue_id, bool $compact ): string {
+		$out = esc_html( get_the_title( $venue_id ) );
+		if ( $compact ) {
+			return $out;
+		}
+		$parts = array();
+		foreach ( array( '_datelark_address', '_datelark_city', '_datelark_region', '_datelark_postcode', '_datelark_country' ) as $key ) {
+			$value = trim( (string) get_post_meta( $venue_id, $key, true ) );
+			if ( '' !== $value ) {
+				$parts[] = esc_html( $value );
+			}
+		}
+		if ( $parts ) {
+			$out .= '<br /><span class="datelark-details__address">' . implode( ', ', $parts ) . '</span>';
+		}
+		return $out;
+	}
+
+	/**
+	 * An external link that shows its own address unless a label is given.
+	 *
+	 * @param string $url   Address.
+	 * @param string $label Link text.
+	 */
+	private static function link( string $url, string $label = '' ): string {
+		$shown = '' !== $label ? $label : (string) preg_replace( '#^https?://(www\.)?#', '', untrailingslashit( $url ) );
+		return '<a href="' . esc_url( $url ) . '">' . esc_html( $shown ) . '</a>';
+	}
+}

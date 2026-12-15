@@ -6,6 +6,10 @@
 	"plugins": [
 		"https://downloads.wordpress.org/plugin/query-monitor.latest-stable.zip"
 	],
+	"themes": [
+		"https://downloads.wordpress.org/theme/astra.latest-stable.zip",
+		"https://downloads.wordpress.org/theme/kadence.latest-stable.zip"
+	],
 	"mappings": {
 		"wp-content/plugins/datelark": "."
 	},

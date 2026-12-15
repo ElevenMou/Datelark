@@ -23,6 +23,11 @@ const rules = JSON.parse(
 	readFileSync( new URL( '../fixtures/rules.json', import.meta.url ) )
 );
 
+// Shared with tests/php/SummaryTest.php.
+const summaries = JSON.parse(
+	readFileSync( new URL( '../fixtures/summaries.json', import.meta.url ) )
+);
+
 // Tuesday 5 January 2027, 19:00.
 const START = '2027-01-05 19:00:00';
 
@@ -305,40 +310,18 @@ describe( 'fieldErrors', () => {
 describe( 'describeRule', () => {
 	afterEach( () => resetLocaleData() );
 
-	it.each( [
-		[
-			'FREQ=WEEKLY;BYDAY=TU,TH;UNTIL=20270630',
-			'Every Tuesday and Thursday until June 30, 2027',
-		],
-		[
-			'FREQ=WEEKLY;INTERVAL=2;BYDAY=TU;COUNT=10',
-			'Every 2 weeks on Tuesday, 10 times',
-		],
-		[ 'FREQ=MONTHLY;BYDAY=1TU', 'Monthly on the first Tuesday' ],
-		[ 'FREQ=MONTHLY;BYMONTHDAY=-1', 'Monthly on the last day' ],
-		[ 'FREQ=YEARLY;BYMONTH=1;BYMONTHDAY=5', 'Every year on 5 January' ],
-		[ 'FREQ=DAILY;COUNT=1', 'Once (no repeat)' ],
-		[ 'FREQ=DAILY;INTERVAL=3', 'Every 3 days' ],
-		[
-			'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR',
-			'Every weekday (Monday to Friday)',
-		],
-		[
-			'FREQ=YEARLY;BYMONTH=3;BYDAY=3TU',
-			'Every year on the third Tuesday of March',
-		],
-	] )( 'describes %s', ( rule, text ) => {
-		expect( describeRule( rule, START ) ).toBe( text );
+	it.each( summaries.described )( 'describes %s', ( rule, text ) => {
+		expect( describeRule( rule, summaries.start ) ).toBe( text );
 	} );
 
-	it.each( [
-		'FREQ=DAILY;BYDAY=MO,TU',
-		'FREQ=MONTHLY;BYDAY=FR;BYMONTHDAY=13',
-		'FREQ=WEEKLY;BYMONTH=6;BYDAY=MO',
-		'FREQ=MONTHLY;BYDAY=TU',
-	] )( 'calls %s a custom repeat instead of leaving a part out', ( rule ) => {
-		expect( describeRule( rule, START ) ).toBe( 'Custom repeat' );
-	} );
+	it.each( summaries.custom )(
+		'calls %s a custom repeat instead of leaving a part out',
+		( rule ) => {
+			expect( describeRule( rule, summaries.start ) ).toBe(
+				'Custom repeat'
+			);
+		}
+	);
 
 	it( 'uses translated strings, day names and list words', () => {
 		setLocaleData(

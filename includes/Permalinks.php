@@ -1,0 +1,516 @@
+<?php
+/**
+ * Web addresses: one page for each date of a repeating event.
+ *
+ * /events/yoga/                 the series page (next date)
+ * /events/yoga/2027-03-14/      one date of the series
+ * /events/past/                 events whose dates have all ended
+ * /event-category/music/past/   the same, in one category
+ *
+ * A dated request is checked once, on the `wp` action, before any output:
+ *
+ *   not a series ─────────────────────────────► 301 to the event's own page
+ *   day has a row ────────────────────────────► the page, for that date
+ *   day edited on its own, edit published ────► 301 to the edit
+ *   day outside the stored rows (old or far) ─► 301 to the series page
+ *   anything else ────────────────────────────► 404
+ *
+ * Permalinks::current_occurrence() is the only place that knows which date
+ * the page shows; the details block, canonical link and title read it.
+ *
+ * @package Datelark
+ */
+
+namespace Datelark;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Rewrite rules, dated links and the date of the page being viewed.
+ */
+final class Permalinks {
+
+	/**
+	 * Query variable holding the requested day, Y-m-d.
+	 */
+	public const DATE_VAR = 'datelark_date';
+
+	/**
+	 * Query variable asking for the past-events list.
+	 */
+	public const PAST_VAR = 'datelark_past';
+
+	/**
+	 * Option storing which rules were last written to the database.
+	 */
+	public const RULES_OPTION = 'datelark_rewrite_rules';
+
+	/**
+	 * Bump when the rules below change.
+	 */
+	private const RULES_VERSION = '1';
+
+	/**
+	 * Request outcome: the date has its own page.
+	 */
+	public const SHOW = 'show';
+
+	/**
+	 * Request outcome: send the visitor to another address.
+	 */
+	public const REDIRECT = 'redirect';
+
+	/**
+	 * Request outcome: no such date.
+	 */
+	public const NOT_FOUND = 'not_found';
+
+	/**
+	 * The occurrence shown on this request, once resolved.
+	 *
+	 * @var object|null
+	 */
+	private static ?object $current = null;
+
+	/**
+	 * Registers hooks.
+	 */
+	public static function hooks(): void {
+		// After PostTypes::register (priority 10), so the event and category slugs are known.
+		add_action( 'init', array( self::class, 'add_rules' ), 20 );
+		add_filter( 'rewrite_rules_array', array( self::class, 'put_rules_first' ) );
+		add_action( 'init', array( self::class, 'maybe_flush' ), 21 );
+		add_action( 'wp', array( self::class, 'resolve_request' ) );
+		add_filter( 'do_redirect_guess_404_permalink', array( self::class, 'no_guess_for_bad_date' ) );
+		add_filter( 'wp_unique_post_slug_is_bad_flat_slug', array( self::class, 'reserve_past_slug' ), 10, 3 );
+		add_filter( 'old_slug_redirect_url', array( self::class, 'keep_date' ) );
+		add_filter( 'comment_post_redirect', array( self::class, 'comment_redirect' ), 10, 2 );
+		add_action( 'comment_form', array( self::class, 'comment_form_field' ) );
+
+		add_filter( 'get_canonical_url', array( self::class, 'canonical_url' ), 10, 2 );
+		add_filter( 'document_title_parts', array( self::class, 'title_parts' ) );
+		// SEO plugins build their own title and addresses; give them the dated ones too.
+		add_filter( 'wpseo_title', array( self::class, 'seo_title' ) );
+		add_filter( 'rank_math/frontend/title', array( self::class, 'seo_title' ) );
+		add_filter( 'wpseo_canonical', array( self::class, 'seo_url' ) );
+		add_filter( 'wpseo_opengraph_url', array( self::class, 'seo_url' ) );
+		add_filter( 'rank_math/frontend/canonical', array( self::class, 'seo_url' ) );
+		add_filter( 'rank_math/opengraph/url', array( self::class, 'seo_url' ) );
+	}
+
+	/**
+	 * The event type's URL slug, as registered (it is translatable).
+	 */
+	public static function event_slug(): string {
+		$type = get_post_type_object( PostTypes::EVENT );
+		return $type && is_array( $type->rewrite ) ? (string) $type->rewrite['slug'] : 'events';
+	}
+
+	/**
+	 * The category's URL slug, as registered.
+	 */
+	public static function category_slug(): string {
+		$tax = get_taxonomy( PostTypes::CATEGORY );
+		return $tax && is_array( $tax->rewrite ) ? (string) $tax->rewrite['slug'] : 'event-category';
+	}
+
+	/**
+	 * The URL word for past events.
+	 */
+	public static function past_slug(): string {
+		return sanitize_title( _x( 'past', 'URL slug for past events', 'datelark' ) );
+	}
+
+	/**
+	 * Registers the query variables. The rules themselves are added when
+	 * WordPress builds its rule list (see put_rules_first()).
+	 */
+	public static function add_rules(): void {
+		add_rewrite_tag( '%' . self::DATE_VAR . '%', '([0-9]{4}-[0-9]{2}-[0-9]{2})' );
+		add_rewrite_tag( '%' . self::PAST_VAR . '%', '([01])' );
+	}
+
+	/**
+	 * Our rules: dated pages and past-events lists.
+	 *
+	 * @return array<string, string> Regex => query.
+	 */
+	public static function rules(): array {
+		$events = preg_quote( self::event_slug(), '#' );
+		$cat    = preg_quote( self::category_slug(), '#' );
+		$past   = preg_quote( self::past_slug(), '#' );
+		$type   = 'post_type=' . PostTypes::EVENT;
+		$is_old = self::PAST_VAR . '=1';
+
+		return array(
+			"^{$events}/{$past}/?$"                     => "index.php?{$type}&{$is_old}",
+			"^{$events}/{$past}/page/([0-9]{1,})/?$"    => "index.php?{$type}&{$is_old}&paged=\$matches[1]",
+			"^{$cat}/(.+?)/{$past}/?$"                  => 'index.php?' . PostTypes::CATEGORY . "=\$matches[1]&{$is_old}",
+			"^{$cat}/(.+?)/{$past}/page/([0-9]{1,})/?$" => 'index.php?' . PostTypes::CATEGORY . "=\$matches[1]&{$is_old}&paged=\$matches[2]",
+			"^{$events}/([^/]+)/([0-9]{4}-[0-9]{2}-[0-9]{2})/?$" => 'index.php?' . PostTypes::EVENT . '=$matches[1]&' . self::DATE_VAR . '=$matches[2]',
+		);
+	}
+
+	/**
+	 * Puts our rules before all others when WordPress builds its rule list,
+	 * so core's attachment rule never reads "2027-03-14" as an attachment
+	 * name and no event can be called "past". Done here rather than with
+	 * add_rewrite_rule( …, 'top' ), whose order depends on when other code
+	 * first builds the rules.
+	 *
+	 * @param array<string, string> $rules Rules.
+	 * @return array<string, string>
+	 */
+	public static function put_rules_first( $rules ) {
+		return array_merge( self::rules(), is_array( $rules ) ? $rules : array() );
+	}
+
+	/**
+	 * Fingerprint of the rules: changes with the code or a translated slug.
+	 */
+	public static function rules_fingerprint(): string {
+		return self::RULES_VERSION . ':' . md5( self::event_slug() . '|' . self::category_slug() . '|' . self::past_slug() );
+	}
+
+	/**
+	 * Writes the rules once when they changed (an update, or a new site language),
+	 * never on every request. A soft flush: no .htaccess change is needed.
+	 */
+	public static function maybe_flush(): void {
+		// The slugs are translated, so only a request in the site language may
+		// rewrite them; an editor with another profile language must not.
+		if ( determine_locale() !== get_locale() || get_option( self::RULES_OPTION ) === self::rules_fingerprint() ) {
+			return;
+		}
+		flush_rewrite_rules( false );
+		update_option( self::RULES_OPTION, self::rules_fingerprint(), true );
+	}
+
+	/**
+	 * Whether an event has dates of its own pages: a repeating series, not a
+	 * single event and not a one-date edit.
+	 *
+	 * @param int $event_id Event post ID.
+	 */
+	public static function is_series( int $event_id ): bool {
+		if ( Series::series_of( $event_id ) ) {
+			return false;
+		}
+		return '' !== (string) get_post_meta( $event_id, '_datelark_rrule', true )
+			|| array() !== (array) get_post_meta( $event_id, '_datelark_rdates', true );
+	}
+
+	/**
+	 * The address of one date of an event: dated for a series, the event's own
+	 * address otherwise.
+	 *
+	 * @param int    $event_id    Event post ID.
+	 * @param string $start_local Local start, Y-m-d H:i:s (or Y-m-d).
+	 */
+	public static function occurrence_url( int $event_id, string $start_local ): string {
+		$link = (string) get_permalink( $event_id );
+		$day  = substr( $start_local, 0, 10 );
+		if ( '' === $link || ! self::is_series( $event_id ) || ! self::is_day( $day ) ) {
+			return $link;
+		}
+		return self::dated( $link, $day );
+	}
+
+	/**
+	 * Adds a day to an event address, in the site's permalink style.
+	 *
+	 * @param string $link Event address.
+	 * @param string $day  Y-m-d.
+	 */
+	private static function dated( string $link, string $day ): string {
+		if ( '' === (string) get_option( 'permalink_structure' ) || str_contains( $link, '?' ) ) {
+			return add_query_arg( self::DATE_VAR, $day, $link );
+		}
+		return user_trailingslashit( trailingslashit( $link ) . $day );
+	}
+
+	/**
+	 * The address of the past-events list, for the whole calendar or one category.
+	 *
+	 * @param int $term_id Category term ID, or 0.
+	 */
+	public static function past_url( int $term_id = 0 ): string {
+		$base = $term_id ? get_term_link( $term_id, PostTypes::CATEGORY ) : get_post_type_archive_link( PostTypes::EVENT );
+		if ( ! is_string( $base ) || '' === $base ) {
+			return '';
+		}
+		if ( '' === (string) get_option( 'permalink_structure' ) ) {
+			return add_query_arg( self::PAST_VAR, '1', $base );
+		}
+		return user_trailingslashit( trailingslashit( $base ) . self::past_slug() );
+	}
+
+	/**
+	 * Whether a string is a real calendar day in Y-m-d form.
+	 *
+	 * @param string $day Value to check.
+	 */
+	public static function is_day( string $day ): bool {
+		if ( ! preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', $day, $m ) ) {
+			return false;
+		}
+		return checkdate( (int) $m[2], (int) $m[3], (int) $m[1] );
+	}
+
+	/**
+	 * Decides what a request for one day of an event gets.
+	 *
+	 * @param int    $event_id Event post ID.
+	 * @param string $day      Requested day.
+	 * @return array{0: string, 1: mixed} Outcome and its value: the row to show, or the address to redirect to.
+	 */
+	public static function decide( int $event_id, string $day ): array {
+		if ( ! self::is_day( $day ) ) {
+			return array( self::NOT_FOUND, null );
+		}
+		if ( ! self::is_series( $event_id ) ) {
+			return array( self::REDIRECT, (string) get_permalink( $event_id ) );
+		}
+		$row = Occurrences::on_day( $event_id, $day );
+		if ( $row ) {
+			return array( self::SHOW, $row );
+		}
+		// A published one-date edit takes its day out of the series rows, so it is
+		// looked up only when the day has no row.
+		foreach ( Series::edits( $event_id, Series::LIVE_STATUSES ) as $edit_id ) {
+			if ( get_post_meta( $edit_id, Series::SERIES_DATE_META, true ) === $day ) {
+				return array( self::REDIRECT, (string) get_permalink( $edit_id ) );
+			}
+		}
+		// The engine keeps a window of rows: the oldest past dates of a long series
+		// and dates beyond the window have no row, but may well be real dates.
+		$range = Occurrences::local_range( $event_id );
+		if ( null !== $range ) {
+			$filled = (string) get_post_meta( $event_id, Occurrences::FILLED_UNTIL_META, true );
+			$older  = $day < substr( $range[0], 0, 10 );
+			$later  = '' !== $filled && $day > substr( $range[1], 0, 10 );
+			if ( $older || $later ) {
+				return array( self::REDIRECT, (string) get_permalink( $event_id ) );
+			}
+		}
+		return array( self::NOT_FOUND, null );
+	}
+
+	/**
+	 * On `wp`: resolves a dated request into a page, a redirect or a 404.
+	 */
+	public static function resolve_request(): void {
+		global $wp_query;
+		self::$current = null;
+
+		$day = (string) get_query_var( self::DATE_VAR );
+		if ( '' === $day || is_admin() || ! $wp_query->is_singular( PostTypes::EVENT ) ) {
+			return;
+		}
+
+		$event_id         = (int) $wp_query->get_queried_object_id();
+		[ $what, $value ] = self::decide( $event_id, $day );
+
+		if ( self::SHOW === $what ) {
+			self::$current = $value;
+			return;
+		}
+		if ( self::REDIRECT === $what && '' !== $value ) {
+			if ( wp_safe_redirect( $value, 301, 'Datelark' ) ) {
+				exit;
+			}
+			return;
+		}
+		$wp_query->set_404();
+		status_header( 404 );
+		nocache_headers();
+	}
+
+	/**
+	 * The occurrence of the dated page being viewed, or null.
+	 *
+	 * @return object|null Row with start_local, end_local, start_utc, end_utc and all_day.
+	 */
+	public static function current_occurrence(): ?object {
+		return self::$current;
+	}
+
+	/**
+	 * The occurrence to show for an event on this request: the requested date
+	 * when the event is the one being viewed, otherwise its next (or last) date.
+	 *
+	 * @param int $event_id Event post ID.
+	 */
+	public static function occurrence_for( int $event_id ): ?object {
+		if ( null !== self::$current && get_queried_object_id() === $event_id ) {
+			return self::$current;
+		}
+		return Occurrences::next_or_last( $event_id );
+	}
+
+	/**
+	 * Sets the shown occurrence. For tests and for code that renders a date page itself.
+	 *
+	 * @param object|null $row Occurrence row.
+	 */
+	public static function set_current( ?object $row ): void {
+		self::$current = $row;
+	}
+
+	/**
+	 * Stops WordPress guessing a "close" address for a bad date, which would
+	 * send /events/yoga/2027-02-30/ to /events/yoga/ instead of a 404.
+	 *
+	 * @param bool $guess Whether to guess.
+	 */
+	public static function no_guess_for_bad_date( $guess ) {
+		return '' !== (string) get_query_var( self::DATE_VAR ) ? false : $guess;
+	}
+
+	/**
+	 * Keeps the date when an event's old address redirects to its new one.
+	 *
+	 * @param string $link New address.
+	 */
+	public static function keep_date( $link ) {
+		$day = (string) get_query_var( self::DATE_VAR );
+		if ( ! is_string( $link ) || ! self::is_day( $day ) ) {
+			return $link;
+		}
+		return self::dated( $link, $day );
+	}
+
+	/**
+	 * Marks the comment form of a date page with its day.
+	 */
+	public static function comment_form_field(): void {
+		if ( null === self::$current ) {
+			return;
+		}
+		printf( '<input type="hidden" name="%1$s" value="%2$s" />', esc_attr( self::DATE_VAR ), esc_attr( substr( self::$current->start_local, 0, 10 ) ) );
+	}
+
+	/**
+	 * Sends commenters back to the date page they commented on.
+	 *
+	 * @param string      $location Redirect address.
+	 * @param \WP_Comment $comment  The new comment.
+	 */
+	public static function comment_redirect( $location, $comment ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- the comment form has no nonce; the value only picks a page of the same event and is validated.
+		$day = isset( $_POST[ self::DATE_VAR ] ) ? sanitize_text_field( wp_unslash( $_POST[ self::DATE_VAR ] ) ) : '';
+		if ( ! is_string( $location ) || ! $comment instanceof \WP_Comment || ! self::is_day( $day ) ) {
+			return $location;
+		}
+		$event_id = (int) $comment->comment_post_ID;
+		if ( PostTypes::EVENT !== get_post_type( $event_id ) || ! Occurrences::on_day( $event_id, $day ) ) {
+			return $location;
+		}
+		$link = (string) get_permalink( $event_id );
+		// Date pages have no comment pages of their own; keep core's paged address.
+		if ( ! str_starts_with( $location, $link ) || str_contains( $location, '/comment-page-' ) || str_contains( $location, 'cpage=' ) ) {
+			return $location;
+		}
+		// Keep core's query arguments, such as the moderation preview, and the anchor.
+		$fragment = (string) wp_parse_url( $location, PHP_URL_FRAGMENT );
+		$query    = (string) wp_parse_url( $location, PHP_URL_QUERY );
+		$dated    = self::occurrence_url( $event_id, $day );
+		if ( '' !== $query ) {
+			$dated = add_query_arg( wp_parse_args( $query ), $dated );
+		}
+		return $dated . ( '' !== $fragment ? '#' . $fragment : '' );
+	}
+
+	/**
+	 * Refuses the slug of the past-events list for events.
+	 *
+	 * @param bool   $bad       Whether the slug is already refused.
+	 * @param string $slug      Proposed slug.
+	 * @param string $post_type Post type.
+	 */
+	public static function reserve_past_slug( $bad, $slug, $post_type ) {
+		if ( PostTypes::EVENT === $post_type && self::past_slug() === $slug ) {
+			return true;
+		}
+		return $bad;
+	}
+
+	/**
+	 * Dated canonical link for a date page. Comment pages keep core's address.
+	 *
+	 * @param string   $url  Canonical address.
+	 * @param \WP_Post $post Post.
+	 */
+	public static function canonical_url( $url, $post ) {
+		if ( null === self::$current || ! $post instanceof \WP_Post || get_queried_object_id() !== $post->ID || (int) get_query_var( 'cpage' ) > 0 ) {
+			return $url;
+		}
+		return self::occurrence_url( $post->ID, self::$current->start_local );
+	}
+
+	/**
+	 * Address for SEO plugins' canonical and social tags.
+	 *
+	 * @param string $url Address the plugin chose.
+	 */
+	public static function seo_url( $url ) {
+		if ( null === self::$current || ! is_string( $url ) || '' === $url ) {
+			return $url;
+		}
+		return self::occurrence_url( get_queried_object_id(), self::$current->start_local );
+	}
+
+	/**
+	 * The shown date in the site's date format.
+	 */
+	public static function current_date_label(): string {
+		if ( null === self::$current ) {
+			return '';
+		}
+		return Blocks::format_local( self::$current->start_local, (string) get_option( 'date_format' ) );
+	}
+
+	/**
+	 * Adds the date to the browser title: "Yoga – 14 March 2027".
+	 *
+	 * @param array<string, string> $parts Title parts.
+	 */
+	public static function title_parts( $parts ) {
+		if ( null === self::$current || ! is_array( $parts ) || ! isset( $parts['title'] ) ) {
+			return $parts;
+		}
+		$parts['title'] = self::with_date( (string) $parts['title'] );
+		return $parts;
+	}
+
+	/**
+	 * Adds the date after the event title inside an SEO plugin's title.
+	 *
+	 * @param string $title Full title.
+	 */
+	public static function seo_title( $title ) {
+		if ( null === self::$current || ! is_string( $title ) ) {
+			return $title;
+		}
+		$name = get_the_title( get_queried_object_id() );
+		$pos  = '' !== $name ? strpos( $title, $name ) : false;
+		if ( false === $pos ) {
+			return self::with_date( $title );
+		}
+		return substr_replace( $title, self::with_date( $name ), $pos, strlen( $name ) );
+	}
+
+	/**
+	 * "Title – date" for the shown date.
+	 *
+	 * @param string $title Title.
+	 */
+	private static function with_date( string $title ): string {
+		return sprintf(
+			/* translators: 1: event title, 2: date of this occurrence. */
+			_x( '%1$s – %2$s', 'event title with its date', 'datelark' ),
+			$title,
+			self::current_date_label()
+		);
+	}
+}

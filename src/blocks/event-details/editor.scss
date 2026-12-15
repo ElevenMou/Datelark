@@ -1,0 +1,5 @@
+// Links in the server-rendered preview should not navigate away
+// from the editor.
+.wp-block-datelark-event-details a {
+	pointer-events: none;
+}
