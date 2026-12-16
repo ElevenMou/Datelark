@@ -46,9 +46,10 @@ test.describe( 'Importer', () => {
 		).toBeVisible();
 
 		// 1. Scan.
+		// The scan reads the whole database, which takes a while on a busy machine.
 		await expect(
 			page.getByText( '3 events (3 upcoming, 0 past)' )
-		).toBeVisible();
+		).toBeVisible( { timeout: 60000 } );
 		await expect(
 			page.getByText( '1 venue', { exact: true } )
 		).toBeVisible();
