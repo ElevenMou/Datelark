@@ -1,0 +1,69 @@
+# Run by hand: imports the 300 sample events from the current release of
+# The Events Calendar three times, then turns that plugin off and checks
+# that its old addresses answer with permanent redirects.
+name: TEC import check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      WP: npx wp-env --config=.wp-env.tec.json run cli wp
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.6'
+          tools: composer
+          coverage: none
+
+      - run: npm ci
+      - run: npm run build
+      # The bundled repeat-rule library, as in the release zip.
+      - run: composer install --no-dev --no-interaction --no-progress
+      - run: npm run tec:start
+      - run: npm run tec:seed
+      - run: $WP rewrite structure '/%postname%/' --hard
+      - run: $WP plugin activate datelark
+
+      - name: Import three times; the totals must not change
+        run: |
+          count() {
+            $WP eval 'global $wpdb; echo $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type IN (\"datelark_event\",\"datelark_venue\",\"datelark_organizer\")"), "/", $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}datelark_occurrences"), "/", $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->term_taxonomy} WHERE taxonomy=\"datelark_event_cat\"");' | tail -n 1
+          }
+          $WP datelark import-tec --dry-run
+          for run in 1 2 3; do
+            $WP datelark import-tec
+            count | tee "totals-$run.txt"
+          done
+          cmp totals-1.txt totals-2.txt
+          cmp totals-1.txt totals-3.txt
+          grep -q '^330/300/' totals-1.txt
+
+      - name: Turn the old plugin off and check its addresses
+        run: |
+          $WP plugin deactivate the-events-calendar.latest-stable
+          $WP rewrite flush --hard
+          check() {
+            code=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:8890$1")
+            location=$(curl -s -o /dev/null -w '%{redirect_url}' "http://localhost:8890$1")
+            echo "$1 -> $code $location"
+            test "$code" = 301
+            case "$location" in *"$2"*) ;; *) echo "expected $2"; exit 1 ;; esac
+          }
+          check /event/sample-event-001-timed/ /events/sample-event-001-timed/
+          check /event/sample-event-002-all-day/ /events/sample-event-002-all-day/
+          check /events/category/sport/ /event-category/sport/
+          check /events/tag/free/ /tag/free/
+          check /events/list/ /events/
+          check /events/month/ /events/

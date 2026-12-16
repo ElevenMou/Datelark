@@ -40,9 +40,13 @@ Datelark is an events calendar built for the block editor. It adds events, venue
 
 Each event date tells Google what it is, where and when it takes place, and whether it is cancelled, postponed, moved online or sold out (schema.org Event data). With Yoast SEO or Rank Math active, the event joins their data instead of being added twice.
 
+= Switching from The Events Calendar =
+
+Tools > Import has an importer that copies events, recurring series, venues, organizers and categories from The Events Calendar. A dry run shows what will happen first, the old plugin's data is only read and never changed, old event addresses send visitors to the new pages, and the import can be undone. Tickets are not copied.
+
 = Light =
 
-No page builder, no admin notices, no tracking. The month calendar loads about 1.3 KB of script.
+No page builder, no notices outside Datelark's own screens, no tracking. The month calendar loads about 1.3 KB of script.
 
 == Installation ==
 
@@ -57,7 +61,7 @@ Your events are also listed at yoursite.com/events/.
 
 = Can I move my events from another calendar plugin? =
 
-A one-click importer is on its way for version 1.0. It copies your events, venues and organizers into Datelark and leaves the old plugin's data untouched, so you can compare both before you switch.
+From The Events Calendar, yes: go to Tools > Import, or Datelark > Import. It copies your events, venues, organizers and categories and leaves the old plugin's data untouched, so you can compare both before you switch. While both plugins are active, the old one keeps answering at /events/; once you deactivate it, Datelark's list takes over and old event addresses redirect to the new pages. For big sites, run `wp datelark import-tec` from the command line.
 
 = How are time zones handled? =
 
@@ -114,6 +118,7 @@ Datelark's code is free software under the GPL. The Datelark name and logo are t
 == Changelog ==
 
 = Unreleased =
+* Importer for The Events Calendar, with a dry run, a report, undo, and redirects from old event addresses.
 * Subscribe feed of all events and of each category, with subscribe links for Google Calendar, Apple Calendar and Outlook.com on the month calendar and upcoming events blocks.
 * schema.org Event data on each event date page, working with Yoast SEO and Rank Math.
 * Suggested privacy policy text, and a security contact.
