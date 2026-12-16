@@ -13,6 +13,7 @@ const scriptConfig = {
 		...( typeof baseEntry === 'function' ? await baseEntry() : baseEntry ),
 		'editor/event-sidebar': './src/editor/event-panel/index.js',
 		'editor/bindings': './src/editor/bindings/index.js',
+		'admin/category-color': './src/admin/category-color.js',
 	} ),
 };
 

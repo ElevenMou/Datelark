@@ -9,9 +9,9 @@
 		"node": ">=26"
 	},
 	"scripts": {
-		"build": "wp-scripts build --blocks-manifest",
-		"postbuild": "node bin/guard-build-php.js && node bin/check-css-size.js",
-		"start": "wp-scripts start --blocks-manifest",
+		"build": "wp-scripts build --blocks-manifest --experimental-modules",
+		"postbuild": "node bin/guard-build-php.js && node bin/check-css-size.js && node bin/check-js-size.js",
+		"start": "wp-scripts start --blocks-manifest --experimental-modules",
 		"format": "wp-scripts format src tests",
 		"plugin-zip": "wp-scripts plugin-zip",
 		"wp-env": "wp-env",
@@ -74,6 +74,8 @@
 		"@wordpress/escape-html": "^4.3.0",
 		"@wordpress/html-entities": "^5.3.0",
 		"@wordpress/i18n": "^7.3.0",
+		"@wordpress/interactivity": "^8.3.0",
+		"@wordpress/interactivity-router": "^3.3.0",
 		"@wordpress/plugins": "^8.3.0",
 		"@wordpress/server-side-render": "^7.3.0",
 		"@wordpress/url": "^5.3.0"

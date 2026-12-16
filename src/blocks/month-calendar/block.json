@@ -2,11 +2,11 @@
 	"$schema": "https://schemas.wp.org/trunk/block.json",
 	"apiVersion": 3,
 	"name": "datelark/month-calendar",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"title": "Event Calendar (Month)",
 	"category": "widgets",
 	"icon": "calendar-alt",
-	"description": "A month grid of upcoming events.",
+	"description": "A month grid of events, with a list view.",
 	"keywords": [ "events", "calendar", "month" ],
 	"textdomain": "datelark",
 	"attributes": {
@@ -22,6 +22,23 @@
 		"maxPerDay": {
 			"type": "integer",
 			"default": 3
+		},
+		"defaultView": {
+			"type": "string",
+			"enum": [ "month", "list" ],
+			"default": "month"
+		},
+		"showPast": {
+			"type": "boolean",
+			"default": true
+		},
+		"showColors": {
+			"type": "boolean",
+			"default": true
+		},
+		"calendarId": {
+			"type": "string",
+			"default": ""
 		}
 	},
 	"supports": {
@@ -29,10 +46,12 @@
 		"align": [ "wide", "full" ],
 		"color": { "background": true, "text": true, "link": true },
 		"typography": { "fontSize": true, "lineHeight": true },
-		"spacing": { "margin": true, "padding": true }
+		"spacing": { "margin": true, "padding": true },
+		"interactivity": true
 	},
 	"editorScript": "file:./index.js",
 	"editorStyle": "file:./index.css",
 	"style": "file:./style-index.css",
+	"viewScriptModule": "file:./view.js",
 	"render": "file:./render.php"
 }
