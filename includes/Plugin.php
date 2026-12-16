@@ -56,6 +56,10 @@ final class Plugin {
 		Patterns::hooks();
 		Month::hooks();
 		Colors::hooks();
+		Feed::hooks();
+		Schema::hooks();
+		Privacy::hooks();
+		Subscribe::hooks();
 
 		Occurrences::hooks();
 		Series::hooks();

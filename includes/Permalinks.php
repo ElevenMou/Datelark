@@ -46,9 +46,9 @@ final class Permalinks {
 	public const RULES_OPTION = 'datelark_rewrite_rules';
 
 	/**
-	 * Bump when the rules below change.
+	 * Bump when the rules below change. 2: the datelark-ics feed.
 	 */
-	private const RULES_VERSION = '1';
+	private const RULES_VERSION = '2';
 
 	/**
 	 * Request outcome: the date has its own page.

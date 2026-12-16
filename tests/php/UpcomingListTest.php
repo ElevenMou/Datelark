@@ -135,27 +135,17 @@ class UpcomingListTest extends TestCase {
 		$this->assertStringContainsString( 'href="' . home_url( '/events/' ) . '"', $full );
 	}
 
-	public function test_protected_events_show_title_and_date_only(): void {
-		$ids   = $this->events();
-		$venue = self::factory()->post->create(
-			array(
-				'post_type'   => PostTypes::VENUE,
-				'post_status' => 'publish',
-				'post_title'  => 'Secret Hall',
-			)
-		);
-		update_post_meta( $ids[0], '_datelark_venue_id', $venue );
+	public function test_protected_events_are_left_out(): void {
+		$ids = $this->events();
 		wp_update_post(
 			array(
 				'ID'            => $ids[0],
 				'post_password' => 'secret',
-				'post_excerpt'  => 'Hidden words',
 			)
 		);
-		$html = $this->render( array( 'count' => 1 ) );
-		$this->assertStringContainsString( 'Event 1', $html );
-		$this->assertStringNotContainsString( 'Secret Hall', $html );
-		$this->assertStringNotContainsString( 'Hidden words', $html );
+		$html = $this->render( array( 'count' => 5 ) );
+		$this->assertStringNotContainsString( 'Event 1', $html );
+		$this->assertStringContainsString( 'Event 2', $html );
 	}
 
 	public function test_more_events_do_not_mean_more_queries(): void {

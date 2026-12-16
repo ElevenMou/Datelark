@@ -36,6 +36,10 @@
 			"type": "boolean",
 			"default": true
 		},
+		"showSubscribe": {
+			"type": "boolean",
+			"default": true
+		},
 		"calendarId": {
 			"type": "string",
 			"default": ""

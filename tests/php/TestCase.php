@@ -42,6 +42,20 @@ abstract class TestCase extends \WP_UnitTestCase {
 		foreach ( array( PostTypes::EVENT, PostTypes::VENUE, PostTypes::ORGANIZER ) as $type ) {
 			unregister_post_type( $type );
 		}
+
+		/*
+		 * WP_Rewrite keeps the rules it generated for post types in
+		 * extra_rules_top for the rest of the request. In a long test run they
+		 * pile up ahead of the archive rules added below; drop ours.
+		 */
+		global $wp_rewrite;
+		foreach ( array_keys( $wp_rewrite->extra_rules_top ) as $regex ) {
+			if ( preg_match( '#^(events|event-category|datelark_venue|datelark_organizer)/#', (string) $regex ) ) {
+				unset( $wp_rewrite->extra_rules_top[ $regex ] );
+			}
+		}
+		// Setting the structure resets the feed list; the events archive reads it when registered.
+		\Datelark\Feed::register();
 		PostTypes::register();
 		if ( ! registered_meta_key_exists( 'post', '_datelark_start', PostTypes::EVENT ) ) {
 			Meta::register();

@@ -49,6 +49,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 		defaultView,
 		showPast,
 		showColors,
+		showSubscribe,
 		calendarId,
 	} = attributes;
 
@@ -134,6 +135,18 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 						checked={ showColors }
 						onChange={ ( value ) =>
 							setAttributes( { showColors: value } )
+						}
+						__nextHasNoMarginBottom
+					/>
+					<ToggleControl
+						label={ __( 'Show subscribe links', 'datelark' ) }
+						help={ __(
+							'Google Calendar, Apple Calendar and Outlook links, and the feed address. Nothing is sent to these services unless a visitor clicks.',
+							'datelark'
+						) }
+						checked={ showSubscribe }
+						onChange={ ( value ) =>
+							setAttributes( { showSubscribe: value } )
 						}
 						__nextHasNoMarginBottom
 					/>

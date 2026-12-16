@@ -1,0 +1,43 @@
+// Subscribe links under the month calendar and the upcoming list.
+// Shared by both blocks; colors and fonts come from the theme.
+.datelark-subscribe {
+	margin-top: 1em;
+	font-size: 0.9em;
+
+	> summary {
+		cursor: pointer;
+		font-weight: 600;
+		width: fit-content;
+	}
+
+	&__links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5em 1.25em;
+		list-style: none;
+		margin: 0.75em 0;
+		padding: 0;
+	}
+
+	&__address {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5em;
+		margin: 0;
+
+		label {
+			flex-basis: 100%;
+		}
+
+		input {
+			flex: 1 1 16em;
+			min-width: 0;
+			font: inherit;
+		}
+	}
+
+	&__status {
+		margin: 0.5em 0 0;
+	}
+}

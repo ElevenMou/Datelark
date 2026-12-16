@@ -1,9 +1,7 @@
 <?php
 /**
- * "Add to calendar": the Google Calendar link and a one-date .ics file.
- *
- * The full calendar feed and subscribe buttons come later; this file only
- * covers adding the one date a visitor is looking at.
+ * "Add to calendar": the Google Calendar link and a one-date .ics file,
+ * and the iCalendar pieces the subscribe feed (Feed) is built from.
  *
  * @package Datelark
  */
@@ -119,12 +117,50 @@ final class Calendar {
 	 * @param object $row      Occurrence row.
 	 */
 	public static function ics( int $event_id, object $row ): string {
+		return self::document( self::header_lines(), self::vevent( $event_id, $row ) );
+	}
+
+	/**
+	 * The calendar's opening lines, before its events.
+	 *
+	 * @param string[] $extra More calendar properties, such as a name.
+	 * @return string[]
+	 */
+	public static function header_lines( array $extra = array() ): array {
+		return array_merge(
+			array(
+				'BEGIN:VCALENDAR',
+				'VERSION:2.0',
+				'PRODID:-//Datelark//Datelark ' . DATELARK_VERSION . '//EN',
+				'CALSCALE:GREGORIAN',
+				'METHOD:PUBLISH',
+			),
+			$extra
+		);
+	}
+
+	/**
+	 * A whole iCalendar file from its header lines and event lines, folded
+	 * and joined with CRLF.
+	 *
+	 * @param string[] $header Header lines.
+	 * @param string[] $events Event lines.
+	 */
+	public static function document( array $header, array $events ): string {
+		$lines   = array_merge( $header, $events );
+		$lines[] = 'END:VCALENDAR';
+		return implode( "\r\n", array_map( array( self::class, 'fold' ), $lines ) ) . "\r\n";
+	}
+
+	/**
+	 * One VEVENT, unfolded, for one date of an event.
+	 *
+	 * @param int    $event_id Event post ID.
+	 * @param object $row      Occurrence row.
+	 * @return string[]
+	 */
+	public static function vevent( int $event_id, object $row ): array {
 		$lines = array(
-			'BEGIN:VCALENDAR',
-			'VERSION:2.0',
-			'PRODID:-//Datelark//Datelark ' . DATELARK_VERSION . '//EN',
-			'CALSCALE:GREGORIAN',
-			'METHOD:PUBLISH',
 			'BEGIN:VEVENT',
 			'UID:' . self::uid( $event_id, $row ),
 			'DTSTAMP:' . Clock::now()->format( 'Ymd\THis\Z' ),
@@ -151,9 +187,7 @@ final class Calendar {
 		$lines[] = 'URL:' . esc_url_raw( Permalinks::occurrence_url( $event_id, $row->start_local ) );
 		$lines[] = 'STATUS:' . ( 'cancelled' === get_post_meta( $event_id, '_datelark_status', true ) ? 'CANCELLED' : 'CONFIRMED' );
 		$lines[] = 'END:VEVENT';
-		$lines[] = 'END:VCALENDAR';
-
-		return implode( "\r\n", array_map( array( self::class, 'fold' ), $lines ) ) . "\r\n";
+		return $lines;
 	}
 
 	/**
@@ -251,8 +285,9 @@ final class Calendar {
 	 *
 	 * @param int $event_id Event post ID.
 	 */
-	private static function plain_title( int $event_id ): string {
-		return html_entity_decode( wp_strip_all_tags( get_the_title( $event_id ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+	public static function plain_title( int $event_id ): string {
+		// Decode first, then strip: "&lt;b&gt;" must not come back as a tag.
+		return wp_strip_all_tags( html_entity_decode( get_the_title( $event_id ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
 	}
 
 	/**

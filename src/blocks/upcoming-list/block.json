@@ -40,6 +40,10 @@
 			"type": "boolean",
 			"default": false
 		},
+		"showSubscribe": {
+			"type": "boolean",
+			"default": true
+		},
 		"listId": {
 			"type": "string",
 			"default": ""
@@ -60,7 +64,8 @@
 		"spacing": {
 			"margin": true,
 			"padding": true
-		}
+		},
+		"interactivity": true
 	},
 	"editorScript": "file:./index.js",
 	"editorStyle": "file:./index.css",

@@ -23,6 +23,20 @@ for ( const block of fs.readdirSync( blocksDir ) ) {
 	}
 }
 
+// Shared modules that blocks load, such as the subscribe copy button.
+const sharedFile = path.join(
+	__dirname,
+	'..',
+	'build',
+	'shared',
+	'subscribe.js'
+);
+if ( fs.existsSync( sharedFile ) ) {
+	const size = fs.statSync( sharedFile ).size;
+	total += size;
+	lines.push( `  shared/subscribe: ${ size } bytes` );
+}
+
 process.stdout.write(
 	`Front-end scripts: ${ total } of ${ LIMIT } bytes\n${ lines.join( '\n' ) }\n`
 );
