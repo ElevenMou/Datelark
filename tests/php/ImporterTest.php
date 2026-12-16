@@ -583,6 +583,12 @@ class ImporterTest extends TestCase {
 		$this->assertSame( array( 'free' ), wp_get_object_terms( $copy, 'post_tag', array( 'fields' => 'slugs' ) ) );
 	}
 
+	public function test_undo_needs_an_import(): void {
+		$result = Importer::undo();
+		$this->assertWPError( $result );
+		$this->assertSame( 'datelark_import_none', $result->get_error_code() );
+	}
+
 	public function test_only_a_finished_import_can_be_kept(): void {
 		$this->assertWPError( Importer::keep() );
 		TecData::add_event();

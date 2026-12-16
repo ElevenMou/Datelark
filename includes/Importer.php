@@ -246,6 +246,9 @@ final class Importer {
 		try {
 			// Read the log inside the lock, so a batch or a "keep" in another tab is seen.
 			$state = self::state();
+			if ( 'none' === $state['status'] ) {
+				return new \WP_Error( 'datelark_import_none', __( 'There is no import to undo.', 'datelark' ), array( 'status' => 409 ) );
+			}
 			if ( $state['kept'] ) {
 				return new \WP_Error( 'datelark_import_kept', __( 'This import was kept, so it can no longer be undone.', 'datelark' ), array( 'status' => 409 ) );
 			}
