@@ -1,22 +1,47 @@
 /**
- * Extends the default @wordpress/scripts config with the event sidebar entry.
- * Blocks under src/blocks/ are still found automatically through their block.json.
+ * Extends the default @wordpress/scripts config with the event sidebar entry
+ * and the shared subscribe module. Blocks under src/blocks/ are still found
+ * automatically through their block.json.
  */
 const defaultConfig = require( '@wordpress/scripts/config/webpack.config' );
 
-const base = Array.isArray( defaultConfig ) ? defaultConfig[ 0 ] : defaultConfig;
-const baseEntry = base.entry;
-
-const scriptConfig = {
-	...base,
-	entry: async () => ( {
-		...( typeof baseEntry === 'function' ? await baseEntry() : baseEntry ),
-		'editor/event-sidebar': './src/editor/event-panel/index.js',
-		'editor/bindings': './src/editor/bindings/index.js',
-		'admin/category-color': './src/admin/category-color.js',
-	} ),
+/**
+ * Adds entries to a config, keeping the ones it finds itself.
+ *
+ * @param {Object} config Webpack config.
+ * @param {Object} extra  Entry name => source file.
+ * @return {Object} Config.
+ */
+const withEntries = ( config, extra ) => {
+	const baseEntry = config.entry;
+	return {
+		...config,
+		entry: async () => ( {
+			...( typeof baseEntry === 'function'
+				? await baseEntry()
+				: baseEntry ),
+			...extra,
+		} ),
+	};
 };
 
-module.exports = Array.isArray( defaultConfig )
-	? [ scriptConfig, ...defaultConfig.slice( 1 ) ]
-	: scriptConfig;
+const configs = Array.isArray( defaultConfig )
+	? defaultConfig
+	: [ defaultConfig ];
+
+const [ scriptConfig, moduleConfig, ...rest ] = configs;
+
+const scripts = withEntries( scriptConfig, {
+	'editor/event-sidebar': './src/editor/event-panel/index.js',
+	'editor/bindings': './src/editor/bindings/index.js',
+	'admin/category-color': './src/admin/category-color.js',
+} );
+
+// Script modules are built only with --experimental-modules.
+const modules = moduleConfig
+	? withEntries( moduleConfig, {
+			'shared/subscribe': './src/shared/subscribe-view.js',
+	  } )
+	: null;
+
+module.exports = modules ? [ scripts, modules, ...rest ] : scripts;

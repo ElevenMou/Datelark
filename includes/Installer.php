@@ -29,6 +29,8 @@ final class Installer {
 	 */
 	public static function activate(): void {
 		self::create_tables();
+		// The feed name must be known before the events archive writes its rules.
+		Feed::register();
 		PostTypes::register();
 		Permalinks::add_rules();
 		// The plugin's hooks are not loaded yet during activation.

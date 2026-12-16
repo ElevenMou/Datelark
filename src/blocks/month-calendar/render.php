@@ -20,6 +20,7 @@ use Datelark\Meta;
 use Datelark\Month;
 use Datelark\MonthView;
 use Datelark\Occurrences;
+use Datelark\Subscribe;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -205,4 +206,10 @@ $datelark_view_link = static function ( string $view, string $href, string $labe
 	>
 		<?php echo $datelark_inner; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built and escaped in MonthView. ?>
 	</div>
+	<?php
+	// Outside the router region: the feed is the same for every month.
+	if ( $attributes['showSubscribe'] ?? true ) {
+		echo Subscribe::html( $datelark_cats ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Subscribe::html().
+	}
+	?>
 </div>

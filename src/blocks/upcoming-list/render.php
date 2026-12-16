@@ -17,6 +17,7 @@ use Datelark\Blocks;
 use Datelark\Occurrences;
 use Datelark\Permalinks;
 use Datelark\PostTypes;
+use Datelark\Subscribe;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -117,4 +118,10 @@ $datelark_wrapper = get_block_wrapper_attributes( array( 'class' => 'datelark-li
 		?>
 		<p class="datelark-list__all"><a href="<?php echo esc_url( $datelark_all ); ?>"><?php esc_html_e( 'See all events', 'datelark' ); ?></a></p>
 	<?php endif; ?>
+
+	<?php
+	if ( $attributes['showSubscribe'] ?? true ) {
+		echo Subscribe::html( Blocks::category_ids( $attributes['categories'] ?? array() ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Subscribe::html().
+	}
+	?>
 </div>

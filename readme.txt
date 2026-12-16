@@ -1,6 +1,7 @@
 === Datelark ===
 Contributors: elevenmou
-Tags: events, calendar, event calendar, recurring events, blocks
+Donate link: https://ko-fi.com/moussasaidi
+Tags: events, calendar, event calendar, recurring events, ical
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
@@ -8,27 +9,115 @@ Stable tag: 0.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-A light, block-editor-first events calendar with recurring events, month and list blocks.
+A light events calendar made for the block editor: repeating events, month and list blocks, and calendar feeds.
 
 == Description ==
 
-Datelark is a light events calendar built for the block editor.
+Datelark is an events calendar built for the block editor. It adds events, venues and organizers to your site and shows them with blocks that take your theme's colors and fonts.
 
-* Events, venues and organizers
-* Event categories and tags
-* Month calendar and upcoming events blocks that follow your theme's colors and fonts
-* Event Date, Venue, Organizer and Cost blocks, plus "Add to calendar" buttons, built on block bindings
-* "Events page", "Single event" and "Event summary" patterns
-* Add to Google Calendar and .ics download for each date
+= Events that repeat =
+
+* Repeat daily, weekly, monthly or yearly, with end dates, skipped dates and extra dates
+* Change one date of a series without touching the others
+* Every date has its own page and address
 * Each event keeps its own time zone
 
-Datelark does not contact any outside server. The "Add to Google Calendar" link only goes to Google when a visitor clicks it.
+= Blocks =
 
-Datelark needs WordPress 6.9 or later, the first version that lets you pick event fields for any paragraph, heading or button.
+* **Event Calendar (Month)**: a month grid that changes month without reloading the page, with a list view for small screens and category colors
+* **Upcoming Events**: a list of the next events, with pages
+* **Event Details**: date, time, venue, organizers, cost and links
+* Event Date, Venue, Organizer and Cost blocks, plus "Add to Google Calendar", built on block bindings
+* "Events page", "Single event" and "Event summary" patterns
+
+= Calendar apps =
+
+* "Add to calendar" for each date: Google Calendar and an .ics file for Apple Calendar, Outlook and others
+* A subscribe feed of all your events, and one for each category, that calendar apps refresh on their own
+* Subscribe links for Google Calendar, Apple Calendar and Outlook.com under the calendar and list blocks
+
+= Search engines =
+
+Each event date tells Google what it is, where and when it takes place, and whether it is cancelled, postponed, moved online or sold out (schema.org Event data). With Yoast SEO or Rank Math active, the event joins their data instead of being added twice.
+
+= Light =
+
+No page builder, no admin notices, no tracking. The month calendar loads about 1.3 KB of script.
+
+== Installation ==
+
+1. In your dashboard, go to Plugins > Add New Plugin and search for "Datelark".
+2. Install and activate it.
+3. Go to Datelark > Add New Event, set the date in the Event details panel, and publish.
+4. Add the Event Calendar (Month) or Upcoming Events block to any page, or use the "Events page" pattern.
+
+Your events are also listed at yoursite.com/events/.
+
+== Frequently Asked Questions ==
+
+= Can I move my events from another calendar plugin? =
+
+A one-click importer is on its way for version 1.0. It copies your events, venues and organizers into Datelark and leaves the old plugin's data untouched, so you can compare both before you switch.
+
+= How are time zones handled? =
+
+Each event has its own time zone, set in the Event details panel; it starts with your site's time zone. Dates are shown in the event's time zone. Calendar files and feeds give calendar apps the exact moment, so each visitor's calendar shows the event at the right local time, also across daylight saving changes.
+
+= How do visitors subscribe to my calendar? =
+
+The month calendar and upcoming events blocks show "Subscribe to calendar" links. The feed is at yoursite.com/events/feed/datelark-ics/, and each category has its own at yoursite.com/event-category/category-name/feed/datelark-ics/. It lists dates from the past 30 days to a year ahead, and calendar apps check it about every 6 hours.
+
+= Does it work with my theme? =
+
+Yes. Block themes get templates for events, and classic themes show the event details on event pages automatically.
+
+= How do I report a security issue? =
+
+Please email contact@moussasaidi.dev and do not post it in the forums. You will get an answer within 7 days.
+
+== Screenshots ==
+
+1. The month calendar on the front of a site, with category colors.
+2. The upcoming events list with images and subscribe links.
+3. Setting dates and a weekly repeat in the Event details panel.
+4. An event page with its details and "Add to calendar" links.
+5. The month calendar as a list on a phone.
+
+== External services ==
+
+Datelark does not connect to any outside service from your server, and it loads no outside scripts, fonts or images.
+
+Some links send your visitors to an outside service, only when a visitor clicks one:
+
+* **Google Calendar** ("Add to Google Calendar" and "Google Calendar" subscribe link): the link carries the event's title, date, place and address, or the address of your calendar feed. [Terms](https://policies.google.com/terms), [Privacy policy](https://policies.google.com/privacy).
+* **Outlook.com** (subscribe link): the link carries the address of your calendar feed and its name. [Terms](https://www.microsoft.com/servicesagreement), [Privacy statement](https://privacy.microsoft.com/privacystatement).
+* **Apple Calendar** (subscribe link and .ics files): these open the calendar app on the visitor's own device. Nothing is sent to Apple.
+
+Calendar apps that subscribe to your feed fetch it from your site, like any visitor.
+
+== Privacy ==
+
+Datelark stores no personal data about your visitors and sets no cookies. Its feeds only contain events you have published; drafts, private, scheduled and password-protected events are never included. A suggested paragraph for your privacy policy is in Settings > Privacy.
+
+== Building from source ==
+
+The compiled scripts and styles in the build folder are made from the files in the src folder, which ships with the plugin, using @wordpress/scripts. To build them yourself, run `npm install` and then `npm run build` in the plugin folder. The PHP code needs no build step.
+
+= Development =
+
+Datelark is developed on GitHub at [github.com/ElevenMou/Datelark](https://github.com/ElevenMou/Datelark), with its source, build tools and tests.
+
+== Trademark ==
+
+Datelark's code is free software under the GPL. The Datelark name and logo are trademarks of Moussa Saidi and are not covered by the GPL.
 
 == Changelog ==
 
 = Unreleased =
+* Subscribe feed of all events and of each category, with subscribe links for Google Calendar, Apple Calendar and Outlook.com on the month calendar and upcoming events blocks.
+* schema.org Event data on each event date page, working with Yoast SEO and Rank Math.
+* Suggested privacy policy text, and a security contact.
+* Password-protected events are left out of calendars, lists and feeds.
 * Month calendar changes month without reloading the page, with a Month and List switch, multi-day events on every day, category colors and an agenda layout on narrow screens.
 
 = 0.1.0 =

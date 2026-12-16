@@ -1,3 +1,5 @@
+@use "../../shared/subscribe";
+
 // Keep this small: colors, fonts and spacing come from the theme
 // through block supports. Logical properties keep right-to-left pages right.
 .datelark-month {

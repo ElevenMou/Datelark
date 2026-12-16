@@ -386,8 +386,11 @@ final class Occurrences {
 	private static function range_clauses( string $start_utc, string $end_utc, array $args ): array {
 		global $wpdb;
 		$joins = '';
+		// Public events only: a password-protected event is left out of every
+		// calendar and feed, whoever is looking (see Visibility::is_public()).
 		$where = array(
 			"p.post_status = 'publish'",
+			"p.post_password = ''",
 			$wpdb->prepare( 'o.start_utc < %s', $end_utc ),
 			$wpdb->prepare( 'o.end_utc >= %s', $start_utc ),
 		);
