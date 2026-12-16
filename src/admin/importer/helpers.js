@@ -1,0 +1,110 @@
+/**
+ * Pure helpers for the importer screen, kept apart so they can be unit tested.
+ */
+import { __ } from '@wordpress/i18n';
+
+/**
+ * Words for item types.
+ *
+ * @param {string} type category, venue, organizer or event.
+ * @return {string} Label.
+ */
+export function typeLabel( type ) {
+	const labels = {
+		category: __( 'Category', 'datelark' ),
+		venue: __( 'Venue', 'datelark' ),
+		organizer: __( 'Organizer', 'datelark' ),
+		event: __( 'Event', 'datelark' ),
+	};
+	return labels[ type ] || type;
+}
+
+/**
+ * Words for what happens to an item.
+ *
+ * @param {string} action create, update, unchanged, kept, linked, skip or imported.
+ * @return {string} Label.
+ */
+export function actionLabel( action ) {
+	const labels = {
+		create: __( 'New copy', 'datelark' ),
+		update: __( 'Copy updated', 'datelark' ),
+		unchanged: __( 'Already copied, no change', 'datelark' ),
+		kept: __( 'Kept your changes', 'datelark' ),
+		linked: __( 'Uses your existing category', 'datelark' ),
+		skip: __( 'Skipped', 'datelark' ),
+		imported: __( 'Copied', 'datelark' ),
+	};
+	return labels[ action ] || action;
+}
+
+/**
+ * Counts items per type and action.
+ *
+ * @param {Array} items Report items.
+ * @return {Object} Type => action => count.
+ */
+export function sumCounts( items ) {
+	const counts = {};
+	items.forEach( ( { type, action } ) => {
+		counts[ type ] = counts[ type ] || {};
+		counts[ type ][ action ] = ( counts[ type ][ action ] || 0 ) + 1;
+	} );
+	return counts;
+}
+
+/**
+ * One CSV cell, quoted. Cells that a spreadsheet would run as a formula
+ * get a leading apostrophe.
+ *
+ * @param {string|number|null|undefined} value Value.
+ * @return {string} Cell.
+ */
+export function csvCell( value ) {
+	let text = value === null || value === undefined ? '' : String( value );
+	if ( /^[=+\-@\t\r]/.test( text ) ) {
+		text = `'${ text }`;
+	}
+	return `"${ text.replace( /"/g, '""' ) }"`;
+}
+
+/**
+ * The report as CSV text, one row per copy.
+ *
+ * @param {Array} rows Rows from the report route.
+ * @return {string} CSV.
+ */
+export function reportCsv( rows ) {
+	const header = [
+		'type',
+		'old_id',
+		'new_id',
+		'title',
+		'status',
+		'action',
+		'link',
+		'edit',
+		'notes',
+	];
+	const lines = [ header.map( csvCell ).join( ',' ) ];
+	rows.forEach( ( row ) => {
+		lines.push(
+			[
+				row.type,
+				row.old_id,
+				row.new_id,
+				row.title,
+				row.status,
+				row.action,
+				row.link,
+				row.edit,
+				( row.warnings || [] )
+					.map( ( warning ) => warning.message )
+					.join( ' | ' ),
+			]
+				.map( csvCell )
+				.join( ',' )
+		);
+	} );
+	return lines.join( '\r\n' ) + '\r\n';
+}

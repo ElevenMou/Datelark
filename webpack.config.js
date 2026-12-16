@@ -1,5 +1,6 @@
 /**
- * Extends the default @wordpress/scripts config with the event sidebar entry
+ * Extends the default @wordpress/scripts config with the event sidebar, the
+ * admin scripts (category color, importer)
  * and the shared subscribe module. Blocks under src/blocks/ are still found
  * automatically through their block.json.
  */
@@ -35,6 +36,7 @@ const scripts = withEntries( scriptConfig, {
 	'editor/event-sidebar': './src/editor/event-panel/index.js',
 	'editor/bindings': './src/editor/bindings/index.js',
 	'admin/category-color': './src/admin/category-color.js',
+	'admin/importer': './src/admin/importer/index.js',
 } );
 
 // Script modules are built only with --experimental-modules.

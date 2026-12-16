@@ -13,6 +13,10 @@ defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 // Bookkeeping that holds no site data goes in every case.
 delete_option( 'datelark_rewrite_rules' );
 delete_option( 'datelark_cache_version' );
+// The importer's run log and redirect switch. The copied events stay, like any other event.
+delete_option( 'datelark_import_tec' );
+delete_option( 'datelark_tec_redirects' );
+delete_metadata( 'user', 0, 'datelark_hide_import_notice', '', true );
 
 if ( ! get_option( 'datelark_remove_data_on_uninstall' ) ) {
 	return;
