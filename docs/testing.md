@@ -57,6 +57,10 @@ npm run tec:export
 
 The same steps run on GitHub under **Actions > TEC sample data > Run workflow**, which saves the file as a download.
 
+The committed `tests/fixtures/tec-sample.xml` was made this way with The Events Calendar 6.18.6. The PHP tests load it with `tests/php/support/TecData.php`, which also builds recurring series in both old formats (rows in the occurrences table, and child events) and odd cases.
+
+To try the importer by hand on the sample site: `npx wp-env --config=.wp-env.tec.json run cli wp plugin activate datelark`, then Datelark > Import, or `wp datelark import-tec --dry-run`, `wp datelark import-tec` and `wp datelark import-tec --undo` through the same `run cli wp`.
+
 ## On GitHub
 
 | Workflow | When | What |
@@ -64,6 +68,7 @@ The same steps run on GitHub under **Actions > TEC sample data > Run workflow**,
 | CI | Every pull request and every push to main | Lint, JS tests, PHP tests on WordPress 6.8 and latest with PHP 8.1 and 8.6, Plugin Check, browser test |
 | Next WordPress | Mondays, or by hand | PHP and browser tests on the WordPress version in development, plus the browser tests on WordPress 6.8 (our minimum, with the older editor sidebar). Never blocks anything |
 | TEC sample data | By hand | Builds `tec-sample.xml` |
+| TEC import check | By hand | Imports the sample from the current release of The Events Calendar three times, turns it off and checks that old addresses answer with 301 redirects |
 
 If the browser test fails on GitHub, open the run and download **playwright-artifacts**: it has screenshots and a trace. Open the trace at https://trace.playwright.dev.
 

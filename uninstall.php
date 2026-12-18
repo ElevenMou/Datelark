@@ -13,6 +13,7 @@ defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 // Bookkeeping that holds no site data goes in every case.
 delete_option( 'datelark_rewrite_rules' );
 delete_option( 'datelark_cache_version' );
+delete_metadata( 'user', 0, 'datelark_hide_import_notice', '', true );
 
 if ( ! get_option( 'datelark_remove_data_on_uninstall' ) ) {
 	return;
@@ -52,4 +53,9 @@ if ( is_array( $datelark_terms ) ) {
 $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}datelark_occurrences" );
 
 delete_option( 'datelark_db_version' );
+// The importer's run log (with the "keep" choice) and redirect switch go
+// only with the copies: while those stay, old addresses keep working and a
+// kept import stays kept after a reinstall.
+delete_option( 'datelark_import_tec' );
+delete_option( 'datelark_tec_redirects' );
 delete_option( 'datelark_remove_data_on_uninstall' );

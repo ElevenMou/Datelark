@@ -3,6 +3,7 @@
 	"core": null,
 	"phpVersion": "8.6",
 	"port": 8890,
+	"testsEnvironment": false,
 	"plugins": [
 		"https://downloads.wordpress.org/plugin/the-events-calendar.latest-stable.zip"
 	],
