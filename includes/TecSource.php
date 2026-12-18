@@ -480,7 +480,7 @@ final class TecSource {
 	 *
 	 * @param string $name Name without the prefix.
 	 */
-	private static function table( string $name ): ?string {
+	public static function table( string $name ): ?string {
 		global $wpdb;
 		$full = $wpdb->prefix . $name;
 		if ( ! array_key_exists( $full, self::$tables ) ) {

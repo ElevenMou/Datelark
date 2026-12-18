@@ -63,6 +63,17 @@ final class TecData {
 				KEY post_id (post_id)
 			) {$charset}"
 		);
+		$wpdb->query(
+			"CREATE TABLE IF NOT EXISTS {$wpdb->prefix}tec_series_relationships (
+				relationship_id bigint unsigned NOT NULL AUTO_INCREMENT,
+				series_post_id bigint unsigned NOT NULL,
+				event_id bigint unsigned NOT NULL,
+				event_post_id bigint unsigned NOT NULL,
+				PRIMARY KEY (relationship_id),
+				KEY series_post_id (series_post_id),
+				KEY event_post_id (event_post_id)
+			) {$charset}"
+		);
 		// phpcs:enable
 	}
 
@@ -72,6 +83,7 @@ final class TecData {
 	public static function drop_tables(): void {
 		global $wpdb;
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery
+		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}tec_series_relationships" );
 		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}tec_occurrences" );
 		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}tec_events" );
 		// phpcs:enable
@@ -259,6 +271,37 @@ final class TecData {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared -- prepared above.
 			$wpdb->query( "INSERT INTO {$wpdb->prefix}tec_occurrences (event_id, post_id, start_date, start_date_utc, end_date, end_date_utc, duration, hash) VALUES " . implode( ', ', $chunk ) );
 		}
+	}
+
+	/**
+	 * Adds a Pro series page and links events to it, as Pro 6 and later do.
+	 *
+	 * @param string $slug      Series slug.
+	 * @param int[]  $event_ids Old event IDs in the series.
+	 * @return int Series post ID.
+	 */
+	public static function add_pro_series( string $slug, array $event_ids ): int {
+		global $wpdb;
+		$id = self::insert_post(
+			array(
+				'post_title'  => 'Old series',
+				'post_name'   => $slug,
+				'post_status' => 'publish',
+				'post_type'   => 'tribe_event_series',
+			)
+		);
+		foreach ( $event_ids as $event_post_id ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->insert(
+				$wpdb->prefix . 'tec_series_relationships',
+				array(
+					'series_post_id' => $id,
+					'event_id'       => 0,
+					'event_post_id'  => $event_post_id,
+				)
+			);
+		}
+		return $id;
 	}
 
 	/**

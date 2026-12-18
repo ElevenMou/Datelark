@@ -19,6 +19,32 @@ final class Cli {
 	 */
 	public static function register(): void {
 		\WP_CLI::add_command( 'datelark import-tec', array( self::class, 'import_tec' ) );
+		\WP_CLI::add_command( 'datelark tec-report', array( self::class, 'tec_report' ) );
+	}
+
+	/**
+	 * Describes the shape of the site's data in The Events Calendar.
+	 *
+	 * Read-only. The output holds counts, versions, time zone names and
+	 * repeat-rule shapes, never titles, addresses of events, people, content
+	 * or dates, so it is safe to share with Datelark's developer.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp datelark tec-report
+	 */
+	public static function tec_report(): void {
+		foreach ( TecReport::build() as $section => $rows ) {
+			\WP_CLI::log( '' );
+			\WP_CLI::log( '## ' . ucfirst( $section ) );
+			if ( ! $rows ) {
+				\WP_CLI::log( '(none)' );
+			}
+			foreach ( $rows as $label => $value ) {
+				\WP_CLI::log( sprintf( '%s: %s', $label, $value ) );
+			}
+		}
+		\WP_CLI::success( 'Report done. Nothing was changed.' );
 	}
 
 	/**
