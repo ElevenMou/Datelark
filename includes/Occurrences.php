@@ -45,6 +45,11 @@ final class Occurrences {
 	public const BATCH = 50;
 
 	/**
+	 * Most seconds one background run keeps taking batches.
+	 */
+	public const RUN_SECONDS = 10;
+
+	/**
 	 * A series whose dates reach less far ahead than this is topped up.
 	 * Two years are filled on each rebuild, so a series needs work about once a month.
 	 */
@@ -75,9 +80,63 @@ final class Occurrences {
 		// Fires after the post, its terms and its meta are saved, including REST saves from the block editor.
 		add_action( 'wp_after_insert_post', array( self::class, 'on_save' ), 10, 2 );
 		add_action( 'before_delete_post', array( self::class, 'on_delete' ) );
-		add_action( self::CRON_HOOK, array( self::class, 'extend_open_series' ) );
-		add_action( self::CRON_MORE_HOOK, array( self::class, 'extend_open_series' ) );
+		add_action( self::CRON_HOOK, array( self::class, 'run_background' ) );
+		add_action( self::CRON_MORE_HOOK, array( self::class, 'run_background' ) );
 		add_action( 'init', array( self::class, 'schedule_cron' ) );
+
+		// Events without their own time zone follow the site's: their UTC times move with it.
+		add_action( 'update_option_timezone_string', array( self::class, 'on_site_timezone_change' ) );
+		add_action( 'update_option_gmt_offset', array( self::class, 'on_site_timezone_change' ) );
+		// Cached months and feeds print dates in the site's formats and week.
+		foreach ( array( 'start_of_week', 'date_format', 'time_format' ) as $option ) {
+			add_action( 'update_option_' . $option, array( self::class, 'flush_cache' ) );
+		}
+	}
+
+	/**
+	 * Rebuilds events that follow the site's time zone after it changes.
+	 *
+	 * Their local times stay as entered; their UTC times are worked out again.
+	 * The first BATCH events are rebuilt right away, the rest by the background job.
+	 */
+	public static function on_site_timezone_change(): void {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- runs only when the site's time zone changes.
+		$marked = (int) $wpdb->query(
+			$wpdb->prepare(
+				"INSERT INTO {$wpdb->postmeta} (post_id, meta_key, meta_value)
+				SELECT p.ID, %s, %s FROM {$wpdb->posts} p
+				LEFT JOIN {$wpdb->postmeta} tz ON tz.post_id = p.ID AND tz.meta_key = '_datelark_timezone'
+				LEFT JOIN {$wpdb->postmeta} f ON f.post_id = p.ID AND f.meta_key = %s
+				WHERE p.post_type = %s AND p.post_status NOT IN ('trash', 'auto-draft', 'inherit')
+				AND ( tz.meta_value IS NULL OR tz.meta_value = '' ) AND f.meta_id IS NULL",
+				self::FILLED_UNTIL_META,
+				self::REBUILD_PENDING,
+				self::FILLED_UNTIL_META,
+				PostTypes::EVENT
+			)
+		);
+		// Open-ended series already carry the meta: move them to the front of the queue too.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$marked += (int) $wpdb->query(
+			$wpdb->prepare(
+				"UPDATE {$wpdb->postmeta} f
+				INNER JOIN {$wpdb->posts} p ON p.ID = f.post_id AND p.post_type = %s
+				LEFT JOIN {$wpdb->postmeta} tz ON tz.post_id = p.ID AND tz.meta_key = '_datelark_timezone'
+				SET f.meta_value = %s
+				WHERE f.meta_key = %s AND ( tz.meta_value IS NULL OR tz.meta_value = '' )",
+				PostTypes::EVENT,
+				self::REBUILD_PENDING,
+				self::FILLED_UNTIL_META
+			)
+		);
+		wp_cache_flush_group( 'post_meta' );
+
+		if ( $marked > 0 ) {
+			self::extend_open_series();
+		}
+		self::flush_cache();
 	}
 
 	/**
@@ -198,6 +257,23 @@ final class Occurrences {
 		self::$next_memo = array();
 		Fields::reset();
 		self::flush_cache();
+	}
+
+	/**
+	 * Background job: works through waiting events in batches for up to
+	 * RUN_SECONDS, so a big site catches up after a time zone change in a few
+	 * runs instead of one batch a minute.
+	 *
+	 * @return int Number of events rebuilt.
+	 */
+	public static function run_background(): int {
+		$start = microtime( true );
+		$done  = 0;
+		do {
+			$count = self::extend_open_series();
+			$done += $count;
+		} while ( self::BATCH === $count && microtime( true ) - $start < self::RUN_SECONDS );
+		return $done;
 	}
 
 	/**
@@ -527,6 +603,7 @@ final class Occurrences {
 	public static function flush_cache(): void {
 		self::$next_memo = array();
 		Fields::reset();
-		update_option( 'datelark_cache_version', (string) microtime( true ), false );
+		// Autoloaded: every calendar, list and feed reads it.
+		update_option( 'datelark_cache_version', (string) microtime( true ), true );
 	}
 }
