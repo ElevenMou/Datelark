@@ -124,7 +124,8 @@ final class Installer {
 
 		dbDelta( $sql );
 
-		update_option( self::DB_VERSION_OPTION, self::DB_VERSION, false );
+		// Autoloaded: checked on every request.
+		update_option( self::DB_VERSION_OPTION, self::DB_VERSION, true );
 
 		if ( $from_v1 ) {
 			Occurrences::queue_full_rebuild();

@@ -106,6 +106,10 @@ final class Redirects {
 			return '';
 		}
 
+		if ( 'series' === $parts[0] && isset( $parts[1] ) ) {
+			return self::series_target( $parts[1] );
+		}
+
 		if ( in_array( $parts[0], array( (string) ( $slugs['venue'] ?? 'venue' ), (string) ( $slugs['organizer'] ?? 'organizer' ) ), true ) && isset( $parts[1] ) ) {
 			return self::archive();
 		}
@@ -152,6 +156,43 @@ final class Redirects {
 				PostTypes::EVENT
 			)
 		);
+	}
+
+	/**
+	 * The new address for an old Pro series page: the copy of its first event,
+	 * or the events list when none of its events was copied.
+	 *
+	 * @param string $slug Old series slug.
+	 */
+	private static function series_target( string $slug ): string {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- only on "not found" pages, indexed by post_name.
+		$series_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_name = %s AND post_type = %s AND post_status <> 'trash' ORDER BY ID ASC LIMIT 1", $slug, TecReport::PRO_SERIES ) );
+		if ( ! $series_id ) {
+			return '';
+		}
+
+		$table = TecSource::table( 'tec_series_relationships' );
+		if ( null !== $table ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$copy = (int) $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT m.post_id FROM %i r
+					INNER JOIN {$wpdb->postmeta} m ON m.meta_key = %s AND m.meta_value = CONCAT('tec:event:', r.event_post_id)
+					INNER JOIN {$wpdb->posts} p ON p.ID = m.post_id AND p.post_type = %s AND p.post_status = 'publish'
+					WHERE r.series_post_id = %d
+					ORDER BY r.event_post_id ASC LIMIT 1",
+					$table,
+					Importer::SOURCE_META,
+					PostTypes::EVENT,
+					$series_id
+				)
+			);
+			if ( $copy ) {
+				return (string) get_permalink( $copy );
+			}
+		}
+		return self::archive();
 	}
 
 	/**

@@ -333,7 +333,8 @@ final class Importer {
 			array(
 				'enabled' => $enabled,
 				'slugs'   => $slugs,
-			)
+			),
+			false // Read only on "not found" pages.
 		);
 	}
 

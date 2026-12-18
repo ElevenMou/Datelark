@@ -59,7 +59,64 @@ The same steps run on GitHub under **Actions > TEC sample data > Run workflow**,
 
 The committed `tests/fixtures/tec-sample.xml` was made this way with The Events Calendar 6.18.6. The PHP tests load it with `tests/php/support/TecData.php`, which also builds recurring series in both old formats (rows in the occurrences table, and child events) and odd cases.
 
+To see the shape of a real site's data without seeing its content, run `wp datelark tec-report` there. It prints counts, versions, time zone names and repeat-rule shapes, never titles, people, addresses of events or dates, so a site owner can paste it back safely.
+
 To try the importer by hand on the sample site: `npx wp-env --config=.wp-env.tec.json run cli wp plugin activate datelark`, then Datelark > Import, or `wp datelark import-tec --dry-run`, `wp datelark import-tec` and `wp datelark import-tec --undo` through the same `run cli wp`.
+
+## Speed check
+
+On the dev site:
+
+```
+npx wp-env run cli wp eval-file wp-content/plugins/datelark/tests/fixtures/site-seed.php 2027
+npx wp-env run cli wp eval-file wp-content/plugins/datelark/tests/fixtures/site-speed.php 2027-03
+```
+
+`site-seed.php` makes 950 one-off events over a year, 50 weekly series, 10 venues and three pages (`/speed-month/`, `/speed-list/`, `/speed-plain/`). Rerunning replaces what it made, and it also removes events made by `month-seed.php`. Run `site-speed.php` twice and read the second run, once PHP's code cache is warm.
+
+| Check | Target | 18 Dec 2026, Windows Docker |
+| --- | --- | --- |
+| Month calendar, uncached | under 100 ms | 93 to 98 ms, 21 queries |
+| Month calendar, cached | under 20 ms | 19 to 22 ms, 3 queries |
+| Upcoming list, uncached / cached | none set | 27 ms / 6 ms |
+| Calendar feed, uncached | under 300 ms | 95 ms, 15 queries |
+| A page without Datelark blocks | no extra queries, no Datelark CSS or JS | 22 queries, same as with the plugin off |
+
+## Translation check
+
+A pseudo-translation wraps every Datelark string in ⟦ ⟧, so English text left on a page stands out:
+
+```
+npx wp-env run cli --env-cwd=wp-content/plugins/datelark wp i18n make-pot . /tmp/datelark.pot --exclude=node_modules,tests,vendor,vendor-prefixed,artifacts,dist
+```
+
+Copy the file out (`docker cp`), run `node bin/pseudo-po.js datelark.pot datelark-fr_FR.po`, copy it back, then inside the container run `wp i18n make-mo` and `wp i18n make-json` on it with `wp-content/languages/plugins/` as the destination, and `wp language core install fr_FR --activate`. Every Datelark word on the pages and in the editor should show between ⟦ ⟧. Switch back with `wp site switch-language en_US` and delete `wp-content/languages/plugins/datelark-fr_FR*`.
+
+The build also fails if a front-end script module calls the translation functions (`bin/check-module-i18n.js`): WordPress translates modules only from 7.0, so their words come from the server.
+
+## Live feed test
+
+This checks the calendar feed in real calendar apps, in two site time zones. It needs the dev site reachable from the internet for a while, through a free Cloudflare quick tunnel ([cloudflared](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/), `winget install Cloudflare.cloudflared`).
+
+1. Put a guard in the dev site so the tunnel serves only public pages and feeds: a file in `wp-content/mu-plugins/` that, for hosts ending in `.trycloudflare.com`, answers 403 to anything but GET and HEAD and to `wp-admin`, `wp-login.php`, `xmlrpc.php`, `wp-json` and `wp-cron.php`, and filters `option_home` and `option_siteurl` to `https://<that host>`. Without the second part WordPress redirects the tunnel's visitors back to localhost.
+2. `npx wp-env run cli wp option update timezone_string America/New_York`, then `npx wp-env run cli wp eval-file wp-content/plugins/datelark/tests/fixtures/live-feed-seed.php`. It prints the "Live test" category feed address.
+3. `cloudflared tunnel --url http://localhost:8888` and note the `https://….trycloudflare.com` address.
+4. In Google Calendar on the web, Other calendars > From URL, paste the feed address with the tunnel host. Do the same in Outlook.com (Add calendar > Subscribe from web).
+5. Check the table below with your device on Europe/Paris time. Then switch the site to `Africa/Casablanca`: events LT1 and LT3 to LT6 keep their local times (they follow the site's zone), LT2 keeps New York's.
+6. Close the tunnel (Ctrl+C), delete the guard file, and remove the subscriptions.
+
+| Event | New York site | Pass when |
+| --- | --- | --- |
+| LT1, LT2 | 10 and 11 March, 19:00 to 21:00 | Same local time; Paris shows 01:00 the next day |
+| LT3 | 12 March, all day | One all-day block |
+| LT4 | 19 to 21 March, all day | Three days, not four |
+| LT5 | 13 March 22:00 to 14 March 03:00 | The end falls in the skipped hour of the clock change, so 02:00 shows as 03:00 |
+| LT6 | Tuesdays 2 March to 6 April, 19:00 | 19:00 before and after 14 March; 23 March missing; Thursday 25 March added |
+| LT7, LT8 | password-protected, draft | Not in the feed |
+
+Google refreshes subscribed calendars only every 12 to 24 hours, so check edits and deletions the next day.
+
+On 18 December 2026 the feed passed this table in both zones when read with Mozilla's ical.js parser (the icalendar.org validator was down). The Google and Outlook subscriptions were not run.
 
 ## On GitHub
 

@@ -54,4 +54,30 @@ class InstallerTest extends TestCase {
 	public function test_schema_version_is_stored(): void {
 		$this->assertSame( Installer::DB_VERSION, get_option( Installer::DB_VERSION_OPTION ) );
 	}
+
+	/**
+	 * Options read on every request are autoloaded, so they cost no query of
+	 * their own; the redirect settings, read only on "not found" pages, are not.
+	 */
+	public function test_hot_options_are_autoloaded(): void {
+		Installer::create_tables();
+		\Datelark\Occurrences::flush_cache();
+		\Datelark\Importer::set_redirects( true );
+
+		$autoload = wp_autoload_values_to_autoload();
+		$this->assertContains( $this->autoload_of( Installer::DB_VERSION_OPTION ), $autoload );
+		$this->assertContains( $this->autoload_of( 'datelark_cache_version' ), $autoload );
+		$this->assertNotContains( $this->autoload_of( \Datelark\Importer::REDIRECTS_OPTION ), $autoload );
+	}
+
+	/**
+	 * The autoload value stored for an option.
+	 *
+	 * @param string $name Option name.
+	 */
+	private function autoload_of( string $name ): string {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		return (string) $wpdb->get_var( $wpdb->prepare( "SELECT autoload FROM {$wpdb->options} WHERE option_name = %s", $name ) );
+	}
 }

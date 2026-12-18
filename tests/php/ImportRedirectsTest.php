@@ -82,6 +82,20 @@ class ImportRedirectsTest extends TestCase {
 		$this->assertSame( home_url( '/events/summer-fair/' ), Redirects::target( '/event/summer-fair/' ) );
 	}
 
+	public function test_pro_series_page_goes_to_its_first_copied_event(): void {
+		TecData::add_pro_series( 'summer-season', array( $this->old['yoga'], $this->old['fair'] ) );
+		$this->assertSame( home_url( '/events/summer-fair/' ), Redirects::target( '/series/summer-season/' ) );
+	}
+
+	public function test_pro_series_page_with_no_copied_event_goes_to_the_list(): void {
+		TecData::add_pro_series( 'empty-season', array( 999999 ) );
+		$this->assertSame( get_post_type_archive_link( PostTypes::EVENT ), Redirects::target( '/series/empty-season/' ) );
+	}
+
+	public function test_unknown_series_slug_is_left_alone(): void {
+		$this->assertSame( '', Redirects::target( '/series/no-such-series/' ) );
+	}
+
 	public function test_one_date_of_a_series(): void {
 		$this->assertSame( home_url( '/events/yoga-class/2027-03-14/' ), Redirects::target( '/event/yoga-class/2027-03-14/' ) );
 	}
