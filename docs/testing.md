@@ -41,7 +41,7 @@ Run `npm run build` once first, so the blocks exist.
 | `npm run test:e2e` | Browser tests (Playwright). Starts the tests site if it is not running |
 | `npm run test:e2e -- --ui` | Same, in a window where you can watch each step |
 | `npm run test` | JavaScript, PHP and browser tests, one after the other |
-| `npm run plugin-check` | Plugin Check, the tool wordpress.org reviewers use, on the tests site |
+| `npm run plugin-check` | Plugin Check, the tool wordpress.org reviewers use, on the release zip (run `npm run plugin-zip` first) |
 
 To fix PHP style problems automatically: `npm run composer -- lint:fix`.
 
@@ -144,3 +144,5 @@ The tests site installs French and Arabic when it starts, so the browser tests c
 ## Why PHPUnit 9
 
 The WordPress test suite that plugin tests run on still needs PHPUnit 9. We move to a newer PHPUnit as soon as WordPress core supports it.
+
+For the release steps (version, zip, GitHub release, WordPress.org SVN), see [release.md](release.md).
