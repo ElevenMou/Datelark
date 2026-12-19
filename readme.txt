@@ -57,6 +57,10 @@ No page builder, no notices outside Datelark's own screens, no tracking. The mon
 
 Your events are also listed at yoursite.com/events/.
 
+= Installing from GitHub =
+
+Until Datelark is listed on WordPress.org, download datelark.zip from the latest release on [GitHub](https://github.com/ElevenMou/Datelark/releases), then go to Plugins > Add New Plugin > Upload Plugin, choose the file and activate it. Once Datelark is on WordPress.org, your site gets updates from there.
+
 == Frequently Asked Questions ==
 
 = Can I move my events from another calendar plugin? =
@@ -117,13 +121,13 @@ Datelark's code is free software under the GPL. The Datelark name and logo are t
 
 == Changelog ==
 
-= Unreleased =
-* Importer for The Events Calendar, with a dry run, a report, undo, and redirects from old event addresses.
-* Subscribe feed of all events and of each category, with subscribe links for Google Calendar, Apple Calendar and Outlook.com on the month calendar and upcoming events blocks.
-* schema.org Event data on each event date page, working with Yoast SEO and Rank Math.
-* Suggested privacy policy text, and a security contact.
-* Password-protected events are left out of calendars, lists and feeds.
-* Month calendar changes month without reloading the page, with a Month and List switch, multi-day events on every day, category colors and an agenda layout on narrow screens.
+= 1.0.0 =
+First public release.
 
-= 0.1.0 =
-* Starter version.
+* Events, venues and organizers, with event categories.
+* Repeating events: daily, weekly, monthly or yearly, with skipped and extra dates, and changes to a single date.
+* Event Calendar (Month) block and Upcoming Events block.
+* Event Details, Date, Venue, Organizer and Cost blocks, plus Events page, Single event and Event summary patterns.
+* Add to calendar links (Google Calendar and .ics) and subscribe feeds for all events and for each category.
+* schema.org Event data on every event date, working with Yoast SEO and Rank Math.
+* Importer from The Events Calendar, with a dry run, undo and redirects from old event addresses.
