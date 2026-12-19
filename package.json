@@ -31,6 +31,7 @@
 		"test:js": "wp-scripts test-unit-js",
 		"test:php": "wp-env --config=.wp-env.test.json run cli --env-cwd=wp-content/plugins/datelark composer test",
 		"test:e2e": "wp-scripts test-playwright",
+		"screenshots": "wp-scripts test-playwright --config playwright.screenshots.config.js",
 		"plugin-check": "wp-env --config=.wp-env.test.json run cli wp plugin check datelark --exclude-directories=node_modules,tests,vendor --exclude-files=.wp-env.json,.wp-env.test.json,.wp-env.tec.json",
 		"tec:start": "wp-env --config=.wp-env.tec.json start",
 		"tec:stop": "wp-env --config=.wp-env.tec.json stop",
