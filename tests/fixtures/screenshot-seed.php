@@ -86,7 +86,6 @@ function datelark_shot_image( string $title, array $from, array $to ): int {
 	$upload = wp_upload_dir();
 	$file   = trailingslashit( $upload['path'] ) . sanitize_file_name( $title ) . '.jpg';
 	imagejpeg( $image, $file, 85 );
-	imagedestroy( $image );
 
 	$id = wp_insert_attachment(
 		array(
@@ -120,7 +119,7 @@ foreach ( array(
 		update_term_meta( (int) $datelark_term['term_id'], MonthView::COLOR_META, $datelark_color );
 		update_term_meta( (int) $datelark_term['term_id'], '_datelark_shot', 1 );
 	}
-	$datelark_term_id = (int) $datelark_term['term_id'];
+	$datelark_term_id                = (int) $datelark_term['term_id'];
 	$datelark_cats[ $datelark_name ] = $datelark_term_id;
 }
 

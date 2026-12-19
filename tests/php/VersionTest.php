@@ -31,7 +31,7 @@ class VersionTest extends TestCase {
 	}
 
 	public function test_package_json_version_matches_header(): void {
-		$package = json_decode( (string) file_get_contents( dirname( DATELARK_FILE ) . '/package.json' ), true );
+		$package = wp_json_file_decode( dirname( DATELARK_FILE ) . '/package.json', array( 'associative' => true ) );
 		$this->assertIsArray( $package );
 		$this->assertSame( $this->header_version(), $package['version'] );
 	}
@@ -40,7 +40,7 @@ class VersionTest extends TestCase {
 		$files = glob( dirname( DATELARK_FILE ) . '/src/blocks/*/block.json' );
 		$this->assertNotEmpty( $files );
 		foreach ( $files as $file ) {
-			$block = json_decode( (string) file_get_contents( $file ), true );
+			$block = wp_json_file_decode( $file, array( 'associative' => true ) );
 			$this->assertSame( $this->header_version(), $block['version'] ?? '', basename( dirname( $file ) ) );
 		}
 	}
