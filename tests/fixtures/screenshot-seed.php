@@ -113,11 +113,14 @@ foreach ( array(
 ) as $datelark_name => $datelark_color ) {
 	$datelark_term = wp_insert_term( $datelark_name, PostTypes::CATEGORY );
 	if ( is_wp_error( $datelark_term ) ) {
+		// A category of that name was already there: use it, but leave its
+		// color alone and never mark it, so `clean` does not delete it.
 		$datelark_term = array( 'term_id' => (int) $datelark_term->get_error_data( 'term_exists' ) );
+	} else {
+		update_term_meta( (int) $datelark_term['term_id'], MonthView::COLOR_META, $datelark_color );
+		update_term_meta( (int) $datelark_term['term_id'], '_datelark_shot', 1 );
 	}
 	$datelark_term_id = (int) $datelark_term['term_id'];
-	update_term_meta( $datelark_term_id, MonthView::COLOR_META, $datelark_color );
-	update_term_meta( $datelark_term_id, '_datelark_shot', 1 );
 	$datelark_cats[ $datelark_name ] = $datelark_term_id;
 }
 
