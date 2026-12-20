@@ -109,6 +109,47 @@ class ExtendingTest extends TestCase {
 		$this->assertSame( array( $kids ), $this->march( array( 'meta' => array( '_my_audience' => 'kids' ) ) ) );
 	}
 
+	public function test_from_and_to_only_narrow_the_range(): void {
+		$early = $this->event(
+			'Early',
+			'',
+			array(
+				'_datelark_start' => '2027-03-05 10:00:00',
+				'_datelark_end'   => '2027-03-05 11:00:00',
+			)
+		);
+		$mid   = $this->event(
+			'Middle',
+			'',
+			array(
+				'_datelark_start' => '2027-03-15 10:00:00',
+				'_datelark_end'   => '2027-03-15 11:00:00',
+			)
+		);
+		$late  = $this->event(
+			'Late',
+			'',
+			array(
+				'_datelark_start' => '2027-03-25 10:00:00',
+				'_datelark_end'   => '2027-03-25 11:00:00',
+			)
+		);
+
+		$this->assertSame(
+			array( $mid ),
+			$this->march(
+				array(
+					'from_utc' => '2027-03-10 00:00:00',
+					'to_utc'   => '2027-03-20 00:00:00',
+				)
+			)
+		);
+		$this->assertSame( 1, Occurrences::count_between( '2027-03-01 00:00:00', '2027-04-01 00:00:00', array( 'from_utc' => '2027-03-20 00:00:00' ) ) );
+		// Bounds outside the asked range never widen it; bad values are dropped.
+		$this->assertSame( array( $early, $mid, $late ), $this->march( array( 'from_utc' => '2026-01-01 00:00:00' ) ) );
+		$this->assertSame( array( $early, $mid, $late ), $this->march( array( 'to_utc' => 'soon' ) ) );
+	}
+
 	public function test_query_args_filter_changes_rows_and_counts(): void {
 		$jazz = $this->event( 'Jazz night' );
 		$this->event( 'Yoga' );
