@@ -3,6 +3,7 @@
 	"core": null,
 	"phpVersion": "8.6",
 	"port": 8888,
+	"testsEnvironment": false,
 	"plugins": [
 		"https://downloads.wordpress.org/plugin/query-monitor.latest-stable.zip"
 	],

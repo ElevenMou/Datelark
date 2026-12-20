@@ -64,6 +64,7 @@ If you'd rather not use Docker, install LocalWP (https://localwp.com), create a 
 
 - **`wp-env` says Docker isn't running:** start Docker Desktop and wait until it says "Engine running".
 - **Port 8888 is taken:** add `"port": 8891` to `.wp-env.override.json` (8889 and 8890 are used by the tests and TEC sites).
+- **`env:start` fails or hangs:** run `docker ps` to see what is running. The dev site only uses port 8888, so it runs next to the test site (8889 and 8899) and the TEC site (8890). If another program holds 8888, stop it or change the port as above. `npm run env:stop` then `npm run env:start` restarts the dev site cleanly.
 - **Blocks or the sidebar don't appear:** run `npm run build`. The plugin skips anything that isn't built.
 - **Line endings:** `.gitattributes` keeps files LF. If Git shows every file as changed, run `git config core.autocrlf false` and check out again.
 
