@@ -102,6 +102,25 @@ final class Details {
 			}
 		}
 
+		/**
+		 * Filters the rows of an event's details, as printed by the Event
+		 * Details block, classic event pages and datelark_event_details().
+		 *
+		 * Each row is a two-item list: a plain-text label (escaped when
+		 * printed) and its value as HTML, which must already be escaped.
+		 *
+		 * @param array<int, array{0: string, 1: string}> $items    Rows, in order.
+		 * @param int                                     $event_id Event post ID.
+		 * @param bool                                    $compact  Date, time and venue only.
+		 */
+		$filtered = apply_filters( 'datelark_event_details_rows', $items, $event_id, $compact );
+		$items    = array();
+		foreach ( is_array( $filtered ) ? $filtered : array() as $item ) {
+			if ( is_array( $item ) && isset( $item[0], $item[1] ) && is_scalar( $item[0] ) && is_scalar( $item[1] ) && '' !== (string) $item[1] ) {
+				$items[] = array( (string) $item[0], (string) $item[1] );
+			}
+		}
+
 		$status = (string) get_post_meta( $event_id, '_datelark_status', true );
 		$labels = self::status_labels();
 		$notice = isset( $labels[ $status ] )

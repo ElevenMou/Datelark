@@ -636,6 +636,19 @@ final class Importer {
 		clean_post_cache( $new_id );
 		update_post_meta( $new_id, self::HASH_META, $hash );
 		update_post_meta( $new_id, self::AT_META, (string) get_post_field( 'post_modified_gmt', $new_id ) );
+
+		if ( 'event' === $item['type'] ) {
+			/**
+			 * Fires after an event from The Events Calendar was copied, or its
+			 * copy brought up to date, with its dates, terms and comments.
+			 * Meta added here does not count as an edit by the site owner.
+			 *
+			 * @param int    $new_id Datelark event ID.
+			 * @param int    $old_id The Events Calendar's event ID, which is only read.
+			 * @param string $action "create" or "update".
+			 */
+			do_action( 'datelark_imported_event', $new_id, $old_id, (string) $item['action'] );
+		}
 		return $item;
 	}
 

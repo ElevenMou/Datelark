@@ -1,0 +1,215 @@
+# Extending Datelark
+
+Add-ons, Datelark Pro included, plug into the free plugin only through the
+hooks and functions on this page. They are kept stable: a change that breaks
+one of them is named in the changelog and waits for a major version.
+
+Everything else in `includes/` is internal and may change in any release.
+
+## Starting up
+
+### `datelark_loaded` (action)
+
+Fires at the end of Datelark's start-up, on `plugins_loaded`, once every
+Datelark hook is registered.
+
+| Argument   | Type   | Notes                         |
+| ---------- | ------ | ----------------------------- |
+| `$version` | string | Datelark's version, `1.1.0`.  |
+
+```php
+add_action( 'datelark_loaded', function ( string $version ) {
+	if ( version_compare( $version, '1.1.0', '<' ) ) {
+		return; // Too old for this add-on.
+	}
+	My_Addon::boot();
+} );
+```
+
+Add the callback when your plugin's main file loads: Datelark boots on
+`plugins_loaded` at priority 10, which is after every plugin file is loaded.
+
+### `datelark_show_pro_page` (filter)
+
+Whether Datelark shows its Events > Get Pro page and the "Get Pro" link on
+the Plugins screen. Defaults to `true`, or `false` when the constant
+`DATELARK_PRO_VERSION` is defined, which Datelark Pro does.
+
+```php
+add_filter( 'datelark_show_pro_page', '__return_false' );
+```
+
+## Calendar and list queries
+
+### `datelark_occurrence_query_args` (filter)
+
+Filters the arguments of every occurrence query: the month calendar, the
+upcoming list, the feeds and the `datelark/v1/occurrences` REST route all go
+through `Occurrences::between()` and `Occurrences::count_between()`. Runs
+before the query's cache key is made, so different arguments are cached apart.
+
+| Argument     | Type   | Notes                                              |
+| ------------ | ------ | -------------------------------------------------- |
+| `$args`      | array  | See the keys below.                                |
+| `$start_utc` | string | Range start, `Y-m-d H:i:s` UTC.                    |
+| `$end_utc`   | string | Range end, `Y-m-d H:i:s` UTC.                      |
+| `$context`   | string | `between` for rows, `count` for a count.           |
+
+Keys of `$args` (anything else is dropped):
+
+| Key          | Type                  | Notes                                                        |
+| ------------ | --------------------- | ------------------------------------------------------------ |
+| `categories` | int[]                 | Event category term IDs; an event in any of them matches.   |
+| `venue`      | int                   | Venue post ID.                                               |
+| `search`     | string                | Words the title or description contains (up to 100 chars).  |
+| `meta`       | array<string, string> | Event meta key => exact value; every pair must match. Keys go through `sanitize_key()`, so use lowercase keys. |
+| `limit`      | int                   | Most rows, default 500. Ignored for counts.                  |
+| `offset`     | int                   | Rows to skip. Ignored for counts.                            |
+
+```php
+// Only events whose "_my_audience" meta is "kids", when the page asks for it.
+add_filter( 'datelark_occurrence_query_args', function ( array $args ) {
+	if ( isset( $_GET['audience'] ) && 'kids' === $_GET['audience'] ) {
+		$args['meta']['_my_audience'] = 'kids';
+	}
+	return $args;
+} );
+```
+
+The month calendar also caches each rendered month. When your filter makes
+results depend on the request, return `false` from the existing
+`datelark_cache_month` filter on those requests.
+
+The REST route `GET /wp-json/datelark/v1/occurrences` also takes `search`
+(string, at most 100 characters): `?start=2027-01-01&end=2027-02-01&search=jazz`.
+
+### `Occurrences::between()` and `Occurrences::count_between()`
+
+```php
+Datelark\Occurrences::between( string $start_utc, string $end_utc, array $args = array() ): array
+Datelark\Occurrences::count_between( string $start_utc, string $end_utc, array $args = array() ): int
+```
+
+Published, public occurrences that overlap the UTC range, oldest first, with
+the `$args` above. Each row is an object with `id`, `event_id`, `start_utc`,
+`end_utc`, `start_local`, `end_local`, `all_day` and `post_title`. Results are
+cached and cleared whenever an event, category or venue changes.
+
+## Calendar block
+
+### `datelark_calendar_views` (filter)
+
+Filters the links in the Event Calendar block's view switch. Month and List
+change in place without a page load; any other view is a plain link, and the
+add-on that adds it renders it (for example from `pre_render_block` when the
+calendar's view argument holds its key).
+
+| Argument   | Type  | Notes                                       |
+| ---------- | ----- | ------------------------------------------- |
+| `$views`   | array | View key => `label` and `url`.              |
+| `$context` | array | See the keys below.                         |
+
+`$context` keys: `calendar_id` (`''` for the page's main calendar), `month`
+(`Y-m`), `view` (`month` or `list`), `view_arg` and `month_arg` (the query
+arguments of this calendar), `base_url` (the page address without them) and
+`attributes` (the block's attributes).
+
+```php
+add_filter( 'datelark_calendar_views', function ( array $views, array $context ) {
+	$views['week'] = array(
+		'label' => __( 'Week', 'my-addon' ),
+		'url'   => add_query_arg( $context['view_arg'], 'week', $context['base_url'] ),
+	);
+	return $views;
+}, 10, 2 );
+```
+
+## Event details
+
+### `datelark_event_details_rows` (filter)
+
+Filters the rows of an event's details, as printed by the Event Details
+block, on classic event pages and by `datelark_event_details()`.
+
+| Argument    | Type  | Notes                                                       |
+| ----------- | ----- | ----------------------------------------------------------- |
+| `$items`    | array | Rows in order; each is `array( $label, $value_html )`.      |
+| `$event_id` | int   | Event post ID.                                              |
+| `$compact`  | bool  | Date, time and venue only.                                  |
+
+The label is plain text and is escaped when printed. The value is printed as
+it is, so **escape it yourself**. Rows with an empty value are left out.
+
+```php
+add_filter( 'datelark_event_details_rows', function ( array $items, int $event_id, bool $compact ) {
+	$age = (string) get_post_meta( $event_id, '_my_age_range', true );
+	if ( ! $compact && '' !== $age ) {
+		$items[] = array( __( 'Ages', 'my-addon' ), esc_html( $age ) );
+	}
+	return $items;
+}, 10, 3 );
+```
+
+### `Details::html()`
+
+```php
+Datelark\Details::html( int $event_id, bool $compact = false, bool $calendar = true ): string
+```
+
+The details list of one event, escaped and ready to print, or `''` when the
+visitor may not see it (password-protected, private) or there is nothing to
+show. `$calendar` adds the "Add to calendar" links.
+
+## Block bindings
+
+### `datelark_binding_fields` (filter)
+
+Filters the fields of the `datelark/event` block bindings source, which the
+editor offers when binding a paragraph, heading or button.
+
+| Argument  | Type  | Notes                                                       |
+| --------- | ----- | ----------------------------------------------------------- |
+| `$fields` | array | Field key => `label` and `kind` (`text` or `url`).          |
+
+### `datelark_binding_values` (filter)
+
+Fills in the values of the fields added above, as plain text (Datelark
+escapes them).
+
+| Argument    | Type        | Notes                                           |
+| ----------- | ----------- | ----------------------------------------------- |
+| `$values`   | array       | Field key => value; `''` when there is none.    |
+| `$event_id` | int         | Event post ID.                                  |
+| `$row`      | object/null | The occurrence shown, if any.                   |
+
+Only keys that are known fields are kept.
+
+```php
+add_filter( 'datelark_binding_fields', function ( array $fields ) {
+	$fields['age_range'] = array( 'label' => __( 'Age range', 'my-addon' ), 'kind' => 'text' );
+	return $fields;
+} );
+add_filter( 'datelark_binding_values', function ( array $values, int $event_id ) {
+	$values['age_range'] = (string) get_post_meta( $event_id, '_my_age_range', true );
+	return $values;
+}, 10, 2 );
+```
+
+## Importer
+
+### `datelark_imported_event` (action)
+
+Fires after an event from The Events Calendar is copied, or its copy brought
+up to date, once its meta, terms and comments are saved.
+
+| Argument  | Type   | Notes                                                  |
+| --------- | ------ | ------------------------------------------------------ |
+| `$new_id` | int    | Datelark event ID.                                     |
+| `$old_id` | int    | The Events Calendar's event ID. Read it, never change it. |
+| `$action` | string | `create` or `update`.                                  |
+
+Adding or updating meta here does not mark the copy as edited by the site
+owner. Do not call `wp_update_post()` on the copy: that changes its modified
+date, and the next import run would keep it as "edited by you". Values only
+added here are not part of the copy's fingerprint, so a later run skips an
+event whose own fields did not change.

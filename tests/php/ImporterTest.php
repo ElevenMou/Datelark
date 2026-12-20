@@ -208,6 +208,33 @@ class ImporterTest extends TestCase {
 		$this->assertSame( $print, TecData::fingerprint() );
 	}
 
+	public function test_imported_event_action_fires_for_each_written_event(): void {
+		$loaded = TecData::load_sample();
+		$calls  = array();
+		add_action(
+			'datelark_imported_event',
+			static function ( $new_id, $old_id, $action ) use ( &$calls ) {
+				$calls[] = array( $new_id, $old_id, $action );
+			},
+			10,
+			3
+		);
+
+		$this->import();
+		$this->assertCount( 300, $calls, 'Events only, not venues or organizers.' );
+		$this->assertSame( array( 'create' ), array_values( array_unique( array_column( $calls, 2 ) ) ) );
+		$old = 35 + $loaded['offset'];
+		$this->assertContains( array( $this->copy_of( 'event', $old ), $old, 'create' ), $calls );
+		$this->assertSame( PostTypes::EVENT, get_post_type( $calls[0][0] ) );
+
+		// Meta added from the action is not an edit, and unchanged events do not fire again.
+		update_post_meta( $calls[0][0], '_my_addon_field', 'x' );
+		$this->assertFalse( Importer::is_edited( $calls[0][0] ) );
+		$calls = array();
+		$this->import();
+		$this->assertSame( array(), $calls );
+	}
+
 	public function test_copied_sample_event_has_its_links(): void {
 		$loaded = TecData::load_sample();
 		$this->import();
