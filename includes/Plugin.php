@@ -63,6 +63,7 @@ final class Plugin {
 		Subscribe::hooks();
 		ImportScreen::hooks();
 		Redirects::hooks();
+		ProPage::hooks();
 
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
 			Cli::register();
@@ -75,6 +76,15 @@ final class Plugin {
 		if ( ! Recurrence::library_available() ) {
 			add_action( 'admin_notices', array( self::class, 'missing_library_notice' ) );
 		}
+
+		/**
+		 * Fires once Datelark has registered its hooks, on `plugins_loaded`.
+		 * Add-ons such as Datelark Pro start from here, so they never run
+		 * without the free plugin.
+		 *
+		 * @param string $version Datelark's version.
+		 */
+		do_action( 'datelark_loaded', DATELARK_VERSION );
 	}
 
 	/**
