@@ -13,19 +13,13 @@ const SCREEN =
 const SEED = 'wp-content/plugins/datelark/tests/fixtures/tec-e2e-seed.php';
 
 /**
- * Runs the seed file on the tests site. CI starts it from .wp-env.test.json;
- * a local setup may run it as the tests site of the dev config instead.
+ * Runs the seed file on the tests site from .wp-env.test.json.
  */
 function seed() {
-	const options = { stdio: 'pipe', timeout: 180000 };
-	try {
-		execSync(
-			`npx wp-env --config=.wp-env.test.json run cli wp eval-file ${ SEED }`,
-			options
-		);
-	} catch {
-		execSync( `npx wp-env run tests-cli wp eval-file ${ SEED }`, options );
-	}
+	execSync(
+		`npx wp-env --config=.wp-env.test.json run cli wp eval-file ${ SEED }`,
+		{ stdio: 'pipe', timeout: 180000 }
+	);
 }
 
 test.describe( 'Importer', () => {
