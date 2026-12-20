@@ -1,102 +1,55 @@
 # Datelark
 
-A light, block-editor-first events calendar for WordPress. This is the starter code: the plugin scaffold, the event, venue and organizer post types, the event category taxonomy, the occurrences table for recurring events, and the **Event Calendar (Month)** and **Upcoming Events** blocks.
+A free, light events calendar for WordPress, made for the block editor.
 
-Licensed GPL-2.0-or-later. "Datelark", its name and logo are trademarks of the author and are not covered by the code license.
+Repeating events are included. Calendars take your theme's colors and fonts. Moving from The Events Calendar takes one click, with a dry run first, an undo button, and the old plugin's data left untouched.
 
-## What you need (Windows)
+![The Datelark month calendar on a site, with category colors](.wordpress-org/screenshot-1.png)
 
-| Tool | Version | Get it |
-|---|---|---|
-| Node.js | 26 LTS (see `.nvmrc`) | https://nodejs.org (Windows installer), or `nvm-windows` |
-| Docker Desktop | latest, with the **WSL 2 backend** turned on | https://www.docker.com/products/docker-desktop/ |
-| Git for Windows | latest | https://git-scm.com/download/win |
+**[Download Datelark 1.0](https://github.com/ElevenMou/Datelark/releases/latest/download/datelark.zip)** · [Try it in your browser](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/ElevenMou/Datelark/main/playground/blueprint.json) · [Release notes](https://github.com/ElevenMou/Datelark/releases/latest) · [Questions and ideas](https://github.com/ElevenMou/Datelark/discussions)
 
-The local site runs WordPress 7.2 (latest) on PHP 8.6 (latest) inside Docker, through `@wordpress/env`. You do **not** need PHP or MySQL installed on Windows itself.
+## What you get
 
-Tip: keep the project in a short path without spaces, such as `C:\dev\datelark`. Use PowerShell or Windows Terminal for the commands below.
+- **Events, venues and organizers**, with event categories.
+- **Repeating events**: daily, weekly, monthly or yearly, with end dates, skipped dates and extra dates. Change one date without touching the rest. Every date has its own page.
+- **Blocks**: Event Calendar (Month), Upcoming Events, Event Details, and Date, Venue, Organizer and Cost blocks, plus ready-made page patterns.
+- **Calendar apps**: "Add to Google Calendar" and .ics links on each date, and subscribe feeds for all events or one category that Google Calendar, Apple Calendar and Outlook keep up to date.
+- **Search engines**: schema.org event data on every date, working with Yoast SEO and Rank Math.
+- **Time zones**: each event keeps its own, and calendar apps show it at the right local time.
+- **Light**: no page builder, no notices outside Datelark's own screens, no tracking. The month calendar loads about 1.3 KB of script.
 
-## First run
+## Install
 
-```powershell
-cd C:\dev\datelark
-npm install
-npm run build
-npm run env:start
-```
+1. [Download datelark.zip](https://github.com/ElevenMou/Datelark/releases/latest/download/datelark.zip).
+2. In WordPress, go to **Plugins > Add New Plugin > Upload Plugin**, choose the file, then **Install Now** and **Activate**.
+3. Go to **Datelark > Add New Event**, set the date in the **Event details** panel and publish.
+4. Add the **Event Calendar (Month)** or **Upcoming Events** block to any page, or use the "Events page" pattern. Your events are also listed at `yoursite.com/events/`.
 
-The first `env:start` downloads the Docker images and takes a few minutes. Then open:
+Needs WordPress 6.9 or newer and PHP 8.1 or newer. Once Datelark is listed on WordPress.org, sites that installed the zip get updates from there automatically.
 
-- Site: http://localhost:8888
-- Dashboard: http://localhost:8888/wp-admin (user `admin`, password `password`)
+## Switching from The Events Calendar
 
-Datelark and Query Monitor are already active. You'll find **Datelark** in the admin menu.
+Go to **Datelark > Import** (also under **Tools > Import**).
 
-## Day to day
+- A **dry run** shows what will be copied before anything happens.
+- Events, recurring series, venues, organizers and categories are copied. The old plugin's data is only read, never changed, so you can compare both side by side.
+- Once you turn the old plugin off, **old event addresses redirect** to the new pages.
+- The import can be **undone**.
 
-| Command | What it does |
-|---|---|
-| `npm start` | Rebuilds the blocks and editor script on every save. Refresh the editor to see changes. |
-| `npm run build` | Production build into `build/` |
-| `npm run lint:js` / `npm run lint:css` | Lint JavaScript and SCSS |
-| `npm run format` | Format JavaScript |
-| `npm run env:stop` | Stop the local site |
-| `npm run env:clean` | Reset the local database |
-| `npm run env:cli -- option get timezone_string` | Run any WP-CLI command (here: read the site time zone) |
-| `npm run plugin-zip` | Build an installable `datelark.zip` |
+Tickets are not copied. For big sites, run `wp datelark import-tec` from the command line.
 
-PHP code changes need no build step: just reload the page.
+## Help and feedback
 
-## Try it
+- Questions, ideas and "how do I...": [Discussions](https://github.com/ElevenMou/Datelark/discussions)
+- Something broken: [open an issue](https://github.com/ElevenMou/Datelark/issues)
+- Security problems: email contact@moussasaidi.dev instead of posting in public. See [SECURITY.md](SECURITY.md).
 
-1. Go to **Datelark > Add New Event**. Set the dates in the **Event details** panel in the sidebar and publish.
-2. Create a page and add the **Upcoming Events** and **Event Calendar (Month)** blocks.
-3. Check the data: `npm run env:cli -- db query "SELECT * FROM wp_datelark_occurrences"`
-4. The REST endpoint: http://localhost:8888/wp-json/datelark/v1/occurrences?start=2026-12-01&end=2027-01-01
+If Datelark saves you time, you can support it on [Ko-fi](https://ko-fi.com/moussasaidi).
 
-## Tests and checks
+## For developers
 
-Every pull request runs style checks, PHP tests, JavaScript tests, Plugin Check and a browser test on GitHub. To run them on your PC, and to build the test site with The Events Calendar and 300 sample events, see [docs/testing.md](docs/testing.md).
+Running Datelark from source, building it and running its tests: [docs/development.md](docs/development.md). Releasing: [docs/release.md](docs/release.md).
 
-## Alternative: LocalWP
+## License
 
-If you'd rather not use Docker, install LocalWP (https://localwp.com), create a site with the newest PHP it offers, and copy or symlink this folder into the site's `app\public\wp-content\plugins\datelark`. Run `npm install` and `npm start` in the folder, then activate Datelark under Plugins.
-
-## Troubleshooting
-
-- **`wp-env` says Docker isn't running:** start Docker Desktop and wait until it says "Engine running".
-- **Port 8888 is taken:** add `"port": 8891` to `.wp-env.override.json` (8889 and 8890 are used by the tests and TEC sites).
-- **Blocks or the sidebar don't appear:** run `npm run build`. The plugin skips anything that isn't built.
-- **Line endings:** `.gitattributes` keeps files LF. If Git shows every file as changed, run `git config core.autocrlf false` and check out again.
-
-## Project layout
-
-```
-datelark.php            Plugin header, autoloader, hooks
-uninstall.php           Keeps data unless "remove data on uninstall" is on
-includes/
-  Plugin.php            Wires everything to WordPress hooks
-  Installer.php         Occurrences table (dbDelta) and its schema version
-  PostTypes.php         datelark_event, datelark_venue, datelark_organizer, datelark_event_cat
-  Meta.php              Registered post meta (start, end, all-day, time zone, venue, rrule...)
-  Occurrences.php       Rebuilds rows on save, cached range queries, daily cron
-  Recurrence.php        Expands an event into dated rows (RRULE library plugs in, week 3)
-  Rest.php              GET /wp-json/datelark/v1/occurrences
-  Blocks.php            Block registration from the build manifest, helpers
-  Editor.php            Loads the Event details sidebar on event screens
-src/
-  blocks/month-calendar Month grid block (block.json, edit.js, render.php, styles)
-  blocks/upcoming-list  Upcoming events list block
-  editor/event-sidebar  Event details panel in the editor sidebar
-  shared/               Shared editor code
-```
-
-## How the data works
-
-- Each event is a normal post. Its start and end are stored as **local wall time** plus an IANA time zone (such as `Africa/Casablanca`), never a fixed offset.
-- Every dated occurrence is a row in `{prefix}datelark_occurrences`, with both local and UTC times. Calendars and lists read only this table, with one indexed range query.
-- Rows are rebuilt whenever an event is saved, and removed when it is deleted.
-
-## Versions
-
-Checked 14 December 2026: WordPress 7.2, PHP 8.6, Node.js 26 LTS, @wordpress/scripts 37.3, @wordpress/env 12.3, WordPress Coding Standards 3.4.
+GPL-2.0-or-later. The Datelark name and logo are trademarks of Moussa Saidi and are not covered by the code license.
