@@ -63,6 +63,8 @@ Keys of `$args` (anything else is dropped):
 | `venue`      | int                   | Venue post ID.                                               |
 | `search`     | string                | Words the title or description contains (up to 100 chars).  |
 | `meta`       | array<string, string> | Event meta key => exact value; every pair must match. Keys go through `sanitize_key()`, so use lowercase keys. |
+| `from_utc`   | string                | `Y-m-d H:i:s` UTC. Narrows the range: only occurrences that end at or after it. Never widens it. |
+| `to_utc`     | string                | `Y-m-d H:i:s` UTC. Narrows the range: only occurrences that start before it. Never widens it. |
 | `limit`      | int                   | Most rows, default 500. Ignored for counts.                  |
 | `offset`     | int                   | Rows to skip. Ignored for counts.                            |
 

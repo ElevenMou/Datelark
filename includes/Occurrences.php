@@ -456,6 +456,8 @@ final class Occurrences {
 			'venue'      => 0,
 			'search'     => '',
 			'meta'       => array(),
+			'from_utc'   => '',
+			'to_utc'     => '',
 			'limit'      => 500,
 			'offset'     => 0,
 		);
@@ -465,7 +467,7 @@ final class Occurrences {
 		 * before its cache key is made. Used by the calendar and list blocks
 		 * and by the datelark/v1/occurrences REST route.
 		 *
-		 * @param array<string, mixed> $args      Arguments: categories, venue, search, meta, limit, offset.
+		 * @param array<string, mixed> $args      Arguments: categories, venue, search, meta, from_utc, to_utc, limit, offset.
 		 * @param string               $start_utc Range start, Y-m-d H:i:s UTC.
 		 * @param string               $end_utc   Range end, Y-m-d H:i:s UTC.
 		 * @param string               $context   "between" for rows, "count" for a count.
@@ -482,11 +484,18 @@ final class Occurrences {
 		}
 		ksort( $meta );
 
+		// Narrower bounds, Y-m-d H:i:s UTC; anything else is dropped.
+		$bound = static function ( $value ): string {
+			return is_string( $value ) && preg_match( '/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $value ) ? $value : '';
+		};
+
 		return array(
 			'categories' => array_values( array_filter( array_map( 'absint', (array) $args['categories'] ) ) ),
 			'venue'      => absint( $args['venue'] ),
 			'search'     => is_scalar( $args['search'] ) ? trim( mb_substr( sanitize_text_field( (string) $args['search'] ), 0, 100 ) ) : '',
 			'meta'       => $meta,
+			'from_utc'   => $bound( $args['from_utc'] ),
+			'to_utc'     => $bound( $args['to_utc'] ),
 			'limit'      => absint( $args['limit'] ),
 			'offset'     => absint( $args['offset'] ),
 		);
@@ -502,6 +511,13 @@ final class Occurrences {
 	 */
 	private static function range_clauses( string $start_utc, string $end_utc, array $args ): array {
 		global $wpdb;
+		// from_utc and to_utc only ever narrow the range.
+		if ( '' !== ( $args['from_utc'] ?? '' ) && $args['from_utc'] > $start_utc ) {
+			$start_utc = $args['from_utc'];
+		}
+		if ( '' !== ( $args['to_utc'] ?? '' ) && $args['to_utc'] < $end_utc ) {
+			$end_utc = $args['to_utc'];
+		}
 		$joins = '';
 		// Public events only: a password-protected event is left out of every
 		// calendar and feed, whoever is looking (see Visibility::is_public()).
