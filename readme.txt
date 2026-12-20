@@ -5,7 +5,7 @@ Tags: events, calendar, event calendar, recurring events, ical
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -47,6 +47,10 @@ Tools > Import has an importer that copies events, recurring series, venues, org
 = Light =
 
 No page builder, no notices outside Datelark's own screens, no tracking. The month calendar loads about 1.3 KB of script.
+
+= Datelark Pro =
+
+Datelark is complete on its own, and everything in it stays free. Datelark Pro is a separate plugin, sold by Moussa Saidi, that adds a week view, a photo view, a filter bar, a public event submission form and custom fields. Datelark > Get Pro shows what it includes; that page loads nothing from outside your site and disappears once Pro is active.
 
 == Installation ==
 
@@ -100,6 +104,7 @@ Some links send your visitors to an outside service, only when a visitor clicks 
 * **Google Calendar** ("Add to Google Calendar" and "Google Calendar" subscribe link): the link carries the event's title, date, place and address, or the address of your calendar feed. [Terms](https://policies.google.com/terms), [Privacy policy](https://policies.google.com/privacy).
 * **Outlook.com** (subscribe link): the link carries the address of your calendar feed and its name. [Terms](https://www.microsoft.com/servicesagreement), [Privacy statement](https://privacy.microsoft.com/privacystatement).
 * **Apple Calendar** (subscribe link and .ics files): these open the calendar app on the visitor's own device. Nothing is sent to Apple.
+* **Freemius** (the "See plans and buy" button on Datelark > Get Pro, shown to administrators only): the button opens Freemius's checkout for Datelark Pro in a new tab. Nothing is sent from your site; the checkout only receives what the administrator types there. [Terms](https://freemius.com/terms/), [Privacy policy](https://freemius.com/privacy/).
 
 Calendar apps that subscribe to your feed fetch it from your site, like any visitor.
 
@@ -120,6 +125,11 @@ Datelark is developed on GitHub at [github.com/ElevenMou/Datelark](https://githu
 Datelark's code is free software under the GPL. The Datelark name and logo are trademarks of Moussa Saidi and are not covered by the GPL.
 
 == Changelog ==
+
+= 1.1.0 =
+* New: Datelark > Get Pro page, which describes Datelark Pro, and a "Get Pro" link on the Plugins screen. Both go away when Pro is active.
+* New: the Occurrences REST route takes a `search` argument that matches event titles and descriptions.
+* New: hooks for add-ons: `datelark_loaded`, `datelark_calendar_views`, `datelark_occurrence_query_args`, `datelark_event_details_rows`, `datelark_binding_fields`, `datelark_binding_values` and `datelark_imported_event`. See docs/extending.md on GitHub.
 
 = 1.0.0 =
 First public release.
