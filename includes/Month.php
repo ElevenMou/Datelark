@@ -146,6 +146,47 @@ final class Month {
 	}
 
 	/**
+	 * The views offered by a calendar's view switch, after add-ons had their say.
+	 *
+	 * @param array<string, array{label: string, url: string}> $views   Built-in views: month and list.
+	 * @param array<string, mixed>                             $context Calendar ID, month (Y-m), current view, query argument names, base address and block attributes.
+	 * @return array<string, array{label: string, url: string}> Clean views; the built-in ones if none is left.
+	 */
+	public static function views( array $views, array $context ): array {
+		/**
+		 * Filters the views offered by the Event Calendar block's view switch.
+		 *
+		 * Month and List change in place. Other views are plain links: an
+		 * add-on gives each one its address, for example the base address
+		 * with the calendar's view argument set to its own key, and renders it.
+		 *
+		 * @param array<string, array{label: string, url: string}> $views   View key => label and address.
+		 * @param array<string, mixed>                             $context {
+		 *     @type string $calendar_id Calendar ID, '' for the page's main calendar.
+		 *     @type string $month       Month shown, Y-m.
+		 *     @type string $view        View shown: month or list.
+		 *     @type string $view_arg    Query argument that picks this calendar's view.
+		 *     @type string $month_arg   Query argument that picks this calendar's month.
+		 *     @type string $base_url    The page's address without this calendar's arguments.
+		 *     @type array  $attributes  Block attributes.
+		 * }
+		 */
+		$filtered = apply_filters( 'datelark_calendar_views', $views, $context );
+		$clean    = array();
+		foreach ( is_array( $filtered ) ? $filtered : array() as $key => $view ) {
+			$key = is_string( $key ) ? sanitize_key( $key ) : '';
+			if ( '' === $key || ! is_array( $view ) || ! isset( $view['label'], $view['url'] ) || ! is_scalar( $view['label'] ) || ! is_string( $view['url'] ) ) {
+				continue;
+			}
+			$clean[ $key ] = array(
+				'label' => (string) $view['label'],
+				'url'   => $view['url'],
+			);
+		}
+		return $clean ? $clean : $views;
+	}
+
+	/**
 	 * The first day of the week: the block's choice, else the site's.
 	 *
 	 * @param mixed $value Block attribute; -1 for the site setting.

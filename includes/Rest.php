@@ -64,6 +64,12 @@ final class Rest {
 							'type'    => 'integer',
 							'default' => 0,
 						),
+						'search'   => array(
+							'description' => __( 'Only events whose title or description contains these words.', 'datelark' ),
+							'type'        => 'string',
+							'default'     => '',
+							'maxLength'   => 100,
+						),
 						'per_page' => array(
 							'type'    => 'integer',
 							'default' => 100,
@@ -320,6 +326,7 @@ final class Rest {
 		$args  = array(
 			'categories' => (array) $request['cat'],
 			'venue'      => (int) $request['venue'],
+			'search'     => (string) $request['search'],
 		);
 
 		$rows = Occurrences::between(

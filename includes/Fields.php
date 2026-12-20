@@ -43,7 +43,7 @@ final class Fields {
 			'google'        => array( __( 'Add to Google Calendar link', 'datelark' ), 'url' ),
 			'ics'           => array( __( 'Download .ics link', 'datelark' ), 'url' ),
 		);
-		return array_map(
+		$fields = array_map(
 			static function ( array $field ): array {
 				return array(
 					'label' => $field[0],
@@ -52,6 +52,27 @@ final class Fields {
 			},
 			$fields
 		);
+
+		/**
+		 * Filters the fields of the "datelark/event" block bindings source.
+		 * Add-ons add their own here and give their values with the
+		 * `datelark_binding_values` filter.
+		 *
+		 * @param array<string, array{label: string, kind: string}> $fields Key => label and kind ("text" or "url").
+		 */
+		$filtered = apply_filters( 'datelark_binding_fields', $fields );
+		$fields   = array();
+		foreach ( is_array( $filtered ) ? $filtered : array() as $key => $field ) {
+			$key = is_string( $key ) ? sanitize_key( $key ) : '';
+			if ( '' === $key || ! is_array( $field ) || ! isset( $field['label'] ) || ! is_scalar( $field['label'] ) ) {
+				continue;
+			}
+			$fields[ $key ] = array(
+				'label' => (string) $field['label'],
+				'kind'  => 'url' === ( $field['kind'] ?? 'text' ) ? 'url' : 'text',
+			);
+		}
+		return $fields;
 	}
 
 	/**
@@ -133,6 +154,22 @@ final class Fields {
 		$labels           = Details::status_labels();
 		$status           = (string) get_post_meta( $event_id, '_datelark_status', true );
 		$values['status'] = $labels[ $status ] ?? '';
+
+		/**
+		 * Filters the field values of one date of an event, as plain text (not
+		 * escaped). Add-ons fill in the fields they added with the
+		 * `datelark_binding_fields` filter.
+		 *
+		 * @param array<string, string> $values   Field key => value; '' when the event has none.
+		 * @param int                   $event_id Event post ID.
+		 * @param object|null           $row      Occurrence shown, if any.
+		 */
+		$filtered = apply_filters( 'datelark_binding_values', $values, $event_id, $row );
+		foreach ( is_array( $filtered ) ? $filtered : array() as $field => $value ) {
+			if ( isset( $values[ $field ] ) && is_scalar( $value ) ) {
+				$values[ $field ] = (string) $value;
+			}
+		}
 
 		self::$memo[ $key ] = $values;
 		return $values;

@@ -172,6 +172,28 @@ $datelark_nav = static function ( string $which, ?string $href, string $label ) 
 		. '<span class="datelark-sr" data-wp-text="' . $datelark_path . $which . 'Label">' . esc_html( $label ) . '</span></a>';
 };
 
+$datelark_views = Month::views(
+	array(
+		'month' => array(
+			'label' => __( 'Month', 'datelark' ),
+			'url'   => $datelark_calendar['monthUrl'],
+		),
+		'list'  => array(
+			'label' => __( 'List', 'datelark' ),
+			'url'   => $datelark_list,
+		),
+	),
+	array(
+		'calendar_id' => $datelark_id,
+		'month'       => $datelark_month->format( 'Y-m' ),
+		'view'        => $datelark_view,
+		'view_arg'    => $datelark_view_arg,
+		'month_arg'   => $datelark_month_arg,
+		'base_url'    => $datelark_base,
+		'attributes'  => $attributes,
+	)
+);
+
 $datelark_view_link = static function ( string $view, string $href, string $label, bool $current ) use ( $datelark_path ): string {
 	return '<a class="datelark-month__view-link" href="' . esc_url( $href ) . '" rel="nofollow"'
 		. ( $current ? ' aria-current="page"' : '' )
@@ -193,8 +215,15 @@ $datelark_view_link = static function ( string $view, string $href, string $labe
 		<?php echo $datelark_nav( 'next', $datelark_next, $datelark_calendar['nextLabel'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 		<nav class="datelark-month__views" aria-label="<?php esc_attr_e( 'Calendar view', 'datelark' ); ?>">
 			<?php
-			echo $datelark_view_link( 'month', $datelark_calendar['monthUrl'], __( 'Month', 'datelark' ), 'month' === $datelark_view ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			echo $datelark_view_link( 'list', $datelark_list, __( 'List', 'datelark' ), 'list' === $datelark_view ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			foreach ( $datelark_views as $datelark_view_key => $datelark_view_item ) {
+				if ( 'month' === $datelark_view_key || 'list' === $datelark_view_key ) {
+					// Month and list change in place through the router.
+					echo $datelark_view_link( $datelark_view_key, $datelark_view_item['url'], $datelark_view_item['label'], $datelark_view_key === $datelark_view ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				} else {
+					// Views added by add-ons load their own page.
+					echo '<a class="datelark-month__view-link is-' . esc_attr( $datelark_view_key ) . '" href="' . esc_url( $datelark_view_item['url'] ) . '" rel="nofollow">' . esc_html( $datelark_view_item['label'] ) . '</a>';
+				}
+			}
 			?>
 		</nav>
 	</div>

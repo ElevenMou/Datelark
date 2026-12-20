@@ -363,25 +363,19 @@ final class Occurrences {
 	 * @param array<string, mixed> $args {
 	 *     Optional filters.
 	 *
-	 *     @type int[] $categories Category term IDs.
-	 *     @type int   $venue      Venue post ID.
-	 *     @type int   $limit      Max rows, default 500.
-	 *     @type int   $offset     Rows to skip.
+	 *     @type int[]                 $categories Category term IDs.
+	 *     @type int                   $venue      Venue post ID.
+	 *     @type string                $search     Words the event's title or description must contain.
+	 *     @type array<string, string> $meta       Event meta key => exact value, all of which must match.
+	 *     @type int                   $limit      Max rows, default 500.
+	 *     @type int                   $offset     Rows to skip.
 	 * }
 	 * @return array<int, object> Rows with id, event_id, start_utc, end_utc, start_local, end_local, all_day, post_title.
 	 */
 	public static function between( string $start_utc, string $end_utc, array $args = array() ): array {
 		global $wpdb;
 
-		$args = wp_parse_args(
-			$args,
-			array(
-				'categories' => array(),
-				'venue'      => 0,
-				'limit'      => 500,
-				'offset'     => 0,
-			)
-		);
+		$args = self::query_args( $args, $start_utc, $end_utc, 'between' );
 
 		$cache_key = 'occ_' . md5( wp_json_encode( array( $start_utc, $end_utc, $args ) ) ) . '_' . self::cache_version();
 		$cached    = wp_cache_get( $cache_key, self::CACHE_GROUP );
@@ -418,19 +412,14 @@ final class Occurrences {
 	 *
 	 * @param string               $start_utc Range start, Y-m-d H:i:s UTC.
 	 * @param string               $end_utc   Range end, Y-m-d H:i:s UTC.
-	 * @param array<string, mixed> $args      Filters: categories, venue.
+	 * @param array<string, mixed> $args      Filters: categories, venue, search, meta.
 	 */
 	public static function count_between( string $start_utc, string $end_utc, array $args = array() ): int {
 		global $wpdb;
-		$args = wp_parse_args(
-			$args,
-			array(
-				'categories' => array(),
-				'venue'      => 0,
-			)
-		);
+		$args = self::query_args( $args, $start_utc, $end_utc, 'count' );
+		unset( $args['limit'], $args['offset'] );
 
-		$cache_key = 'cnt_' . md5( wp_json_encode( array( $start_utc, $end_utc, $args['categories'], $args['venue'] ) ) ) . '_' . self::cache_version();
+		$cache_key = 'cnt_' . md5( wp_json_encode( array( $start_utc, $end_utc, $args ) ) ) . '_' . self::cache_version();
 		$cached    = wp_cache_get( $cache_key, self::CACHE_GROUP );
 		if ( false === $cached ) {
 			$cached = get_transient( 'datelark_' . $cache_key );
@@ -449,6 +438,58 @@ final class Occurrences {
 		wp_cache_set( $cache_key, $count, self::CACHE_GROUP, HOUR_IN_SECONDS );
 		set_transient( 'datelark_' . $cache_key, $count, HOUR_IN_SECONDS );
 		return $count;
+	}
+
+	/**
+	 * Fills in default query arguments, lets add-ons change them, and cleans
+	 * the result, so a filter can never break the query.
+	 *
+	 * @param array<string, mixed> $args      Arguments as given.
+	 * @param string               $start_utc Range start.
+	 * @param string               $end_utc   Range end.
+	 * @param string               $context   "between" or "count".
+	 * @return array<string, mixed>
+	 */
+	private static function query_args( array $args, string $start_utc, string $end_utc, string $context ): array {
+		$defaults = array(
+			'categories' => array(),
+			'venue'      => 0,
+			'search'     => '',
+			'meta'       => array(),
+			'limit'      => 500,
+			'offset'     => 0,
+		);
+
+		/**
+		 * Filters the arguments of an occurrence query, before it runs and
+		 * before its cache key is made. Used by the calendar and list blocks
+		 * and by the datelark/v1/occurrences REST route.
+		 *
+		 * @param array<string, mixed> $args      Arguments: categories, venue, search, meta, limit, offset.
+		 * @param string               $start_utc Range start, Y-m-d H:i:s UTC.
+		 * @param string               $end_utc   Range end, Y-m-d H:i:s UTC.
+		 * @param string               $context   "between" for rows, "count" for a count.
+		 */
+		$args = apply_filters( 'datelark_occurrence_query_args', wp_parse_args( $args, $defaults ), $start_utc, $end_utc, $context );
+		$args = wp_parse_args( is_array( $args ) ? $args : array(), $defaults );
+
+		$meta = array();
+		foreach ( is_array( $args['meta'] ) ? $args['meta'] : array() as $key => $value ) {
+			$key = is_string( $key ) ? sanitize_key( $key ) : '';
+			if ( '' !== $key && is_scalar( $value ) ) {
+				$meta[ $key ] = (string) $value;
+			}
+		}
+		ksort( $meta );
+
+		return array(
+			'categories' => array_values( array_filter( array_map( 'absint', (array) $args['categories'] ) ) ),
+			'venue'      => absint( $args['venue'] ),
+			'search'     => is_scalar( $args['search'] ) ? trim( mb_substr( sanitize_text_field( (string) $args['search'] ), 0, 100 ) ) : '',
+			'meta'       => $meta,
+			'limit'      => absint( $args['limit'] ),
+			'offset'     => absint( $args['offset'] ),
+		);
 	}
 
 	/**
@@ -483,6 +524,19 @@ final class Occurrences {
 		if ( $venue ) {
 			$joins  .= " INNER JOIN {$wpdb->postmeta} vm ON vm.post_id = p.ID AND vm.meta_key = '_datelark_venue_id'";
 			$where[] = $wpdb->prepare( 'vm.meta_value = %d', $venue );
+		}
+
+		// Plain LIKE on the rows the indexed date range already picked out.
+		if ( '' !== $args['search'] ) {
+			$like    = '%' . $wpdb->esc_like( $args['search'] ) . '%';
+			$where[] = $wpdb->prepare( '( p.post_title LIKE %s OR p.post_content LIKE %s )', $like, $like );
+		}
+
+		foreach ( array_keys( $args['meta'] ) as $i => $key ) {
+			$value   = $args['meta'][ $key ];
+			$alias   = 'qm' . $i;
+			$joins  .= $wpdb->prepare( ' INNER JOIN %i AS %i ON %i.post_id = p.ID AND %i.meta_key = %s', $wpdb->postmeta, $alias, $alias, $alias, $key );
+			$where[] = $wpdb->prepare( '%i.meta_value = %s', $alias, $value );
 		}
 		return array( $joins, $where );
 	}
