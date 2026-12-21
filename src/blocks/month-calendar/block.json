@@ -6,7 +6,7 @@
 	"title": "Event Calendar (Month)",
 	"category": "widgets",
 	"icon": "calendar-alt",
-	"description": "A month grid of events, with list and day views.",
+	"description": "A month grid of events, with list, day and summary views.",
 	"keywords": [ "events", "calendar", "month" ],
 	"textdomain": "datelark",
 	"attributes": {
@@ -25,13 +25,13 @@
 		},
 		"defaultView": {
 			"type": "string",
-			"enum": [ "month", "list", "day" ],
+			"enum": [ "month", "list", "day", "summary" ],
 			"default": "month"
 		},
 		"views": {
 			"type": "array",
-			"items": { "type": "string", "enum": [ "month", "list", "day" ] },
-			"default": [ "month", "list", "day" ]
+			"items": { "type": "string", "enum": [ "month", "list", "day", "summary" ] },
+			"default": [ "month", "list", "day", "summary" ]
 		},
 		"showPast": {
 			"type": "boolean",

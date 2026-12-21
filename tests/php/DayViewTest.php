@@ -177,9 +177,9 @@ class DayViewTest extends TestCase {
 		$this->assertStringNotContainsString( 'datelark-month__views', $only, 'No switch with one view.' );
 
 		$this->assertStringContainsString( 'is-view-day', do_blocks( '<!-- wp:datelark/month-calendar {"calendarId":"cal","defaultView":"day"} /-->' ) );
-		$this->assertSame( array( 'month', 'list', 'day' ), Month::enabled_views( null ) );
+		$this->assertSame( array( 'month', 'list', 'day', 'summary' ), Month::enabled_views( null ) );
 		$this->assertSame( array( 'list', 'day' ), Month::enabled_views( array( 'day', 'list', 'nope' ) ) );
-		$this->assertSame( array( 'month', 'list', 'day' ), Month::enabled_views( array() ) );
+		$this->assertSame( array( 'month', 'list', 'day', 'summary' ), Month::enabled_views( array() ) );
 	}
 
 	public function test_add_on_switches_get_the_day_view(): void {
@@ -200,7 +200,8 @@ class DayViewTest extends TestCase {
 				'attributes' => array(),
 			)
 		);
-		$this->assertSame( array( 'month', 'list', 'day' ), array_keys( $views ) );
+		$this->assertSame( array( 'month', 'list', 'day', 'summary' ), array_keys( $views ) );
+		$this->assertSame( 'https://example.org/cal/?datelark_view=summary', $views['summary']['url'] );
 		$this->assertSame( 'https://example.org/cal/?datelark_view=day', $views['day']['url'] );
 
 		$views = Month::views( $views, array( 'attributes' => array( 'views' => array( 'list' ) ) ) );

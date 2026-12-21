@@ -24,7 +24,7 @@ final class Month {
 	public const MONTH_ARG = 'datelark_month';
 
 	/**
-	 * Address argument holding the view ("month", "list" or "day").
+	 * Address argument holding the view ("month", "list", "day" or "summary").
 	 */
 	public const VIEW_ARG = 'datelark_view';
 
@@ -37,7 +37,7 @@ final class Month {
 	/**
 	 * The views the block changes between in place, in switch order.
 	 */
-	public const VIEWS = array( 'month', 'list', 'day' );
+	public const VIEWS = array( 'month', 'list', 'day', 'summary' );
 
 	/**
 	 * How long a rendered month is kept. The cache version also changes on
@@ -246,21 +246,28 @@ final class Month {
 	 * The views offered by a calendar's view switch, after add-ons had their say.
 	 *
 	 * Built-in views the block's "Views to show" setting leaves out are
-	 * dropped, and a missing Day view is added after List, so a switch built
-	 * by an add-on offers the same built-in views as the calendar itself.
+	 * dropped, and missing Day and Summary views are added after List, so a
+	 * switch built by an add-on offers the same built-in views as the
+	 * calendar itself.
 	 *
-	 * @param array<string, array{label: string, url: string}> $views   Built-in views: month, list and day.
+	 * @param array<string, array{label: string, url: string}> $views   Built-in views: month, list, day and summary.
 	 * @param array<string, mixed>                             $context Calendar ID, month (Y-m), current view, query argument names, base address and block attributes.
 	 * @return array<string, array{label: string, url: string}> Clean views; the built-in ones if none is left.
 	 */
 	public static function views( array $views, array $context ): array {
 		$attributes = is_array( $context['attributes'] ?? null ) ? $context['attributes'] : array();
 		$enabled    = self::enabled_views( $attributes['views'] ?? null );
-		if ( ! isset( $views['day'] ) && in_array( 'day', $enabled, true ) && is_string( $context['view_arg'] ?? null ) && is_string( $context['base_url'] ?? null ) ) {
-			$views['day'] = array(
-				'label' => __( 'Day', 'datelark' ),
-				'url'   => add_query_arg( $context['view_arg'], 'day', $context['base_url'] ),
-			);
+		$labels     = array(
+			'day'     => __( 'Day', 'datelark' ),
+			'summary' => __( 'Summary', 'datelark' ),
+		);
+		foreach ( $labels as $key => $label ) {
+			if ( ! isset( $views[ $key ] ) && in_array( $key, $enabled, true ) && is_string( $context['view_arg'] ?? null ) && is_string( $context['base_url'] ?? null ) ) {
+				$views[ $key ] = array(
+					'label' => $label,
+					'url'   => add_query_arg( $context['view_arg'], $key, $context['base_url'] ),
+				);
+			}
 		}
 		$ordered = array();
 		foreach ( self::VIEWS as $key ) {
@@ -286,7 +293,7 @@ final class Month {
 		 * @param array<string, mixed>                             $context {
 		 *     @type string $calendar_id Calendar ID, '' for the page's main calendar.
 		 *     @type string $month       Month shown, Y-m.
-		 *     @type string $view        View shown: month, list, day, or an add-on's view.
+		 *     @type string $view        View shown: month, list, day, summary, or an add-on's view.
 		 *     @type string $view_arg    Query argument that picks this calendar's view.
 		 *     @type string $month_arg   Query argument that picks this calendar's month.
 		 *     @type string $base_url    The page's address without this calendar's arguments.

@@ -302,7 +302,7 @@ class ExtendingTest extends TestCase {
 		$this->assertSame( Month::view_arg( 'cal' ), $context['view_arg'] );
 		$this->assertMatchesRegularExpression( '#<a class="datelark-month__view-link is-week" href="[^"]*datelark_view_cal=week[^"]*" rel="nofollow">Week</a>#', $html );
 		$this->assertStringNotContainsString( 'No address', $html );
-		$this->assertSame( 4, substr_count( $html, 'datelark-month__view-link' ) ); // Month, List, Day, Week.
+		$this->assertSame( 5, substr_count( $html, 'datelark-month__view-link' ) ); // Month, List, Day, Summary, Week.
 		$this->assertStringContainsString( '>Month</a>', $html );
 	}
 

@@ -19,12 +19,13 @@ use Datelark\Occurrences;
 use Datelark\Permalinks;
 use Datelark\PostTypes;
 use Datelark\Subscribe;
+use Datelark\SummaryView;
 
 defined( 'ABSPATH' ) || exit;
 
 $datelark_count    = min( 50, max( 1, (int) ( $attributes['count'] ?? 5 ) ) );
-$datelark_layout   = 'compact' === ( $attributes['layout'] ?? 'list' ) ? 'compact' : 'list';
-$datelark_full     = 'compact' !== $datelark_layout;
+$datelark_layout   = in_array( $attributes['layout'] ?? 'list', array( 'compact', 'summary' ), true ) ? $attributes['layout'] : 'list';
+$datelark_full     = 'list' === $datelark_layout;
 $datelark_show_img = $datelark_full && ! empty( $attributes['showImage'] );
 $datelark_show_ven = $datelark_full && ( $attributes['showVenue'] ?? true );
 $datelark_show_exc = $datelark_full && ! empty( $attributes['showExcerpt'] );
@@ -56,6 +57,21 @@ $datelark_wrapper = get_block_wrapper_attributes( array( 'class' => 'datelark-li
 <div <?php echo $datelark_wrapper; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
 	<?php if ( ! $datelark_rows ) : ?>
 		<p class="datelark-list__empty"><?php esc_html_e( 'No upcoming events.', 'datelark' ); ?></p>
+	<?php elseif ( 'summary' === $datelark_layout ) : ?>
+		<?php
+		// Grouped under date headings, each event once on its first day; one
+		// already under way is listed under today.
+		foreach ( SummaryView::group( $datelark_rows, wp_date( 'Y-m-d' ) ) as $datelark_day => $datelark_entries ) :
+			?>
+			<h3 class="datelark-list__day"><?php echo esc_html( Blocks::format_local( $datelark_day . ' 00:00:00', (string) get_option( 'date_format' ) ) ); ?></h3>
+			<ul class="datelark-list__summary">
+				<?php
+				foreach ( $datelark_entries as $datelark_entry ) {
+					echo SummaryView::line( $datelark_entry ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in SummaryView::line().
+				}
+				?>
+			</ul>
+		<?php endforeach; ?>
 	<?php else : ?>
 		<ul class="datelark-list__items">
 			<?php
