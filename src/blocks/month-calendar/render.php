@@ -22,6 +22,7 @@ use Datelark\Month;
 use Datelark\MonthView;
 use Datelark\Occurrences;
 use Datelark\Subscribe;
+use Datelark\SummaryView;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -165,6 +166,16 @@ if ( 'day' === $datelark_view ) {
 			}
 			MonthView::prime( $rows );
 
+			if ( 'summary' === $datelark_view ) {
+				// The month itself, each event once on its first day.
+				return SummaryView::html(
+					SummaryView::group( $rows, $datelark_month->format( 'Y-m-d' ), $datelark_month->modify( 'first day of next month' )->format( 'Y-m-d' ) ),
+					$datelark_today,
+					/* translators: %s: a month and year, such as "February 2027". */
+					sprintf( __( 'No events in %s.', 'datelark' ), $datelark_title )
+				);
+			}
+
 			$view = new MonthView(
 				array(
 					'month'     => $datelark_month,
@@ -195,6 +206,9 @@ $datelark_key = '' !== $datelark_id ? $datelark_id : 'main';
 if ( 'list' === $datelark_view ) {
 	/* translators: %s: a month and year, such as "February 2027". */
 	$datelark_announce = sprintf( __( 'Now showing %s as a list', 'datelark' ), $datelark_title );
+} elseif ( 'summary' === $datelark_view ) {
+	/* translators: %s: a month and year, such as "February 2027". */
+	$datelark_announce = sprintf( __( 'Now showing %s as a summary', 'datelark' ), $datelark_title );
 } elseif ( 'day' === $datelark_view ) {
 	/* translators: %s: a month and year, such as "February 2027", or a day, such as "Wednesday 3 February". */
 	$datelark_announce = sprintf( __( 'Now showing %s', 'datelark' ), MonthView::day_label( $datelark_day ) );
@@ -252,17 +266,21 @@ $datelark_nav = static function ( string $which, ?string $href, string $label ) 
 
 $datelark_views = Month::views(
 	array(
-		'month' => array(
+		'month'   => array(
 			'label' => __( 'Month', 'datelark' ),
 			'url'   => $datelark_calendar['monthUrl'],
 		),
-		'list'  => array(
+		'list'    => array(
 			'label' => __( 'List', 'datelark' ),
 			'url'   => $datelark_calendar['listUrl'],
 		),
-		'day'   => array(
+		'day'     => array(
 			'label' => __( 'Day', 'datelark' ),
 			'url'   => $datelark_calendar['dayUrl'],
+		),
+		'summary' => array(
+			'label' => __( 'Summary', 'datelark' ),
+			'url'   => $datelark_calendar['summaryUrl'],
 		),
 	),
 	array(
@@ -291,6 +309,7 @@ $datelark_view_link = static function ( string $view, string $href, string $labe
 	data-wp-class--is-view-list="<?php echo esc_attr( $datelark_path . 'isList' ); ?>"
 	data-wp-class--is-view-month="<?php echo esc_attr( $datelark_path . 'isMonth' ); ?>"
 	data-wp-class--is-view-day="<?php echo esc_attr( $datelark_path . 'isDay' ); ?>"
+	data-wp-class--is-view-summary="<?php echo esc_attr( $datelark_path . 'isSummary' ); ?>"
 >
 	<div class="datelark-month__header">
 		<?php echo $datelark_nav( 'prev', $datelark_prev, $datelark_calendar['prevLabel'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>

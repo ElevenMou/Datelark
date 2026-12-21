@@ -71,7 +71,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 		}
 	}, [ listId, isCopy, setAttributes ] );
 
-	const isFull = layout !== 'compact';
+	const isFull = layout === 'list';
 
 	return (
 		<div { ...useBlockProps() }>
@@ -96,6 +96,10 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 							{
 								label: __( 'Compact', 'datelark' ),
 								value: 'compact',
+							},
+							{
+								label: __( 'Summary', 'datelark' ),
+								value: 'summary',
 							},
 						] }
 						onChange={ ( value ) =>

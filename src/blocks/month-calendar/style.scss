@@ -290,4 +290,59 @@
 		margin: 0.25em 0 0;
 		font-size: 0.9em;
 	}
+
+	// Summary view.
+	.datelark-summary__days,
+	.datelark-summary__events {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+
+	.datelark-summary__day {
+		display: flex;
+		gap: 0.75em;
+		padding-block: 0.4em;
+	}
+
+	.datelark-summary__date {
+		flex: 0 0 3em;
+		margin: 0;
+		font-size: 1em;
+		line-height: 1.1;
+		text-align: center;
+	}
+
+	.datelark-summary__weekday {
+		display: block;
+		font-size: 0.75em;
+		text-transform: uppercase;
+	}
+
+	.datelark-summary__number {
+		display: block;
+		font-size: 1.4em;
+		font-weight: 700;
+	}
+
+	[aria-current="date"] .datelark-summary__number {
+		text-decoration: underline;
+	}
+
+	.datelark-summary__events {
+		flex: 1 1 auto;
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+
+	.datelark-summary__when {
+		display: inline-block;
+		min-width: 4.5em;
+		font-weight: 600;
+		font-size: 0.9em;
+	}
+
+	.is-cancelled .datelark-summary__name {
+		text-decoration: line-through;
+	}
 }

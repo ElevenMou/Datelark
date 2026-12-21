@@ -21,7 +21,7 @@
 		},
 		"layout": {
 			"type": "string",
-			"enum": [ "list", "compact" ],
+			"enum": [ "list", "compact", "summary" ],
 			"default": "list"
 		},
 		"showExcerpt": {

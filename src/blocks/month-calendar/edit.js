@@ -34,6 +34,7 @@ function viewOptions() {
 		{ value: 'month', label: __( 'Month', 'datelark' ) },
 		{ value: 'list', label: __( 'List', 'datelark' ) },
 		{ value: 'day', label: __( 'Day', 'datelark' ) },
+		{ value: 'summary', label: __( 'Summary', 'datelark' ) },
 	];
 }
 
