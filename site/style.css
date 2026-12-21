@@ -423,3 +423,29 @@ h3 {
 	color: var(--muted);
 	font-size: 0.95rem;
 }
+
+/* Terms and privacy pages */
+.legal {
+	max-width: 46rem;
+}
+
+.legal h1 {
+	margin-bottom: 0.25rem;
+}
+
+.legal h2 {
+	margin-top: 2.25rem;
+	font-size: 1.35rem;
+}
+
+.legal .updated {
+	color: var(--muted);
+}
+
+.site-footer a {
+	color: #ffffff;
+}
+
+.footer-links a {
+	font-weight: 600;
+}
