@@ -189,6 +189,8 @@ class FeedTest extends TestCase {
 		$this->assertSame( $webcal, $links['apple'] );
 		$this->assertSame( 'https://calendar.google.com/calendar/r?cid=' . rawurlencode( $webcal ), $links['google'] );
 		$this->assertSame( 'https://outlook.live.com/calendar/0/addfromweb?url=' . rawurlencode( 'https://example.com/events/feed/datelark-ics/' ) . '&name=Town%20Hall%20events', $links['outlook'] );
+		$this->assertSame( 'https://outlook.office.com/calendar/0/addfromweb?url=' . rawurlencode( 'https://example.com/events/feed/datelark-ics/' ) . '&name=Town%20Hall%20events', $links['outlook_365'] );
+		$this->assertSame( array( 'google', 'apple', 'outlook_365', 'outlook' ), array_keys( $links ) );
 	}
 
 	public function test_blocks_show_subscribe_links_by_default(): void {
@@ -197,6 +199,8 @@ class FeedTest extends TestCase {
 		$this->assertStringContainsString( 'href="webcal://', $html );
 		$this->assertStringContainsString( 'calendar.google.com/calendar/r?cid=webcal', $html );
 		$this->assertStringContainsString( 'outlook.live.com/calendar/0/addfromweb', $html );
+		$this->assertStringContainsString( 'outlook.office.com/calendar/0/addfromweb', $html );
+		$this->assertStringContainsString( 'Outlook (Microsoft 365)', $html );
 		$this->assertStringContainsString( 'value="' . esc_attr( Feed::url() ) . '" readonly', $html );
 		$this->assertStringNotContainsString( 'cdn', $html, 'No outside scripts.' );
 

@@ -1,7 +1,7 @@
 <?php
 /**
- * "Add to calendar": the Google Calendar link and a one-date .ics file,
- * and the iCalendar pieces the subscribe feed (Feed) is built from.
+ * "Add to calendar": Google Calendar and Outlook links and a one-date .ics
+ * file, and the iCalendar pieces the subscribe feed (Feed) is built from.
  *
  * @package Datelark
  */
@@ -20,6 +20,21 @@ final class Calendar {
 	 * so it never clashes with another calendar plugin left active during a move.
 	 */
 	public const QUERY_VAR = 'datelark_ics';
+
+	/**
+	 * Most characters of the description in an Outlook link, so the whole
+	 * address stays under the 2,000 characters some browsers allow.
+	 */
+	public const OUTLOOK_BODY_MAX = 1000;
+
+	/**
+	 * Outlook web addresses: work and school accounts (Microsoft 365), and
+	 * personal accounts (Outlook.com).
+	 */
+	public const OUTLOOK_HOSTS = array(
+		'outlook_365' => 'https://outlook.office.com',
+		'outlook_com' => 'https://outlook.live.com',
+	);
 
 	/**
 	 * Registers hooks.
@@ -64,6 +79,99 @@ final class Calendar {
 		);
 		$args            = array_filter( $args, 'strlen' );
 		return 'https://calendar.google.com/calendar/render?' . http_build_query( $args, '', '&', PHP_QUERY_RFC3986 );
+	}
+
+	/**
+	 * Outlook on the web's "new event" address, filled in for one date.
+	 *
+	 * Microsoft does not document this address; it is the one Outlook itself
+	 * opens. Timed dates go in UTC, all-day dates as plain dates with the day
+	 * after the last day as the end.
+	 *
+	 * @param int    $event_id Event post ID.
+	 * @param object $row      Occurrence row.
+	 * @param string $account  "outlook_365" (work and school) or "outlook_com" (personal).
+	 */
+	public static function outlook_url( int $event_id, object $row, string $account = 'outlook_365' ): string {
+		$host = self::OUTLOOK_HOSTS[ $account ] ?? self::OUTLOOK_HOSTS['outlook_365'];
+		if ( (int) $row->all_day ) {
+			$span  = Details::span( $row );
+			$start = $span['start_day'];
+			$end   = gmdate( 'Y-m-d', (int) strtotime( $span['end_day'] . ' 00:00:00 UTC +1 day' ) );
+		} else {
+			$start = gmdate( 'Y-m-d\TH:i:s\Z', (int) strtotime( $row->start_utc . ' UTC' ) );
+			$end   = gmdate( 'Y-m-d\TH:i:s\Z', (int) strtotime( $row->end_utc . ' UTC' ) );
+		}
+		$args = array(
+			'path'     => '/calendar/action/compose',
+			'rru'      => 'addevent',
+			'subject'  => self::plain_title( $event_id ),
+			'startdt'  => $start,
+			'enddt'    => $end,
+			'allday'   => (int) $row->all_day ? 'true' : 'false',
+			'body'     => implode( ' — ', self::description_parts( $event_id, $row, self::OUTLOOK_BODY_MAX ) ),
+			'location' => self::location( $event_id ),
+		);
+		$args = array_filter( $args, 'strlen' );
+		return $host . '/calendar/0/deeplink/compose?' . http_build_query( $args, '', '&', PHP_QUERY_RFC3986 );
+	}
+
+	/**
+	 * The "Add to calendar" links of one date, in order: key => label, address
+	 * and whether it downloads a file. Run through `datelark_calendar_links`.
+	 *
+	 * @param int    $event_id Event post ID.
+	 * @param object $row      Occurrence row.
+	 * @return array<string, array{label: string, url: string, download: bool}>
+	 */
+	public static function links( int $event_id, object $row ): array {
+		$links = array(
+			'google'      => array(
+				'label'    => __( 'Google Calendar', 'datelark' ),
+				'url'      => self::google_url( $event_id, $row ),
+				'download' => false,
+			),
+			'outlook_365' => array(
+				'label'    => __( 'Outlook (Microsoft 365)', 'datelark' ),
+				'url'      => self::outlook_url( $event_id, $row, 'outlook_365' ),
+				'download' => false,
+			),
+			'outlook_com' => array(
+				'label'    => __( 'Outlook.com', 'datelark' ),
+				'url'      => self::outlook_url( $event_id, $row, 'outlook_com' ),
+				'download' => false,
+			),
+			'ics'         => array(
+				'label'    => __( 'Download .ics', 'datelark' ),
+				'url'      => self::ics_url( $event_id, $row ),
+				'download' => true,
+			),
+		);
+
+		/**
+		 * Filters the "Add to calendar" links of one event date. Remove a key
+		 * to hide that link, or return the keys in another order.
+		 *
+		 * @param array<string, array{label: string, url: string, download: bool}> $links    Key => link.
+		 * @param int                                                              $event_id Event post ID.
+		 * @param object                                                           $row      Occurrence row.
+		 */
+		$filtered = apply_filters( 'datelark_calendar_links', $links, $event_id, $row );
+		$links    = array();
+		foreach ( is_array( $filtered ) ? $filtered : array() as $key => $link ) {
+			if ( ! is_string( $key ) || ! is_array( $link ) || ! isset( $link['label'], $link['url'] ) || ! is_scalar( $link['label'] ) || ! is_scalar( $link['url'] ) ) {
+				continue;
+			}
+			if ( '' === (string) $link['label'] || '' === (string) $link['url'] ) {
+				continue;
+			}
+			$links[ $key ] = array(
+				'label'    => (string) $link['label'],
+				'url'      => (string) $link['url'],
+				'download' => ! empty( $link['download'] ),
+			);
+		}
+		return $links;
 	}
 
 	/**
@@ -297,17 +405,35 @@ final class Calendar {
 	 * @param object $row      Occurrence row.
 	 */
 	private static function description( int $event_id, object $row ): string {
-		$parts   = array();
-		$excerpt = has_excerpt( $event_id ) ? html_entity_decode( wp_strip_all_tags( (string) get_post_field( 'post_excerpt', $event_id ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) : '';
-		if ( '' !== trim( $excerpt ) ) {
-			$parts[] = trim( $excerpt );
-		}
-		$online = (string) get_post_meta( $event_id, '_datelark_online_url', true );
+		return implode( "\n\n", self::description_parts( $event_id, $row ) );
+	}
+
+	/**
+	 * The parts of the short description. With a limit, the excerpt is cut
+	 * so the parts joined with " — " fit; the addresses are never cut.
+	 *
+	 * @param int    $event_id Event post ID.
+	 * @param object $row      Occurrence row.
+	 * @param int    $max      Most characters, or 0 for no limit.
+	 * @return string[]
+	 */
+	private static function description_parts( int $event_id, object $row, int $max = 0 ): array {
+		$excerpt = has_excerpt( $event_id ) ? trim( html_entity_decode( wp_strip_all_tags( (string) get_post_field( 'post_excerpt', $event_id ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ) : '';
+		$links   = array();
+		$online  = (string) get_post_meta( $event_id, '_datelark_online_url', true );
 		if ( '' !== $online ) {
-			$parts[] = esc_url_raw( $online );
+			$links[] = esc_url_raw( $online );
 		}
-		$parts[] = esc_url_raw( Permalinks::occurrence_url( $event_id, $row->start_local ) );
-		return implode( "\n\n", $parts );
+		$links[] = esc_url_raw( Permalinks::occurrence_url( $event_id, $row->start_local ) );
+
+		if ( $max > 0 && '' !== $excerpt ) {
+			// Room left for the excerpt, its " — " and an ellipsis.
+			$room = $max - mb_strlen( implode( ' — ', $links ) ) - 3;
+			if ( mb_strlen( $excerpt ) > $room ) {
+				$excerpt = $room > 0 ? rtrim( mb_substr( $excerpt, 0, max( 0, $room - 1 ) ) ) . '…' : '';
+			}
+		}
+		return '' !== $excerpt ? array_merge( array( $excerpt ), $links ) : $links;
 	}
 
 	/**

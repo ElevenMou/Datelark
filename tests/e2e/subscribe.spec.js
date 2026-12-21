@@ -99,6 +99,12 @@ test.describe( 'Subscribe and event data', () => {
 		await expect(
 			subscribe.getByRole( 'link', { name: 'Google Calendar' } )
 		).toHaveAttribute( 'href', /calendar\.google\.com\/calendar\/r\?cid=/ );
+		await expect(
+			subscribe.getByRole( 'link', { name: 'Outlook (Microsoft 365)' } )
+		).toHaveAttribute(
+			'href',
+			/^https:\/\/outlook\.office\.com\/calendar\/0\/addfromweb\?url=/
+		);
 
 		await subscribe
 			.getByRole( 'button', { name: 'Copy feed address' } )

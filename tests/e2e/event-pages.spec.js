@@ -119,6 +119,37 @@ test.describe( 'Event pages', () => {
 		}
 	} );
 
+	test( 'a date page offers four add to calendar links', async ( {
+		page,
+		requestUtils,
+	} ) => {
+		await requestUtils.activateTheme( 'twentytwentyfive' );
+		const day = tuesday( 2 );
+		await page.goto( links[ day ] );
+		const calendar = page.locator( '.datelark-details__calendar' );
+		await expect( calendar.getByRole( 'link' ) ).toHaveCount( 4 );
+		await expect(
+			calendar.getByRole( 'link', { name: /^Google Calendar/ } )
+		).toHaveAttribute( 'href', /^https:\/\/calendar\.google\.com\// );
+		await expect(
+			calendar.getByRole( 'link', { name: /^Outlook \(Microsoft 365\)/ } )
+		).toHaveAttribute(
+			'href',
+			new RegExp(
+				`^https://outlook\\.office\\.com/calendar/0/deeplink/compose\\?.*startdt=${ day }T19%3A00%3A00Z`
+			)
+		);
+		await expect(
+			calendar.getByRole( 'link', { name: /^Outlook\.com/ } )
+		).toHaveAttribute(
+			'href',
+			/^https:\/\/outlook\.live\.com\/calendar\/0\/deeplink\/compose\?/
+		);
+		await expect(
+			calendar.getByRole( 'link', { name: 'Download .ics' } )
+		).toHaveAttribute( 'href', /datelark_ics=1/ );
+	} );
+
 	test( 'a wrong date returns the theme 404 page', async ( { page } ) => {
 		// The Wednesday after the first date: not a date of the series.
 		const next = new Date( `${ tuesday( 1 ) }T00:00:00Z` );
