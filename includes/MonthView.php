@@ -208,6 +208,10 @@ final class MonthView {
 		if ( $cancelled ) {
 			$classes[] = 'is-cancelled';
 		}
+		$featured = Featured::is( $event_id );
+		if ( $featured ) {
+			$classes[] = 'is-featured';
+		}
 		$color = $this->event_color( $event_id );
 		$style = '';
 		if ( '' !== $color ) {
@@ -221,6 +225,9 @@ final class MonthView {
 		}
 		if ( $cancelled ) {
 			$inner .= '<span class="datelark-month__flag">' . esc_html__( 'Cancelled', 'datelark' ) . '</span> ';
+		}
+		if ( $featured ) {
+			$inner .= Featured::label_html( true ) . ' ';
 		}
 		$inner .= '<span class="datelark-month__name">' . esc_html( $this->title( $event_id ) ) . '</span>';
 		if ( $entry['long'] ) {
@@ -275,6 +282,10 @@ final class MonthView {
 		if ( $cancelled ) {
 			$classes[] = 'is-cancelled';
 		}
+		$featured = Featured::is( $event_id );
+		if ( $featured ) {
+			$classes[] = 'is-featured';
+		}
 
 		$out = '<li class="' . esc_attr( implode( ' ', $classes ) ) . '"' . $style . '>'
 			. '<span class="datelark-month__when">' . esc_html( self::when( $entry ) ) . '</span> ';
@@ -282,6 +293,9 @@ final class MonthView {
 			$out .= '<span class="datelark-month__flag">' . esc_html__( 'Cancelled', 'datelark' ) . '</span> ';
 		}
 		$out .= '<a class="datelark-month__name" href="' . esc_url( Permalinks::occurrence_url( $event_id, $row->start_local ) ) . '">' . esc_html( $this->title( $event_id ) ) . '</a>';
+		if ( $featured ) {
+			$out .= ' ' . Featured::label_html();
+		}
 
 		$open     = ! post_password_required( $event_id );
 		$venue_id = (int) get_post_meta( $event_id, '_datelark_venue_id', true );

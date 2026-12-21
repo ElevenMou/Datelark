@@ -1,0 +1,30 @@
+// The "Featured" label: theme text color, a thin current-color outline, no
+// brand colors. Themes restyle it through .datelark-featured or .is-featured.
+.datelark-featured {
+	display: inline-block;
+	padding: 0 0.4em;
+	border: 1px solid currentcolor;
+	border-radius: 2px;
+	font-size: 0.75em;
+	font-weight: 600;
+	line-height: 1.5;
+	text-transform: uppercase;
+	vertical-align: middle;
+
+	&.is-icon {
+		padding: 0;
+		border: 0;
+		font-size: 1em;
+		line-height: inherit;
+		text-transform: none;
+	}
+
+	.screen-reader-text {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+}

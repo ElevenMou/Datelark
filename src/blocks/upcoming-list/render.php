@@ -14,6 +14,7 @@
  */
 
 use Datelark\Blocks;
+use Datelark\Featured;
 use Datelark\Occurrences;
 use Datelark\Permalinks;
 use Datelark\PostTypes;
@@ -39,6 +40,7 @@ $datelark_rows     = Occurrences::between(
 	$datelark_now->modify( '+2 years' )->format( 'Y-m-d 00:00:00' ),
 	array(
 		'categories' => Blocks::category_ids( $attributes['categories'] ?? array() ),
+		'meta'       => empty( $attributes['onlyFeatured'] ) ? array() : Featured::query_meta(),
 		'limit'      => $datelark_count + 1,
 		'offset'     => ( $datelark_page - 1 ) * $datelark_count,
 	)
@@ -73,8 +75,9 @@ $datelark_wrapper = get_block_wrapper_attributes( array( 'class' => 'datelark-li
 				$datelark_open  = ! post_password_required( $datelark_id );
 				$datelark_link  = Permalinks::occurrence_url( $datelark_id, $datelark_row->start_local );
 				$datelark_thumb = $datelark_show_img && $datelark_open ? (int) get_post_thumbnail_id( $datelark_id ) : 0;
+				$datelark_star  = Featured::is( $datelark_id );
 				?>
-				<li class="datelark-list__item<?php echo $datelark_thumb ? ' has-image' : ''; ?>">
+				<li class="datelark-list__item<?php echo $datelark_thumb ? ' has-image' : ''; ?><?php echo $datelark_star ? ' is-featured' : ''; ?>">
 					<?php if ( $datelark_thumb ) : ?>
 						<a class="datelark-list__image" href="<?php echo esc_url( $datelark_link ); ?>" tabindex="-1" aria-hidden="true">
 							<?php echo wp_get_attachment_image( $datelark_thumb, 'medium', false, array( 'alt' => '' ) ); ?>
@@ -87,6 +90,11 @@ $datelark_wrapper = get_block_wrapper_attributes( array( 'class' => 'datelark-li
 					<a class="datelark-list__title" href="<?php echo esc_url( $datelark_link ); ?>">
 						<?php echo esc_html( get_the_title( $datelark_id ) ); ?>
 					</a>
+					<?php
+					if ( $datelark_star ) {
+						echo Featured::label_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Featured::label_html().
+					}
+					?>
 					<?php
 					$datelark_venue_id = (int) get_post_meta( $datelark_id, '_datelark_venue_id', true );
 					if ( $datelark_show_ven && $datelark_open && $datelark_venue_id && 'publish' === get_post_status( $datelark_venue_id ) ) :

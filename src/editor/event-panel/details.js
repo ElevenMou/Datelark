@@ -1,8 +1,12 @@
 /**
- * Status, cost and event website.
+ * Status, featured, cost and event website.
  */
 import { __ } from '@wordpress/i18n';
-import { SelectControl, TextControl } from '@wordpress/components';
+import {
+	SelectControl,
+	TextControl,
+	ToggleControl,
+} from '@wordpress/components';
 
 /**
  * Status choices. Values match Meta::STATUSES in PHP.
@@ -37,6 +41,18 @@ export default function DetailsSection( { meta, setMeta, urlError } ) {
 				onChange={ ( value ) => setMeta( { _datelark_status: value } ) }
 				__nextHasNoMarginBottom
 				__next40pxDefaultSize
+			/>
+			<ToggleControl
+				label={ __( 'Featured event', 'datelark' ) }
+				help={ __(
+					'Marked "Featured" in lists and calendars.',
+					'datelark'
+				) }
+				checked={ !! meta._datelark_featured }
+				onChange={ ( value ) =>
+					setMeta( { _datelark_featured: value } )
+				}
+				__nextHasNoMarginBottom
 			/>
 			<TextControl
 				label={ __( 'Cost', 'datelark' ) }

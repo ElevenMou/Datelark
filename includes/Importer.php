@@ -608,6 +608,10 @@ final class Importer {
 			// batch that dies halfway leaves it to be rewritten, never "unchanged"
 			// or "edited by you".
 			delete_post_meta( $copy, self::HASH_META );
+			// Featured is only written when set; a flag cleared at the source goes too.
+			if ( empty( $mapped['meta'][ Featured::META ] ) ) {
+				delete_post_meta( $copy, Featured::META );
+			}
 			delete_post_meta( $copy, self::AT_META );
 			$postarr['ID'] = $copy;
 			$result        = wp_update_post( wp_slash( $postarr ), true );

@@ -43,6 +43,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 		showImage,
 		showAllLink,
 		showSubscribe,
+		onlyFeatured,
 		listId,
 	} = attributes;
 
@@ -134,6 +135,18 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 							/>
 						</>
 					) }
+					<ToggleControl
+						label={ __( 'Only featured events', 'datelark' ) }
+						help={ __(
+							'For a highlights box: lists only events marked "Featured event".',
+							'datelark'
+						) }
+						checked={ !! onlyFeatured }
+						onChange={ ( value ) =>
+							setAttributes( { onlyFeatured: value } )
+						}
+						__nextHasNoMarginBottom
+					/>
 					<ToggleControl
 						label={ __( 'Show "See all events" link', 'datelark' ) }
 						checked={ showAllLink }

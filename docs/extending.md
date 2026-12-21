@@ -83,7 +83,19 @@ results depend on the request, return `false` from the existing
 `datelark_cache_month` filter on those requests.
 
 The REST route `GET /wp-json/datelark/v1/occurrences` also takes `search`
-(string, at most 100 characters): `?start=2027-01-01&end=2027-02-01&search=jazz`.
+(string, at most 100 characters): `?start=2027-01-01&end=2027-02-01&search=jazz`,
+and `featured` (boolean): `&featured=1` returns featured events only. Each
+item carries `featured` (boolean).
+
+### Featured events
+
+An event marked "Featured event" has the boolean meta `_datelark_featured`
+(stored as `"1"`, kept in revisions, in the REST API). To list featured events
+only, pass `'meta' => Datelark\Featured::query_meta()` to the query arguments
+above. `Datelark\Featured::is( int $event_id ): bool` tells whether one event
+is featured, and `Datelark\Featured::label_html()` prints the label, with the
+class `datelark-featured`; lists and calendars also put `is-featured` on the
+event's item, so themes can restyle both.
 
 ### `Occurrences::between()` and `Occurrences::count_between()`
 

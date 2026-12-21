@@ -55,6 +55,7 @@ final class AdminList {
 			'upcoming'  => __( 'Upcoming', 'datelark' ),
 			'past'      => __( 'Past', 'datelark' ),
 			'recurring' => __( 'Recurring', 'datelark' ),
+			'featured'  => __( 'Featured', 'datelark' ),
 		);
 	}
 
@@ -188,7 +189,8 @@ final class AdminList {
 	}
 
 	/**
-	 * Adds the Upcoming, Past and Recurring tabs with counts.
+	 * Adds the Upcoming, Past, Recurring and Featured tabs with counts. The
+	 * Featured tab is left out while no event is featured.
 	 *
 	 * @param array<string, string> $views Existing tabs.
 	 * @return array<string, string>
@@ -209,13 +211,17 @@ final class AdminList {
 				admin_url( 'edit.php' )
 			);
 			$attrs = $key === $current ? ' class="current" aria-current="page"' : '';
+			$count = self::count( $key );
+			if ( 'featured' === $key && 0 === $count && $key !== $current ) {
+				continue; // No featured events yet: no empty tab.
+			}
 
 			$views[ 'datelark_' . $key ] = sprintf(
 				'<a href="%1$s"%2$s>%3$s <span class="count">(%4$s)</span></a>',
 				esc_url( $url ),
 				$attrs,
 				esc_html( $label ),
-				esc_html( number_format_i18n( self::count( $key ) ) )
+				esc_html( number_format_i18n( $count ) )
 			);
 		}
 		return $views;
@@ -304,6 +310,9 @@ final class AdminList {
 				break;
 			case 'recurring':
 				$clauses['where'] .= " AND EXISTS (SELECT 1 FROM {$wpdb->postmeta} dlr WHERE dlr.post_id = {$id} AND dlr.meta_key = '_datelark_rrule' AND dlr.meta_value <> '')";
+				break;
+			case 'featured':
+				$clauses['where'] .= $wpdb->prepare( " AND EXISTS (SELECT 1 FROM {$wpdb->postmeta} dlf WHERE dlf.post_id = {$id} AND dlf.meta_key = %s AND dlf.meta_value = '1')", Featured::META ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table and column names are core's.
 				break;
 		}
 

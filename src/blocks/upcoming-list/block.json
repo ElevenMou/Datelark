@@ -40,6 +40,10 @@
 			"type": "boolean",
 			"default": false
 		},
+		"onlyFeatured": {
+			"type": "boolean",
+			"default": false
+		},
 		"showSubscribe": {
 			"type": "boolean",
 			"default": true

@@ -487,6 +487,17 @@ class ImporterTest extends TestCase {
 		$this->assertGreaterThan( 0, $this->copy_of( 'event', $new ) );
 	}
 
+	public function test_featured_flag_is_copied_and_follows_the_source(): void {
+		$old = TecData::add_event( array( 'post_title' => 'Gala' ), array( '_tribe_featured' => '1' ) );
+		$this->import();
+		$copy = $this->copy_of( 'event', $old );
+		$this->assertTrue( \Datelark\Featured::is( $copy ) );
+
+		delete_post_meta( $old, '_tribe_featured' );
+		$this->import();
+		$this->assertFalse( \Datelark\Featured::is( $copy ), 'Cleared at the source, cleared here.' );
+	}
+
 	public function test_undo_keeps_venue_used_by_hand_made_event_and_edited_events(): void {
 		$venue = TecData::add_place( 'tribe_venue', 'Main Hall' );
 		$old   = TecData::add_event( array(), array( '_EventVenueID' => $venue ) );
