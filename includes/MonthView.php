@@ -84,22 +84,29 @@ final class MonthView {
 		if ( ! $this->c['colors'] ) {
 			return '';
 		}
-		if ( isset( $this->color_memo[ $event_id ] ) ) {
-			return $this->color_memo[ $event_id ];
+		if ( ! isset( $this->color_memo[ $event_id ] ) ) {
+			$this->color_memo[ $event_id ] = self::first_color( $event_id );
 		}
-		$color = '';
+		return $this->color_memo[ $event_id ];
+	}
+
+	/**
+	 * The color of an event's first colored category by name, or ''.
+	 *
+	 * @param int $event_id Event post ID.
+	 */
+	public static function first_color( int $event_id ): string {
 		$terms = get_the_terms( $event_id, PostTypes::CATEGORY );
 		if ( is_array( $terms ) ) {
 			usort( $terms, static fn( $a, $b ) => strcasecmp( $a->name, $b->name ) );
 			foreach ( $terms as $term ) {
 				$color = self::term_color( (int) $term->term_id );
 				if ( '' !== $color ) {
-					break;
+					return $color;
 				}
 			}
 		}
-		$this->color_memo[ $event_id ] = $color;
-		return $color;
+		return '';
 	}
 
 	/**
@@ -160,9 +167,28 @@ final class MonthView {
 			$classes[] = 'has-events';
 		}
 
-		$out = '<td class="' . esc_attr( implode( ' ', $classes ) ) . '"' . $current . '>'
-			. '<span class="datelark-month__date"><span aria-hidden="true">' . esc_html( (string) (int) substr( $day, 8, 2 ) ) . '</span>'
-			. '<span class="datelark-sr">' . esc_html( self::day_label( $day ) ) . '</span></span>';
+		$number = esc_html( (string) (int) substr( $day, 8, 2 ) );
+		if ( ! empty( $this->c['day_links'] ) ) {
+			// The day number opens the day view; its name says how busy the day is.
+			$label = $entries
+				? sprintf(
+					/* translators: 1: a day such as "Tuesday 2 February", 2: number of events. */
+					_n( '%1$s, %2$d event', '%1$s, %2$d events', count( $entries ), 'datelark' ),
+					self::day_label( $day ),
+					count( $entries )
+				)
+				: sprintf(
+					/* translators: %s: a day such as "Tuesday 2 February". */
+					__( '%s, no events', 'datelark' ),
+					self::day_label( $day )
+				);
+			$date = '<a class="datelark-month__date" href="' . esc_url( DayView::token( $day ) ) . '" rel="nofollow" aria-label="' . esc_attr( $label ) . '" data-wp-on--click="actions.go">'
+				. '<span aria-hidden="true">' . $number . '</span></a>';
+		} else {
+			$date = '<span class="datelark-month__date"><span aria-hidden="true">' . $number . '</span>'
+				. '<span class="datelark-sr">' . esc_html( self::day_label( $day ) ) . '</span></span>';
+		}
+		$out = '<td class="' . esc_attr( implode( ' ', $classes ) ) . '"' . $current . '>' . $date;
 
 		if ( $entries ) {
 			$shown = array_slice( $entries, 0, $this->c['max'] );

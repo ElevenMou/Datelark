@@ -24,9 +24,20 @@ final class Month {
 	public const MONTH_ARG = 'datelark_month';
 
 	/**
-	 * Address argument holding the view ("month" or "list").
+	 * Address argument holding the view ("month", "list" or "day").
 	 */
 	public const VIEW_ARG = 'datelark_view';
+
+	/**
+	 * Address argument holding the day (Y-m-d) of the day view. A calendar
+	 * with an ID reads `datelark_day_<id>` first.
+	 */
+	public const DAY_ARG = 'datelark_day';
+
+	/**
+	 * The views the block changes between in place, in switch order.
+	 */
+	public const VIEWS = array( 'month', 'list', 'day' );
 
 	/**
 	 * How long a rendered month is kept. The cache version also changes on
@@ -95,6 +106,90 @@ final class Month {
 	}
 
 	/**
+	 * The day argument of one calendar.
+	 *
+	 * @param string $calendar_id Calendar ID; '' for the shared argument.
+	 */
+	public static function day_arg( string $calendar_id ): string {
+		return '' !== $calendar_id ? self::DAY_ARG . '_' . $calendar_id : self::DAY_ARG;
+	}
+
+	/**
+	 * The views a calendar shows, from its "Views to show" setting, in
+	 * switch order. Every view when the setting is missing or empty.
+	 *
+	 * @param mixed $value The block's `views` attribute.
+	 * @return string[]
+	 */
+	public static function enabled_views( $value ): array {
+		$asked = is_array( $value ) ? array_map( 'strval', array_filter( $value, 'is_scalar' ) ) : self::VIEWS;
+		$views = array_values( array_intersect( self::VIEWS, $asked ) );
+		return $views ? $views : self::VIEWS;
+	}
+
+	/**
+	 * The block's default view, if it is one of the views shown, else the
+	 * first view shown.
+	 *
+	 * @param mixed    $value   The block's `defaultView` attribute.
+	 * @param string[] $enabled Views shown.
+	 */
+	public static function default_view( $value, array $enabled ): string {
+		$value = is_string( $value ) ? $value : 'month';
+		return in_array( $value, $enabled, true ) ? $value : $enabled[0];
+	}
+
+	/**
+	 * The day a visitor asked for in the day view (Y-m-d), or today.
+	 *
+	 * @param string             $calendar_id Calendar ID.
+	 * @param \DateTimeZone|null $tz          Time zone; the site's by default.
+	 */
+	public static function requested_day( string $calendar_id, ?\DateTimeZone $tz = null ): string {
+		foreach ( array_unique( array( self::day_arg( $calendar_id ), self::DAY_ARG ) ) as $arg ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only navigation.
+			$raw = isset( $_GET[ $arg ] ) && is_string( $_GET[ $arg ] ) ? sanitize_text_field( wp_unslash( $_GET[ $arg ] ) ) : '';
+			if ( Permalinks::is_day( $raw ) && (int) substr( $raw, 0, 4 ) >= 1970 && (int) substr( $raw, 0, 4 ) <= 2200 ) {
+				return $raw;
+			}
+		}
+		return Clock::now()->setTimezone( $tz ?? wp_timezone() )->format( 'Y-m-d' );
+	}
+
+	/**
+	 * Moves a day into the allowed months: from the first day of the first
+	 * month to the last day of the last month.
+	 *
+	 * @param string $day Y-m-d.
+	 * @param string $min First allowed month, Y-m.
+	 * @param string $max Last allowed month, Y-m.
+	 */
+	public static function clamp_day( string $day, string $min, string $max ): string {
+		[ $first, $last ] = self::day_bounds( $min, $max );
+		return max( $first, min( $last, $day ) );
+	}
+
+	/**
+	 * The first and last day (Y-m-d) of the allowed months.
+	 *
+	 * @param string $min First allowed month, Y-m.
+	 * @param string $max Last allowed month, Y-m.
+	 * @return array{0: string, 1: string}
+	 */
+	public static function day_bounds( string $min, string $max ): array {
+		return array( $min . '-01', gmdate( 'Y-m-t', (int) strtotime( $max . '-01 00:00:00 UTC' ) ) );
+	}
+
+	/**
+	 * The day before a Y-m-d day.
+	 *
+	 * @param string $day Y-m-d.
+	 */
+	public static function previous_day( string $day ): string {
+		return gmdate( 'Y-m-d', (int) strtotime( $day . ' 00:00:00 UTC -1 day' ) );
+	}
+
+	/**
 	 * The first day of the month a visitor asked for, or of this month.
 	 *
 	 * @param string             $calendar_id Calendar ID.
@@ -130,29 +225,56 @@ final class Month {
 	/**
 	 * The view a visitor asked for, or the block's default.
 	 *
-	 * @param string $calendar_id Calendar ID.
-	 * @param string $fallback    The block's default view.
-	 * @return string "month" or "list".
+	 * @param string        $calendar_id Calendar ID.
+	 * @param string        $fallback    The block's default view.
+	 * @param string[]|null $enabled     Views the calendar shows; month and list when null.
+	 * @return string One of the enabled views.
 	 */
-	public static function requested_view( string $calendar_id, string $fallback ): string {
+	public static function requested_view( string $calendar_id, string $fallback, ?array $enabled = null ): string {
+		$enabled = $enabled ?? array( 'month', 'list' );
 		foreach ( array_unique( array( self::view_arg( $calendar_id ), self::VIEW_ARG ) ) as $arg ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only navigation.
 			$raw = isset( $_GET[ $arg ] ) && is_string( $_GET[ $arg ] ) ? sanitize_key( wp_unslash( $_GET[ $arg ] ) ) : '';
-			if ( 'month' === $raw || 'list' === $raw ) {
+			if ( in_array( $raw, $enabled, true ) ) {
 				return $raw;
 			}
 		}
-		return 'list' === $fallback ? 'list' : 'month';
+		return in_array( $fallback, $enabled, true ) ? $fallback : ( $enabled[0] ?? 'month' );
 	}
 
 	/**
 	 * The views offered by a calendar's view switch, after add-ons had their say.
 	 *
-	 * @param array<string, array{label: string, url: string}> $views   Built-in views: month and list.
+	 * Built-in views the block's "Views to show" setting leaves out are
+	 * dropped, and a missing Day view is added after List, so a switch built
+	 * by an add-on offers the same built-in views as the calendar itself.
+	 *
+	 * @param array<string, array{label: string, url: string}> $views   Built-in views: month, list and day.
 	 * @param array<string, mixed>                             $context Calendar ID, month (Y-m), current view, query argument names, base address and block attributes.
 	 * @return array<string, array{label: string, url: string}> Clean views; the built-in ones if none is left.
 	 */
 	public static function views( array $views, array $context ): array {
+		$attributes = is_array( $context['attributes'] ?? null ) ? $context['attributes'] : array();
+		$enabled    = self::enabled_views( $attributes['views'] ?? null );
+		if ( ! isset( $views['day'] ) && in_array( 'day', $enabled, true ) && is_string( $context['view_arg'] ?? null ) && is_string( $context['base_url'] ?? null ) ) {
+			$views['day'] = array(
+				'label' => __( 'Day', 'datelark' ),
+				'url'   => add_query_arg( $context['view_arg'], 'day', $context['base_url'] ),
+			);
+		}
+		$ordered = array();
+		foreach ( self::VIEWS as $key ) {
+			if ( isset( $views[ $key ] ) && in_array( $key, $enabled, true ) ) {
+				$ordered[ $key ] = $views[ $key ];
+			}
+		}
+		foreach ( $views as $key => $view ) {
+			if ( ! in_array( $key, self::VIEWS, true ) ) {
+				$ordered[ $key ] = $view;
+			}
+		}
+		$views = $ordered;
+
 		/**
 		 * Filters the views offered by the Event Calendar block's view switch.
 		 *
@@ -164,7 +286,7 @@ final class Month {
 		 * @param array<string, mixed>                             $context {
 		 *     @type string $calendar_id Calendar ID, '' for the page's main calendar.
 		 *     @type string $month       Month shown, Y-m.
-		 *     @type string $view        View shown: month or list.
+		 *     @type string $view        View shown: month, list, day, or an add-on's view.
 		 *     @type string $view_arg    Query argument that picks this calendar's view.
 		 *     @type string $month_arg   Query argument that picks this calendar's month.
 		 *     @type string $base_url    The page's address without this calendar's arguments.
@@ -349,7 +471,7 @@ final class Month {
 	public static function robots( array $robots ): array {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only check of argument names.
 		foreach ( array_keys( $_GET ) as $name ) {
-			if ( is_string( $name ) && ( str_starts_with( $name, self::MONTH_ARG ) || str_starts_with( $name, self::VIEW_ARG ) ) ) {
+			if ( is_string( $name ) && ( str_starts_with( $name, self::MONTH_ARG ) || str_starts_with( $name, self::VIEW_ARG ) || str_starts_with( $name, self::DAY_ARG ) ) ) {
 				$robots['noindex'] = true;
 				$robots['follow']  = true;
 				unset( $robots['index'] );

@@ -47,6 +47,14 @@ const { state } = store( 'datelark/month', {
 
 			const context = getContext();
 			const url = new URL( link.href, window.location.href );
+			// A link inside the swapped region (a day number, "Next day with
+			// events") is gone after the swap: focus then goes to the heading.
+			// Read now, while the link is still on the page.
+			const heading = link.closest( '[data-wp-router-region]' )
+				? link
+						.closest( '.datelark-month' )
+						?.querySelector( '.datelark-month__title' )
+				: null;
 			context.loading = true;
 			try {
 				const { actions } =
@@ -62,18 +70,22 @@ const { state } = store( 'datelark/month', {
 				context.loading = false;
 			}
 
-			// "+2 more" leads to a day in the list: move focus there once the
-			// new region is on the page (the router renders it a frame later).
-			if ( url.hash ) {
-				yield new Promise( ( resolve ) =>
-					window.requestAnimationFrame( () =>
-						window.setTimeout( resolve )
-					)
-				);
-				document
-					.getElementById( decodeURIComponent( url.hash.slice( 1 ) ) )
-					?.focus();
+			if ( ! url.hash && ! heading ) {
+				return;
 			}
+			// Move focus once the new region is on the page (the router
+			// renders it a frame later): "+2 more" leads to a day in the list.
+			yield new Promise( ( resolve ) =>
+				window.requestAnimationFrame( () =>
+					window.setTimeout( resolve )
+				)
+			);
+			const target = url.hash
+				? document.getElementById(
+						decodeURIComponent( url.hash.slice( 1 ) )
+					)
+				: heading;
+			target?.focus();
 		} ),
 		*prefetch() {
 			const { ref } = getElement();
