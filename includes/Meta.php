@@ -106,6 +106,11 @@ final class Meta {
 					),
 				),
 			),
+			// Highlighted in lists and calendars; "Only featured events" lists show these alone.
+			'_datelark_featured'      => array(
+				'type'    => 'boolean',
+				'default' => false,
+			),
 			// iCalendar RRULE without the "RRULE:" prefix, e.g. FREQ=WEEKLY;BYDAY=TU,TH;UNTIL=20270630.
 			'_datelark_rrule'         => array(
 				'type'              => 'string',

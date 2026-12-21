@@ -134,9 +134,6 @@ final class TecMapper {
 		if ( self::is_yes( self::first( $meta, '_EventHideFromUpcoming' ) ) ) {
 			$warnings[] = self::warning( 'hidden', __( 'The event was hidden from event lists. Datelark has no such setting, so it shows in lists.', 'datelark' ) );
 		}
-		if ( self::is_yes( self::first( $meta, '_tribe_featured' ) ) ) {
-			$warnings[] = self::warning( 'featured', __( 'The event was marked as featured. Datelark has no such mark yet.', 'datelark' ) );
-		}
 
 		$thumbnail = absint( self::first( $meta, '_thumbnail_id' ) );
 
@@ -152,6 +149,9 @@ final class TecMapper {
 			'_datelark_status'        => $status,
 			'_datelark_rdates'        => $rdates,
 		);
+		if ( self::is_yes( self::first( $meta, '_tribe_featured' ) ) ) {
+			$fields[ Featured::META ] = true;
+		}
 		if ( $thumbnail ) {
 			$fields['_thumbnail_id'] = $thumbnail;
 		}

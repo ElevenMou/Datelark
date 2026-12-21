@@ -126,6 +126,9 @@ final class Details {
 		$notice = isset( $labels[ $status ] )
 			? '<p class="datelark-details__status is-' . esc_attr( $status ) . '"><strong>' . esc_html( $labels[ $status ] ) . '</strong></p>'
 			: '';
+		if ( Featured::is( $event_id ) ) {
+			$notice = '<p class="datelark-details__featured">' . Featured::label_html() . '</p>' . $notice;
+		}
 
 		if ( ! $items && '' === $notice ) {
 			return '';

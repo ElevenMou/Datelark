@@ -70,6 +70,11 @@ final class Rest {
 							'default'     => '',
 							'maxLength'   => 100,
 						),
+						'featured' => array(
+							'description' => __( 'Only featured events.', 'datelark' ),
+							'type'        => 'boolean',
+							'default'     => false,
+						),
 						'per_page' => array(
 							'type'    => 'integer',
 							'default' => 100,
@@ -294,7 +299,7 @@ final class Rest {
 	}
 
 	/**
-	 * GET /occurrences?start=&end=&cat=&venue=&per_page=&page=
+	 * GET /occurrences?start=&end=&cat=&venue=&featured=&per_page=&page=
 	 *
 	 * Returns published occurrences that overlap the range, soonest first,
 	 * with X-WP-Total and X-WP-TotalPages headers like core endpoints.
@@ -328,6 +333,9 @@ final class Rest {
 			'venue'      => (int) $request['venue'],
 			'search'     => (string) $request['search'],
 		);
+		if ( $request['featured'] ) {
+			$args['meta'] = Featured::query_meta();
+		}
 
 		$rows = Occurrences::between(
 			$from,
@@ -398,6 +406,7 @@ final class Rest {
 			'multi_day'   => $span['start_day'] !== $span['end_day'],
 			'timezone'    => Meta::event_timezone( $event_id )->getName(),
 			'status'      => 'cancelled' === get_post_meta( $event_id, '_datelark_status', true ) ? 'cancelled' : 'scheduled',
+			'featured'    => Featured::is( $event_id ),
 			'categories'  => $categories,
 			'venue'       => $venue,
 		);
@@ -461,6 +470,12 @@ final class Rest {
 					'description' => __( 'Event status.', 'datelark' ),
 					'type'        => 'string',
 					'enum'        => array( 'scheduled', 'cancelled' ),
+					'context'     => array( 'view' ),
+					'readonly'    => true,
+				),
+				'featured'    => array(
+					'description' => __( 'Whether the event is featured.', 'datelark' ),
+					'type'        => 'boolean',
 					'context'     => array( 'view' ),
 					'readonly'    => true,
 				),

@@ -275,14 +275,16 @@ class TecMapperTest extends TestCase {
 		$this->assertContains( 'venue_missing', $this->codes( $mapped ) );
 	}
 
-	public function test_hidden_and_featured_flags_are_reported_not_copied(): void {
+	public function test_hidden_flag_is_reported_and_featured_is_copied(): void {
 		$mapped = $this->event(
 			array(
 				'_EventHideFromUpcoming' => 'yes',
 				'_tribe_featured'        => '1',
 			)
 		);
-		$this->assertSame( array( 'hidden', 'featured' ), $this->codes( $mapped ) );
+		$this->assertSame( array( 'hidden' ), $this->codes( $mapped ) );
+		$this->assertTrue( $mapped['meta']['_datelark_featured'] );
+		$this->assertArrayNotHasKey( '_datelark_featured', $this->event()['meta'], 'Not featured: nothing written.' );
 	}
 
 	public function test_featured_image_keeps_the_same_attachment(): void {
