@@ -221,7 +221,7 @@ test.describe( 'Month calendar', () => {
 		);
 		expect( await axeViolations( page ) ).toEqual( [] );
 
-		await page.getByRole( 'link', { name: 'List' } ).click();
+		await page.getByRole( 'link', { name: 'List', exact: true } ).click();
 		await expect( page ).toHaveURL( /datelark_view_e2e=list/ );
 		expect( await axeViolations( page ) ).toEqual( [] );
 	} );

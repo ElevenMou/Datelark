@@ -63,6 +63,8 @@ Keys of `$args` (anything else is dropped):
 | `venue`      | int                   | Venue post ID.                                               |
 | `search`     | string                | Words the title or description contains (up to 100 chars).  |
 | `meta`       | array<string, string> | Event meta key => exact value; every pair must match. Keys go through `sanitize_key()`, so use lowercase keys. |
+| `from_utc`   | string                | `Y-m-d H:i:s` UTC. Narrows the range: only occurrences that end at or after it. Never widens it. |
+| `to_utc`     | string                | `Y-m-d H:i:s` UTC. Narrows the range: only occurrences that start before it. Never widens it. |
 | `limit`      | int                   | Most rows, default 500. Ignored for counts.                  |
 | `offset`     | int                   | Rows to skip. Ignored for counts.                            |
 
@@ -213,3 +215,30 @@ owner. Do not call `wp_update_post()` on the copy: that changes its modified
 date, and the next import run would keep it as "edited by you". Values only
 added here are not part of the copy's fingerprint, so a later run skips an
 event whose own fields did not change.
+
+## Helpers that stay stable
+
+Datelark Pro builds its week and photo views from these public methods.
+Their names, arguments and return values are kept from version 1.1.0 on.
+A breaking change waits for a major version and is listed in the
+changelog.
+
+- `Clock::now()`: the current time in UTC. Tests can freeze it.
+- `Month::calendar_id()`, `Month::month_arg()`, `Month::view_arg()`,
+  `Month::MONTH_ARG`, `Month::VIEW_ARG`: a calendar's ID and its address
+  arguments.
+- `Month::week_start()`, `Month::next_day()`, `Month::range()`: the first day
+  of the week, the next day (Y-m-d), and the first and last months with
+  events.
+- `Month::place()`: places occurrences on the days they cover, long events
+  first.
+- `Month::cached()`: caches markup under the month cache, so it is cleared
+  whenever an event changes.
+- `Month::views()`: the view switch, after `datelark_calendar_views`.
+- `MonthView::prime()`, `MonthView::term_color()`, `MonthView::when()`,
+  `MonthView::day_label()`, `MonthView::COLOR_META`: cache priming, category
+  colors, and the date and time texts.
+- `Blocks::category_ids()`, `Blocks::prime_list_caches()`: the category filter
+  and cache priming for lists.
+- `Permalinks::occurrence_url()`: the address of one occurrence.
+- `Details::span()`: the first and last local day of an occurrence.
