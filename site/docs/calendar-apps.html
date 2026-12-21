@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calendar apps | Datelark</title>
+<meta name="description" content="Add a single date or subscribe to a changing calendar.">
+<link rel="icon" type="image/png" href="../assets/favicon.png">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap header-inner">
+<a class="brand" href="../"><img src="../assets/icon.png" alt="" width="40" height="40"><span>Datelark</span></a>
+<nav aria-label="Main"><ul><li><a href="../">Home</a></li><li><a href="./">Documentation</a></li><li><a href="https://github.com/ElevenMou/Datelark">GitHub</a></li></ul></nav>
+</div></header>
+<div class="docs-layout wrap">
+<nav class="docs-nav" aria-label="Documentation"><p>Documentation</p><ul><li><a href="./">Documentation</a></li>
+<li><a href="getting-started.html">Getting started</a></li>
+<li><a href="events.html">Manage events</a></li>
+<li><a href="recurrence.html">Recurring events</a></li>
+<li><a href="blocks.html">Blocks and views</a></li>
+<li><a href="patterns.html">Patterns and templates</a></li>
+<li><a href="calendar-apps.html" aria-current="page">Calendar apps</a></li>
+<li><a href="migration.html">Import from The Events Calendar</a></li>
+<li><a href="faq.html">Troubleshooting and FAQ</a></li>
+<li><a href="developer.html">Developer reference</a></li></ul></nav>
+<main id="main" class="docs-content">
+<p class="breadcrumb"><a href="./">Documentation</a> / Calendar apps</p>
+<h1>Calendar apps</h1>
+<p class="docs-lead">Add a single date or subscribe to a changing calendar.</p>
+<h2>Add one event</h2>
+<p>On an upcoming event's page, use the calendar links to add that date to Google Calendar, Outlook (Microsoft 365), Outlook.com or download an <code>.ics</code> file. Open the file in Apple Calendar or another compatible calendar app.</p>
+<figure><img src="../assets/screenshot-4.png" alt="Event page showing details and Add to calendar links" loading="lazy"><figcaption>Each date has its own calendar links.</figcaption></figure>
+<h2>Subscribe to updates</h2>
+<p>Under the calendar or Upcoming Events block, open <strong>Subscribe to calendar</strong>. Choose a calendar app or copy the feed address into your app's subscription feature. Enable <strong>Show subscribe links</strong> in the block settings if the menu is hidden.</p>
+<p>The main feed normally uses <code>/events/feed/datelark-ics/</code>. A category feed uses <code>/event-category/category-name/feed/datelark-ics/</code>. Replace the category name with its URL slug and use your site's domain.</p>
+<p>Feeds include public published dates from the past 30 days through the coming year. Calendar apps refresh subscriptions on their own schedules, so changes may take time to appear. An imported <code>.ics</code> file is a snapshot and does not subscribe the app.</p>
+<h2>Time zones</h2>
+<p>Datelark uses the event's time zone to identify the moment of the event. The calendar app can display it in the subscriber's local time zone.</p>
+<div class="next-guide"><a href="migration.html">Next guide: Import from The Events Calendar →</a></div>
+</main>
+</div>
+<footer class="site-footer"><div class="wrap"><p><a href="../">Datelark home</a> · <a href="https://github.com/ElevenMou/Datelark/discussions">Get help</a></p></div></footer>
+</body>
+</html>

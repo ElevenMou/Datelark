@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Troubleshooting and FAQ | Datelark</title>
+<meta name="description" content="Find answers to common setup, display and calendar questions.">
+<link rel="icon" type="image/png" href="../assets/favicon.png">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap header-inner">
+<a class="brand" href="../"><img src="../assets/icon.png" alt="" width="40" height="40"><span>Datelark</span></a>
+<nav aria-label="Main"><ul><li><a href="../">Home</a></li><li><a href="./">Documentation</a></li><li><a href="https://github.com/ElevenMou/Datelark">GitHub</a></li></ul></nav>
+</div></header>
+<div class="docs-layout wrap">
+<nav class="docs-nav" aria-label="Documentation"><p>Documentation</p><ul><li><a href="./">Documentation</a></li>
+<li><a href="getting-started.html">Getting started</a></li>
+<li><a href="events.html">Manage events</a></li>
+<li><a href="recurrence.html">Recurring events</a></li>
+<li><a href="blocks.html">Blocks and views</a></li>
+<li><a href="patterns.html">Patterns and templates</a></li>
+<li><a href="calendar-apps.html">Calendar apps</a></li>
+<li><a href="migration.html">Import from The Events Calendar</a></li>
+<li><a href="faq.html" aria-current="page">Troubleshooting and FAQ</a></li>
+<li><a href="developer.html">Developer reference</a></li></ul></nav>
+<main id="main" class="docs-content">
+<p class="breadcrumb"><a href="./">Documentation</a> / Troubleshooting and FAQ</p>
+<h1>Troubleshooting and FAQ</h1>
+<p class="docs-lead">Find answers to common setup, display and calendar questions.</p>
+<h2>My events do not appear</h2>
+<p>Check that the event is published and its date is within the calendar's visible range. For Upcoming Events, check category filters and <strong>Only featured events</strong>. For the month calendar, check <strong>Show events that have ended</strong>.</p>
+<h2>Why is a repeat date missing?</h2>
+<p>Check the end condition, selected weekdays, skipped dates and any one-date edits. Months without the selected day are skipped. Review <strong>Next dates</strong> in the event editor.</p>
+<h2>Why is the time different in my calendar app?</h2>
+<p>Check the event's time zone and the calendar app's local zone. Calendar apps can show the same event in a different local time.</p>
+<h2>Why has my subscription not updated?</h2>
+<p>Calendar apps refresh feeds on their own schedules. Confirm you subscribed to the feed address and that the event is publicly published. A downloaded <code>.ics</code> file does not refresh.</p>
+<h2>Does Datelark work with my theme?</h2>
+<p>Block themes can customize Datelark's event templates. Classic themes receive automatic event details. See <a href="patterns.html">Patterns and templates</a> for layout options.</p>
+<h2>What about search engines and privacy?</h2>
+<p>Datelark outputs event structured data for each date and integrates with Yoast SEO and Rank Math. Feeds exclude drafts, private, scheduled and password-protected events. The plugin does not set visitor cookies or load external scripts, fonts or images.</p>
+<h2>Where can I get help?</h2>
+<p>Ask usage questions in <a href="https://github.com/ElevenMou/Datelark/discussions">GitHub Discussions</a> or report a bug in <a href="https://github.com/ElevenMou/Datelark/issues">GitHub Issues</a>. Include your WordPress, PHP and Datelark versions and steps to reproduce the problem. For sensitive reports, email <a href="mailto:contact@moussasaidi.dev">contact@moussasaidi.dev</a> privately.</p>
+<div class="next-guide"><a href="developer.html">Next guide: Developer reference →</a></div>
+</main>
+</div>
+<footer class="site-footer"><div class="wrap"><p><a href="../">Datelark home</a> · <a href="https://github.com/ElevenMou/Datelark/discussions">Get help</a></p></div></footer>
+</body>
+</html>
