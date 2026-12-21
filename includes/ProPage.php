@@ -34,7 +34,7 @@ final class ProPage {
 	/**
 	 * More about Pro on the plugin's site.
 	 */
-	public const LEARN_MORE_URL = 'https://elevenmou.github.io/Datelark/';
+	public const LEARN_MORE_URL = 'https://elevenmou.github.io/Datelark/#pro';
 
 	/**
 	 * Price shown on the page. Change it here when the plans change.
