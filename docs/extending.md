@@ -113,10 +113,15 @@ cached and cleared whenever an event, category or venue changes.
 
 ### `datelark_calendar_views` (filter)
 
-Filters the links in the Event Calendar block's view switch. Month and List
-change in place without a page load; any other view is a plain link, and the
-add-on that adds it renders it (for example from `pre_render_block` when the
-calendar's view argument holds its key).
+Filters the links in the Event Calendar block's view switch. The built-in
+views (Month, List and Day) change in place without a page load; any other
+view is a plain link, and the add-on that adds it renders it (for example from
+`pre_render_block` when the calendar's view argument holds its key).
+
+`Month::views()` runs the filter. Before it does, it drops the built-in views
+the block's "Views to show" setting leaves out, and adds a Day link when one
+is missing, so a switch an add-on builds for its own view offers the same
+built-in views as the calendar.
 
 | Argument   | Type  | Notes                                       |
 | ---------- | ----- | ------------------------------------------- |
@@ -124,9 +129,13 @@ calendar's view argument holds its key).
 | `$context` | array | See the keys below.                         |
 
 `$context` keys: `calendar_id` (`''` for the page's main calendar), `month`
-(`Y-m`), `view` (`month` or `list`), `view_arg` and `month_arg` (the query
-arguments of this calendar), `base_url` (the page address without them) and
-`attributes` (the block's attributes).
+(`Y-m`), `view` (`month`, `list`, `day`, or an add-on's view), `view_arg` and
+`month_arg` (the query arguments of this calendar), `base_url` (the page
+address without them) and `attributes` (the block's attributes; `views` lists
+the built-in views it shows).
+
+The day view reads its day (`Y-m-d`) from `datelark_day_<calendar ID>`, or
+`datelark_day` (`Month::day_arg()`).
 
 ```php
 add_filter( 'datelark_calendar_views', function ( array $views, array $context ) {

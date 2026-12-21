@@ -16,6 +16,7 @@
 
 use Datelark\Blocks;
 use Datelark\Clock;
+use Datelark\DayView;
 use Datelark\Meta;
 use Datelark\Month;
 use Datelark\MonthView;
@@ -29,8 +30,9 @@ $datelark_tz         = wp_timezone();
 $datelark_utc        = new DateTimeZone( 'UTC' );
 $datelark_month      = Month::requested_month( $datelark_id, $datelark_tz );
 $datelark_this_month = Month::this_month( $datelark_tz );
-$datelark_default    = 'list' === ( $attributes['defaultView'] ?? 'month' ) ? 'list' : 'month';
-$datelark_view       = Month::requested_view( $datelark_id, $datelark_default );
+$datelark_enabled    = Month::enabled_views( $attributes['views'] ?? null );
+$datelark_default    = Month::default_view( $attributes['defaultView'] ?? 'month', $datelark_enabled );
+$datelark_view       = Month::requested_view( $datelark_id, $datelark_default, $datelark_enabled );
 $datelark_week_start = Month::week_start( $attributes['startOfWeek'] ?? -1 );
 $datelark_max        = min( 10, max( 1, (int) ( $attributes['maxPerDay'] ?? 3 ) ) );
 $datelark_cats       = Blocks::category_ids( $attributes['categories'] ?? array() );
@@ -38,88 +40,166 @@ $datelark_show_past  = (bool) ( $attributes['showPast'] ?? true );
 $datelark_colors     = (bool) ( $attributes['showColors'] ?? true );
 
 // Only months from the first to the last with events are shown, so odd
-// addresses cannot fill the cache with empty months.
-[ $datelark_min, $datelark_max_month ] = Month::allowed( $datelark_this_month );
-$datelark_month                        = Month::clamp( $datelark_month, $datelark_min, $datelark_max_month );
-$datelark_grid                         = Month::grid( $datelark_month, $datelark_week_start );
-$datelark_title                        = (string) wp_date( _x( 'F Y', 'calendar month heading', 'datelark' ), $datelark_month->getTimestamp(), $datelark_tz );
+// addresses cannot fill the cache with empty months or days.
+[ $datelark_min, $datelark_max_month ]      = Month::allowed( $datelark_this_month );
+$datelark_today                             = Clock::now()->setTimezone( $datelark_tz )->format( 'Y-m-d' );
+[ $datelark_first_day, $datelark_last_day ] = Month::day_bounds( $datelark_min, $datelark_max_month );
+if ( 'day' === $datelark_view ) {
+	// The day view shows one day; the month around it is the one the other views open on.
+	$datelark_day   = Month::clamp_day( Month::requested_day( $datelark_id, $datelark_tz ), $datelark_min, $datelark_max_month );
+	$datelark_month = new DateTimeImmutable( substr( $datelark_day, 0, 7 ) . '-01', $datelark_tz );
+} else {
+	$datelark_month = Month::clamp( $datelark_month, $datelark_min, $datelark_max_month );
+	// The Day button opens today when it is in the month shown, else the month's first day.
+	$datelark_day = substr( $datelark_today, 0, 7 ) === $datelark_month->format( 'Y-m' ) ? $datelark_today : $datelark_month->format( 'Y-m-d' );
+}
+$datelark_grid  = Month::grid( $datelark_month, $datelark_week_start );
+$datelark_title = (string) wp_date( _x( 'F Y', 'calendar month heading', 'datelark' ), $datelark_month->getTimestamp(), $datelark_tz );
 
 // Addresses keep the page's other arguments and drop this calendar's own.
 $datelark_month_arg = Month::month_arg( $datelark_id );
 $datelark_view_arg  = Month::view_arg( $datelark_id );
-$datelark_base      = remove_query_arg( array_unique( array( $datelark_month_arg, $datelark_view_arg, Month::MONTH_ARG, Month::VIEW_ARG ) ) );
-$datelark_url       = static function ( DateTimeImmutable $month, string $view ) use ( $datelark_base, $datelark_month_arg, $datelark_view_arg, $datelark_this_month, $datelark_default ): string {
+$datelark_day_arg   = Month::day_arg( $datelark_id );
+$datelark_base      = remove_query_arg( array_unique( array( $datelark_month_arg, $datelark_view_arg, $datelark_day_arg, Month::MONTH_ARG, Month::VIEW_ARG, Month::DAY_ARG ) ) );
+$datelark_url       = static function ( DateTimeImmutable $month, string $view, string $day = '' ) use ( $datelark_base, $datelark_month_arg, $datelark_view_arg, $datelark_day_arg, $datelark_this_month, $datelark_default, $datelark_today ): string {
+	// The day view names its day; the other views name their month.
 	$args = array(
-		$datelark_month_arg => $month->format( 'Y-m' ) === $datelark_this_month->format( 'Y-m' ) ? false : $month->format( 'Y-m' ),
+		$datelark_month_arg => 'day' === $view || $month->format( 'Y-m' ) === $datelark_this_month->format( 'Y-m' ) ? false : $month->format( 'Y-m' ),
 		$datelark_view_arg  => $view === $datelark_default ? false : $view,
+		$datelark_day_arg   => 'day' === $view && '' !== $day && $day !== $datelark_today ? $day : false,
 	);
 	return add_query_arg( array_filter( $args ), $datelark_base );
 };
+$datelark_day_url   = static fn( string $day ): string => $datelark_url( new DateTimeImmutable( substr( $day, 0, 7 ) . '-01', $datelark_tz ), 'day', $day );
 
-// Previous and next stop at the first and last month with events.
-$datelark_prev_month = $datelark_month->modify( '-1 month' );
-$datelark_next_month = $datelark_month->modify( '+1 month' );
-$datelark_prev       = $datelark_prev_month->format( 'Y-m' ) >= $datelark_min ? $datelark_url( $datelark_prev_month, $datelark_view ) : null;
-$datelark_next       = $datelark_next_month->format( 'Y-m' ) <= $datelark_max_month ? $datelark_url( $datelark_next_month, $datelark_view ) : null;
+// Previous and next stop at the first and last month (or day) with events.
 $datelark_month_name = static fn( DateTimeImmutable $month ): string => (string) wp_date( _x( 'F Y', 'calendar month heading', 'datelark' ), $month->getTimestamp(), $datelark_tz );
+if ( 'day' === $datelark_view ) {
+	$datelark_prev_day = Month::previous_day( $datelark_day );
+	$datelark_next_day = Month::next_day( $datelark_day );
+	$datelark_prev     = $datelark_prev_day >= $datelark_first_day ? $datelark_day_url( $datelark_prev_day ) : null;
+	$datelark_next     = $datelark_next_day <= $datelark_last_day ? $datelark_day_url( $datelark_next_day ) : null;
+	/* translators: Date format for the day view heading, see https://www.php.net/manual/datetime.format.php */
+	$datelark_title = Blocks::format_local( $datelark_day . ' 00:00:00', _x( 'l j F Y', 'calendar day heading', 'datelark' ) );
+	/* translators: %s: a day such as "Tuesday 2 February". */
+	$datelark_prev_label = sprintf( __( 'Previous day, %s', 'datelark' ), MonthView::day_label( $datelark_prev_day ) );
+	/* translators: %s: a day such as "Thursday 4 February". */
+	$datelark_next_label = sprintf( __( 'Next day, %s', 'datelark' ), MonthView::day_label( $datelark_next_day ) );
+} else {
+	$datelark_prev_month = $datelark_month->modify( '-1 month' );
+	$datelark_next_month = $datelark_month->modify( '+1 month' );
+	$datelark_prev       = $datelark_prev_month->format( 'Y-m' ) >= $datelark_min ? $datelark_url( $datelark_prev_month, $datelark_view ) : null;
+	$datelark_next       = $datelark_next_month->format( 'Y-m' ) <= $datelark_max_month ? $datelark_url( $datelark_next_month, $datelark_view ) : null;
+	/* translators: %s: a month and year, such as "January 2027". */
+	$datelark_prev_label = sprintf( __( 'Previous month, %s', 'datelark' ), $datelark_month_name( $datelark_prev_month ) );
+	/* translators: %s: a month and year, such as "March 2027". */
+	$datelark_next_label = sprintf( __( 'Next month, %s', 'datelark' ), $datelark_month_name( $datelark_next_month ) );
+}
 
-$datelark_today = Clock::now()->setTimezone( $datelark_tz )->format( 'Y-m-d' );
-$datelark_list  = $datelark_url( $datelark_month, 'list' );
+$datelark_list      = $datelark_url( $datelark_month, 'list' );
+$datelark_day_links = in_array( 'day', $datelark_enabled, true );
+$datelark_query     = array( 'categories' => $datelark_cats );
 
-$datelark_inner = Month::cached(
-	array(
-		'id'     => $datelark_id,
-		'month'  => $datelark_month->format( 'Y-m' ),
-		'view'   => $datelark_view,
-		'week'   => $datelark_week_start,
-		'max'    => $datelark_max,
-		'cats'   => $datelark_cats,
-		'past'   => $datelark_show_past ? 1 : Clock::now()->format( 'Y-m-d H' ),
-		'colors' => $datelark_colors,
-		'today'  => $datelark_today,
-		'title'  => $datelark_title,
-	),
-	static function () use ( $datelark_grid, $datelark_month, $datelark_utc, $datelark_cats, $datelark_show_past, $datelark_max, $datelark_colors, $datelark_today, $datelark_id, $datelark_title, $datelark_view ): string {
-		$rows = Occurrences::between(
-			$datelark_grid['start']->setTimezone( $datelark_utc )->format( Meta::DATETIME_FORMAT ),
-			$datelark_grid['end']->setTimezone( $datelark_utc )->format( Meta::DATETIME_FORMAT ),
-			array( 'categories' => $datelark_cats )
-		);
-		if ( ! $datelark_show_past ) {
+if ( 'day' === $datelark_view ) {
+	$datelark_inner = Month::cached(
+		array(
+			'id'     => $datelark_id,
+			'day'    => $datelark_day,
+			'view'   => 'day',
+			'cats'   => $datelark_cats,
+			'past'   => $datelark_show_past ? 1 : Clock::now()->format( 'Y-m-d H' ),
+			'colors' => $datelark_colors,
+			'last'   => $datelark_last_day,
+		),
+		static function () use ( $datelark_day, $datelark_tz, $datelark_utc, $datelark_query, $datelark_show_past, $datelark_colors, $datelark_last_day ): string {
+			// A day either side: events are placed on the days of their own time zone.
+			$from = new DateTimeImmutable( Month::previous_day( $datelark_day ), $datelark_tz );
+			$to   = new DateTimeImmutable( Month::next_day( Month::next_day( $datelark_day ) ), $datelark_tz );
 			$now  = Clock::now()->format( Meta::DATETIME_FORMAT );
-			$rows = array_values( array_filter( $rows, static fn( $row ) => $row->end_utc >= $now ) );
+			$rows = Occurrences::between( $from->setTimezone( $datelark_utc )->format( Meta::DATETIME_FORMAT ), $to->setTimezone( $datelark_utc )->format( Meta::DATETIME_FORMAT ), $datelark_query );
+			if ( ! $datelark_show_past ) {
+				$rows = array_values( array_filter( $rows, static fn( $row ) => $row->end_utc >= $now ) );
+			}
+			MonthView::prime( $rows );
+			Blocks::prime_list_caches( $rows, true );
+			$entries = Month::place( $rows, $datelark_day, Month::next_day( $datelark_day ) )[ $datelark_day ] ?? array();
+
+			// An empty day points to the next day that has events.
+			$next = '';
+			if ( ! $entries ) {
+				$after = ( new DateTimeImmutable( Month::next_day( $datelark_day ), $datelark_tz ) )->setTimezone( $datelark_utc )->format( Meta::DATETIME_FORMAT );
+				$after = $datelark_show_past ? $after : max( $after, $now );
+				$soon  = Occurrences::between( $after, gmdate( Meta::DATETIME_FORMAT, (int) strtotime( $after . ' UTC +3 years' ) ), array( 'limit' => 1 ) + $datelark_query );
+				if ( $soon ) {
+					$next = max( Month::next_day( $datelark_day ), substr( (string) $soon[0]->start_local, 0, 10 ) );
+					$next = $next <= $datelark_last_day ? $next : '';
+				}
+			}
+			return DayView::html( $datelark_day, $entries, $next, $datelark_colors );
 		}
-		MonthView::prime( $rows );
+	);
+} else {
+	$datelark_inner = Month::cached(
+		array(
+			'id'       => $datelark_id,
+			'month'    => $datelark_month->format( 'Y-m' ),
+			'view'     => $datelark_view,
+			'week'     => $datelark_week_start,
+			'max'      => $datelark_max,
+			'cats'     => $datelark_cats,
+			'past'     => $datelark_show_past ? 1 : Clock::now()->format( 'Y-m-d H' ),
+			'colors'   => $datelark_colors,
+			'today'    => $datelark_today,
+			'title'    => $datelark_title,
+			'dayLinks' => $datelark_day_links,
+		),
+		static function () use ( $datelark_grid, $datelark_month, $datelark_utc, $datelark_query, $datelark_show_past, $datelark_max, $datelark_colors, $datelark_today, $datelark_id, $datelark_title, $datelark_view, $datelark_day_links ): string {
+			$rows = Occurrences::between(
+				$datelark_grid['start']->setTimezone( $datelark_utc )->format( Meta::DATETIME_FORMAT ),
+				$datelark_grid['end']->setTimezone( $datelark_utc )->format( Meta::DATETIME_FORMAT ),
+				$datelark_query
+			);
+			if ( ! $datelark_show_past ) {
+				$now  = Clock::now()->format( Meta::DATETIME_FORMAT );
+				$rows = array_values( array_filter( $rows, static fn( $row ) => $row->end_utc >= $now ) );
+			}
+			MonthView::prime( $rows );
 
-		$view = new MonthView(
-			array(
-				'month'    => $datelark_month,
-				'start'    => $datelark_grid['start'],
-				'end'      => $datelark_grid['end'],
-				'days'     => Month::place( $rows, $datelark_grid['start']->format( 'Y-m-d' ), $datelark_grid['end']->format( 'Y-m-d' ) ),
-				'today'    => $datelark_today,
-				'max'      => $datelark_max,
-				'colors'   => $datelark_colors,
-				'list_url' => MonthView::LIST_URL_TOKEN,
-				'id'       => $datelark_id,
-				'title'    => $datelark_title,
-			)
-		);
+			$view = new MonthView(
+				array(
+					'month'     => $datelark_month,
+					'start'     => $datelark_grid['start'],
+					'end'       => $datelark_grid['end'],
+					'days'      => Month::place( $rows, $datelark_grid['start']->format( 'Y-m-d' ), $datelark_grid['end']->format( 'Y-m-d' ) ),
+					'today'     => $datelark_today,
+					'max'       => $datelark_max,
+					'colors'    => $datelark_colors,
+					'list_url'  => MonthView::LIST_URL_TOKEN,
+					'id'        => $datelark_id,
+					'title'     => $datelark_title,
+					'day_links' => $datelark_day_links,
+				)
+			);
 
-		// The month view also carries the list, which takes over on narrow screens.
-		return 'list' === $datelark_view ? $view->agenda() : $view->grid() . $view->agenda();
-	}
-);
-// The cached markup holds a stand-in for the list address, which depends on
-// the page's own address and is filled in on every render.
+			// The month view also carries the list, which takes over on narrow screens.
+			return 'list' === $datelark_view ? $view->agenda() : $view->grid() . $view->agenda();
+		}
+	);
+}
+// The cached markup holds stand-ins for the list and day addresses, which
+// depend on the page's own address and are filled in on every render.
 $datelark_inner = str_replace( esc_url( MonthView::LIST_URL_TOKEN ), esc_url( $datelark_list ), $datelark_inner );
+$datelark_inner = DayView::fill_urls( $datelark_inner, $datelark_day_url );
 
 $datelark_key = '' !== $datelark_id ? $datelark_id : 'main';
 if ( 'list' === $datelark_view ) {
 	/* translators: %s: a month and year, such as "February 2027". */
 	$datelark_announce = sprintf( __( 'Now showing %s as a list', 'datelark' ), $datelark_title );
+} elseif ( 'day' === $datelark_view ) {
+	/* translators: %s: a month and year, such as "February 2027", or a day, such as "Wednesday 3 February". */
+	$datelark_announce = sprintf( __( 'Now showing %s', 'datelark' ), MonthView::day_label( $datelark_day ) );
 } else {
-	/* translators: %s: a month and year, such as "February 2027". */
+	/* translators: %s: a month and year, such as "February 2027", or a day, such as "Wednesday 3 February". */
 	$datelark_announce = sprintf( __( 'Now showing %s', 'datelark' ), $datelark_title );
 }
 
@@ -128,21 +208,19 @@ $datelark_calendar = array(
 	'announce'  => $datelark_announce,
 	'prev'      => $datelark_prev,
 	'next'      => $datelark_next,
-	/* translators: %s: a month and year, such as "January 2027". */
-	'prevLabel' => sprintf( __( 'Previous month, %s', 'datelark' ), $datelark_month_name( $datelark_prev_month ) ),
-	/* translators: %s: a month and year, such as "March 2027". */
-	'nextLabel' => sprintf( __( 'Next month, %s', 'datelark' ), $datelark_month_name( $datelark_next_month ) ),
-	'monthUrl'  => $datelark_url( $datelark_month, 'month' ),
-	'listUrl'   => $datelark_list,
+	'prevLabel' => $datelark_prev_label,
+	'nextLabel' => $datelark_next_label,
 	'view'      => $datelark_view,
-	'isList'    => 'list' === $datelark_view,
-	'isMonth'   => 'list' !== $datelark_view,
 	// null removes the attribute; "true" marks a button that goes nowhere.
 	'prevOff'   => null === $datelark_prev ? 'true' : null,
 	'nextOff'   => null === $datelark_next ? 'true' : null,
-	'monthNow'  => 'list' === $datelark_view ? null : 'page',
-	'listNow'   => 'list' === $datelark_view ? 'page' : null,
 );
+// For each view: its address, whether it is shown (isMonth...) and aria-current.
+foreach ( Month::VIEWS as $datelark_each ) {
+	$datelark_calendar[ $datelark_each . 'Url' ]           = 'day' === $datelark_each ? $datelark_day_url( $datelark_day ) : $datelark_url( $datelark_month, $datelark_each );
+	$datelark_calendar[ 'is' . ucfirst( $datelark_each ) ] = $datelark_each === $datelark_view;
+	$datelark_calendar[ $datelark_each . 'Now' ]           = $datelark_each === $datelark_view ? 'page' : null;
+}
 wp_interactivity_state( 'datelark/month', array( 'calendars' => array( $datelark_key => $datelark_calendar ) ) );
 
 $datelark_context = array(
@@ -180,7 +258,11 @@ $datelark_views = Month::views(
 		),
 		'list'  => array(
 			'label' => __( 'List', 'datelark' ),
-			'url'   => $datelark_list,
+			'url'   => $datelark_calendar['listUrl'],
+		),
+		'day'   => array(
+			'label' => __( 'Day', 'datelark' ),
+			'url'   => $datelark_calendar['dayUrl'],
 		),
 	),
 	array(
@@ -208,16 +290,18 @@ $datelark_view_link = static function ( string $view, string $href, string $labe
 	data-wp-watch="callbacks.sync"
 	data-wp-class--is-view-list="<?php echo esc_attr( $datelark_path . 'isList' ); ?>"
 	data-wp-class--is-view-month="<?php echo esc_attr( $datelark_path . 'isMonth' ); ?>"
+	data-wp-class--is-view-day="<?php echo esc_attr( $datelark_path . 'isDay' ); ?>"
 >
 	<div class="datelark-month__header">
 		<?php echo $datelark_nav( 'prev', $datelark_prev, $datelark_calendar['prevLabel'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-		<h2 class="datelark-month__title" data-wp-text="<?php echo esc_attr( $datelark_path . 'title' ); ?>"><?php echo esc_html( $datelark_title ); ?></h2>
+		<h2 class="datelark-month__title" tabindex="-1" data-wp-text="<?php echo esc_attr( $datelark_path . 'title' ); ?>"><?php echo esc_html( $datelark_title ); ?></h2>
 		<?php echo $datelark_nav( 'next', $datelark_next, $datelark_calendar['nextLabel'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+		<?php if ( count( $datelark_views ) > 1 ) : ?>
 		<nav class="datelark-month__views" aria-label="<?php esc_attr_e( 'Calendar view', 'datelark' ); ?>">
 			<?php
 			foreach ( $datelark_views as $datelark_view_key => $datelark_view_item ) {
-				if ( 'month' === $datelark_view_key || 'list' === $datelark_view_key ) {
-					// Month and list change in place through the router.
+				if ( in_array( $datelark_view_key, Month::VIEWS, true ) ) {
+					// Built-in views change in place through the router.
 					echo $datelark_view_link( $datelark_view_key, $datelark_view_item['url'], $datelark_view_item['label'], $datelark_view_key === $datelark_view ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				} else {
 					// Views added by add-ons load their own page.
@@ -226,6 +310,7 @@ $datelark_view_link = static function ( string $view, string $href, string $labe
 			}
 			?>
 		</nav>
+		<?php endif; ?>
 	</div>
 	<p class="datelark-sr" role="status" data-wp-text="context.announcement"></p>
 	<div

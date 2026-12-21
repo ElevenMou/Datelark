@@ -5,6 +5,8 @@ import {
 	store as blockEditorStore,
 } from '@wordpress/block-editor';
 import {
+	BaseControl,
+	CheckboxControl,
 	PanelBody,
 	RangeControl,
 	SelectControl,
@@ -21,6 +23,19 @@ const WEEKDAYS = [
 	{ label: __( 'Monday', 'datelark' ), value: 1 },
 	{ label: __( 'Saturday', 'datelark' ), value: 6 },
 ];
+
+/**
+ * The views the calendar can show, in switch order.
+ *
+ * @return {Array<{value: string, label: string}>} Views.
+ */
+function viewOptions() {
+	return [
+		{ value: 'month', label: __( 'Month', 'datelark' ) },
+		{ value: 'list', label: __( 'List', 'datelark' ) },
+		{ value: 'day', label: __( 'Day', 'datelark' ) },
+	];
+}
 
 /**
  * A short random ID that names this calendar's month in the address and its
@@ -47,6 +62,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 		startOfWeek,
 		maxPerDay,
 		defaultView,
+		views,
 		showPast,
 		showColors,
 		showSubscribe,
@@ -76,20 +92,70 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 		}
 	}, [ calendarId, isCopy, setAttributes ] );
 
+	const all = viewOptions();
+	const shown = all.filter(
+		( option ) => ! Array.isArray( views ) || views.includes( option.value )
+	);
+
+	/**
+	 * Ticks or unticks a view; the last one left stays ticked.
+	 *
+	 * @param {string}  value   View.
+	 * @param {boolean} checked Ticked.
+	 */
+	const toggleView = ( value, checked ) => {
+		const next = all
+			.map( ( option ) => option.value )
+			.filter( ( key ) =>
+				key === value
+					? checked
+					: shown.some( ( option ) => option.value === key )
+			);
+		if ( ! next.length ) {
+			return;
+		}
+		const changes = { views: next };
+		if ( ! next.includes( defaultView ) ) {
+			changes.defaultView = next[ 0 ];
+		}
+		setAttributes( changes );
+	};
+
 	return (
 		<div { ...useBlockProps() }>
 			<InspectorControls>
 				<PanelBody title={ __( 'Calendar settings', 'datelark' ) }>
+					<BaseControl
+						id={ `datelark-views-${ clientId }` }
+						label={ __( 'Views to show', 'datelark' ) }
+						help={ __(
+							'Visitors switch between these views above the calendar.',
+							'datelark'
+						) }
+						__nextHasNoMarginBottom
+					>
+						{ all.map( ( option ) => {
+							const checked = shown.some(
+								( item ) => item.value === option.value
+							);
+							return (
+								<CheckboxControl
+									key={ option.value }
+									label={ option.label }
+									checked={ checked }
+									disabled={ checked && shown.length === 1 }
+									onChange={ ( value ) =>
+										toggleView( option.value, value )
+									}
+									__nextHasNoMarginBottom
+								/>
+							);
+						} ) }
+					</BaseControl>
 					<SelectControl
 						label={ __( 'Default view', 'datelark' ) }
 						value={ defaultView }
-						options={ [
-							{
-								label: __( 'Month', 'datelark' ),
-								value: 'month',
-							},
-							{ label: __( 'List', 'datelark' ), value: 'list' },
-						] }
+						options={ shown }
 						onChange={ ( value ) =>
 							setAttributes( { defaultView: value } )
 						}
