@@ -152,6 +152,33 @@ add_filter( 'datelark_event_details_rows', function ( array $items, int $event_i
 }, 10, 3 );
 ```
 
+### `datelark_calendar_links` (filter)
+
+Filters the "Add to calendar" links of one event date, shown in the event
+details: Google Calendar, Outlook (Microsoft 365), Outlook.com and the .ics
+file, in that order. Remove a key to hide that link, or return the keys in
+another order. Links are only offered for public dates that have not ended
+and are not cancelled.
+
+| Argument    | Type   | Notes                                                       |
+| ----------- | ------ | ----------------------------------------------------------- |
+| `$links`    | array  | Key => `label` (plain text), `url` and `download` (bool).   |
+| `$event_id` | int    | Event post ID.                                              |
+| `$row`      | object | The occurrence: `start_local`, `end_local`, `start_utc`, `end_utc`, `all_day`. |
+
+Keys: `google`, `outlook_365`, `outlook_com`, `ics`. Links without a label or
+an address are left out. Labels and addresses are escaped when printed.
+
+```php
+// Only Google Calendar and the .ics file, .ics first.
+add_filter( 'datelark_calendar_links', function ( array $links ) {
+	return array_filter( array(
+		'ics'    => $links['ics'] ?? null,
+		'google' => $links['google'] ?? null,
+	) );
+} );
+```
+
 ### `Details::html()`
 
 ```php

@@ -1,7 +1,8 @@
 <?php
 /**
  * "Subscribe" links under the month calendar and the upcoming list:
- * Google Calendar, Apple Calendar, Outlook.com, and the feed address to copy.
+ * Google Calendar, Apple Calendar, Outlook (Microsoft 365 and Outlook.com),
+ * and the feed address to copy.
  *
  * Plain links: no outside script is loaded, and nothing is sent to Google,
  * Apple or Microsoft unless a visitor clicks one.
@@ -76,9 +77,10 @@ final class Subscribe {
 		}
 		$links = Feed::subscribe_links( $url, Feed::calendar_name( $term_id ) );
 		$names = array(
-			'google'  => __( 'Google Calendar', 'datelark' ),
-			'apple'   => __( 'Apple Calendar', 'datelark' ),
-			'outlook' => __( 'Outlook.com', 'datelark' ),
+			'google'      => __( 'Google Calendar', 'datelark' ),
+			'apple'       => __( 'Apple Calendar', 'datelark' ),
+			'outlook_365' => __( 'Outlook (Microsoft 365)', 'datelark' ),
+			'outlook'     => __( 'Outlook.com', 'datelark' ),
 		);
 
 		wp_enqueue_script_module( self::MODULE );

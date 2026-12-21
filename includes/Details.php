@@ -271,17 +271,22 @@ final class Details {
 	}
 
 	/**
-	 * Google Calendar and .ics links for one date.
+	 * The "Add to calendar" links for one date: Google Calendar, Outlook and
+	 * the .ics file, as `datelark_calendar_links` leaves them.
 	 *
 	 * @param int    $event_id Event post ID.
 	 * @param object $row      Occurrence row.
 	 */
 	private static function calendar_links_html( int $event_id, object $row ): string {
-		return '<span class="datelark-details__calendar">'
-			. '<a href="' . esc_url( Calendar::google_url( $event_id, $row ) ) . '" rel="nofollow noopener" target="_blank">' . esc_html__( 'Google Calendar', 'datelark' ) . '<span class="screen-reader-text"> ' . esc_html__( '(opens in a new tab)', 'datelark' ) . '</span></a>'
-			. ' <span aria-hidden="true">·</span> '
-			. '<a href="' . esc_url( Calendar::ics_url( $event_id, $row ) ) . '" rel="nofollow" download>' . esc_html__( 'Download .ics', 'datelark' ) . '</a>'
-			. '</span>';
+		$links = array();
+		foreach ( Calendar::links( $event_id, $row ) as $link ) {
+			if ( $link['download'] ) {
+				$links[] = '<a href="' . esc_url( $link['url'] ) . '" rel="nofollow" download>' . esc_html( $link['label'] ) . '</a>';
+				continue;
+			}
+			$links[] = '<a href="' . esc_url( $link['url'] ) . '" rel="nofollow noopener" target="_blank">' . esc_html( $link['label'] ) . '<span class="screen-reader-text"> ' . esc_html__( '(opens in a new tab)', 'datelark' ) . '</span></a>';
+		}
+		return $links ? '<span class="datelark-details__calendar">' . implode( ' <span aria-hidden="true">·</span> ', $links ) . '</span>' : '';
 	}
 
 	/**

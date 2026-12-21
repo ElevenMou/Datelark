@@ -41,6 +41,8 @@ final class Fields {
 			'website'       => array( __( 'Event website', 'datelark' ), 'url' ),
 			'online'        => array( __( 'Online event link', 'datelark' ), 'url' ),
 			'google'        => array( __( 'Add to Google Calendar link', 'datelark' ), 'url' ),
+			'outlook_365'   => array( __( 'Add to Outlook (Microsoft 365) link', 'datelark' ), 'url' ),
+			'outlook_com'   => array( __( 'Add to Outlook.com link', 'datelark' ), 'url' ),
 			'ics'           => array( __( 'Download .ics link', 'datelark' ), 'url' ),
 		);
 		$fields = array_map(
@@ -120,8 +122,10 @@ final class Fields {
 		if ( $row ) {
 			$values = array_merge( $values, self::when( $event_id, $row ) );
 			if ( Calendar::offers( $event_id, $row ) ) {
-				$values['google'] = Calendar::google_url( $event_id, $row );
-				$values['ics']    = Calendar::ics_url( $event_id, $row );
+				$values['google']      = Calendar::google_url( $event_id, $row );
+				$values['outlook_365'] = Calendar::outlook_url( $event_id, $row, 'outlook_365' );
+				$values['outlook_com'] = Calendar::outlook_url( $event_id, $row, 'outlook_com' );
+				$values['ics']         = Calendar::ics_url( $event_id, $row );
 			}
 		}
 

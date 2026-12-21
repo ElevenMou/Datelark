@@ -110,12 +110,12 @@ registerBlockVariation( 'core/buttons', {
 	name: 'datelark-calendar-buttons',
 	title: __( 'Add to Calendar Buttons', 'datelark' ),
 	description: __(
-		'Google Calendar and .ics buttons for the event date shown.',
+		'Google Calendar, Outlook and .ics buttons for the event date shown.',
 		'datelark'
 	),
 	category: 'widgets',
 	icon: 'calendar',
-	keywords: [ __( 'event', 'datelark' ), 'ics', 'google' ],
+	keywords: [ __( 'event', 'datelark' ), 'ics', 'google', 'outlook' ],
 	attributes: {
 		className: 'datelark-calendar-buttons',
 		metadata: { name: __( 'Add to calendar', 'datelark' ) },
@@ -127,6 +127,24 @@ registerBlockVariation( 'core/buttons', {
 				text: __( 'Google Calendar', 'datelark' ),
 				rel: 'nofollow',
 				metadata: bound( 'url', 'google' ),
+			},
+		],
+		[
+			'core/button',
+			{
+				text: __( 'Outlook (Microsoft 365)', 'datelark' ),
+				rel: 'nofollow',
+				className: 'is-style-outline',
+				metadata: bound( 'url', 'outlook_365' ),
+			},
+		],
+		[
+			'core/button',
+			{
+				text: __( 'Outlook.com', 'datelark' ),
+				rel: 'nofollow',
+				className: 'is-style-outline',
+				metadata: bound( 'url', 'outlook_com' ),
 			},
 		],
 		[

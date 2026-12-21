@@ -166,9 +166,10 @@ final class Feed {
 	public static function subscribe_links( string $url, string $name ): array {
 		$webcal = self::webcal( $url );
 		return array(
-			'google'  => 'https://calendar.google.com/calendar/r?cid=' . rawurlencode( $webcal ),
-			'apple'   => $webcal,
-			'outlook' => 'https://outlook.live.com/calendar/0/addfromweb?url=' . rawurlencode( $url ) . '&name=' . rawurlencode( $name ),
+			'google'      => 'https://calendar.google.com/calendar/r?cid=' . rawurlencode( $webcal ),
+			'apple'       => $webcal,
+			'outlook_365' => 'https://outlook.office.com/calendar/0/addfromweb?url=' . rawurlencode( $url ) . '&name=' . rawurlencode( $name ),
+			'outlook'     => 'https://outlook.live.com/calendar/0/addfromweb?url=' . rawurlencode( $url ) . '&name=' . rawurlencode( $name ),
 		);
 	}
 
