@@ -68,7 +68,7 @@ test.describe( 'Summary view', () => {
 			],
 			[
 				'Summary list test',
-				'<!-- wp:datelark/upcoming-list {"listId":"sl","layout":"summary","count":2,"showSubscribe":false} /-->',
+				'<!-- wp:datelark/upcoming-list {"listId":"sl","layout":"summary","count":1,"showSubscribe":false} /-->',
 			],
 		] ) {
 			const page = await requestUtils.rest( {
@@ -146,11 +146,15 @@ test.describe( 'Summary view', () => {
 		await expect(
 			list.locator( '.datelark-list__day' ).first()
 		).toBeVisible();
+		// One event a page, and the test makes two: there is always a page 2.
 		await expect( list.locator( '.datelark-summary__event' ) ).toHaveCount(
-			2
+			1
 		);
 		await list.getByRole( 'link', { name: 'Later events' } ).click();
 		await expect( page ).toHaveURL( /datelark_list_sl=2/, SERVER );
+		await expect( list.locator( '.datelark-summary__event' ) ).toHaveCount(
+			1
+		);
 		await expect(
 			list.getByRole( 'link', { name: 'Sooner events' } )
 		).toBeVisible();
