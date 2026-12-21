@@ -5,11 +5,11 @@ Tags: events, calendar, event calendar, recurring events, ical
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-A light events calendar made for the block editor: repeating events, month and list blocks, and calendar feeds.
+A light events calendar made for the block editor: repeating events, month, list, day and summary views, and calendar feeds.
 
 == Description ==
 
@@ -21,20 +21,21 @@ Datelark is an events calendar built for the block editor. It adds events, venue
 * Change one date of a series without touching the others
 * Every date has its own page and address
 * Each event keeps its own time zone
+* Mark an event as featured to give it a "Featured" label in lists and calendars
 
 = Blocks =
 
-* **Event Calendar (Month)**: a month grid that changes month without reloading the page, with a list view for small screens and category colors
-* **Upcoming Events**: a list of the next events, with pages
+* **Event Calendar (Month)**: a month grid that changes month without reloading the page, with List, Day and Summary views, a list for small screens and category colors. Choose which views visitors can switch between.
+* **Upcoming Events**: a list of the next events, with pages, in a list, compact or summary layout, or featured events only
 * **Event Details**: date, time, venue, organizers, cost and links
-* Event Date, Venue, Organizer and Cost blocks, plus "Add to Google Calendar", built on block bindings
+* Event Date, Venue, Organizer and Cost blocks, plus "Add to calendar" buttons, built on block bindings
 * "Events page", "Single event" and "Event summary" patterns
 
 = Calendar apps =
 
-* "Add to calendar" for each date: Google Calendar and an .ics file for Apple Calendar, Outlook and others
+* "Add to calendar" for each date: Google Calendar, Outlook (Microsoft 365), Outlook.com, and an .ics file for Apple Calendar and others
 * A subscribe feed of all your events, and one for each category, that calendar apps refresh on their own
-* Subscribe links for Google Calendar, Apple Calendar and Outlook.com under the calendar and list blocks
+* Subscribe links for Google Calendar, Apple Calendar, Outlook (Microsoft 365) and Outlook.com under the calendar and list blocks
 
 = Search engines =
 
@@ -46,7 +47,7 @@ Tools > Import has an importer that copies events, recurring series, venues, org
 
 = Light =
 
-No page builder, no notices outside Datelark's own screens, no tracking. The month calendar loads about 1.3 KB of script.
+No page builder, no notices outside Datelark's own screens, no tracking. The calendar loads about 1.4 KB of script.
 
 = Datelark Pro =
 
@@ -125,6 +126,15 @@ Datelark is developed on GitHub at [github.com/ElevenMou/Datelark](https://githu
 Datelark's code is free software under the GPL. The Datelark name and logo are trademarks of Moussa Saidi and are not covered by the GPL.
 
 == Changelog ==
+
+= 1.2.0 =
+* New: Outlook (Microsoft 365) and Outlook.com buttons next to Google Calendar and Download .ics on every upcoming event date, and an Outlook (Microsoft 365) entry in the Subscribe menu. Two new block-binding fields for them, and the `datelark_calendar_links` filter.
+* New: Day view in the Event Calendar block: one day's events, with previous and next day. Day numbers in the month grid open that day.
+* New: Summary view in the Event Calendar block: the month as a short list grouped by date, each event on one line. The Upcoming Events block has a matching Summary layout.
+* New: "Views to show" setting on the Event Calendar block. Day and Summary are shown on existing calendars; untick them to hide them.
+* New: Featured events. A "Featured event" setting in the event panel, a "Featured" label in lists, calendars and on the event page, a Featured tab in the events list, and "Only featured events" on the Upcoming Events block. The REST route takes `featured=1`.
+* Importer: The Events Calendar's featured events are now copied as featured.
+* The view switch now also shows on narrow screens.
 
 = 1.1.0 =
 * New: Datelark > Get Pro page, which describes Datelark Pro, and a "Get Pro" link on the Plugins screen. Both go away when Pro is active.

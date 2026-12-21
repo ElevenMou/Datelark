@@ -3,6 +3,8 @@
  * cover (the event panel with a repeat rule, the events list, the category
  * color field), and reflow: the calendar and the list fit a 320 px wide
  * screen and text at 200% without sideways scrolling (WCAG 1.4.10, 1.4.4).
+ * Since 1.2 also the Day and Summary views: axe, reflow, keyboard use of the
+ * view switch and a right-to-left language.
  */
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
 const AxeBuilder = require( '@axe-core/playwright' ).default;
@@ -64,7 +66,19 @@ test.describe( 'Accessibility', () => {
 	let eventId = 0;
 	let calendarUrl = '';
 	let listUrl = '';
+	let eventDay = '';
 	const pages = [];
+
+	/**
+	 * The calendar page in one view.
+	 *
+	 * @param {string} view Month, list, day or summary.
+	 * @return {string} Address.
+	 */
+	const viewUrl = ( view ) =>
+		`${ calendarUrl }&datelark_view_reflow=${ view }${
+			view === 'day' ? `&datelark_day_reflow=${ eventDay }` : ''
+		}`;
 
 	test.beforeAll( async ( { requestUtils } ) => {
 		await requestUtils.activatePlugin( 'datelark' );
@@ -75,6 +89,7 @@ test.describe( 'Accessibility', () => {
 		day.setUTCDate( 10 );
 		day.setUTCMonth( day.getUTCMonth() + 1 );
 		const date = day.toISOString().slice( 0, 10 );
+		eventDay = date;
 		const event = await requestUtils.rest( {
 			method: 'POST',
 			path: '/wp/v2/datelark_event',
@@ -168,6 +183,8 @@ test.describe( 'Accessibility', () => {
 	for ( const [ name, url, selector ] of [
 		[ 'month calendar', () => calendarUrl, '.datelark-month' ],
 		[ 'upcoming list', () => listUrl, '.wp-block-datelark-upcoming-list' ],
+		[ 'day view', () => viewUrl( 'day' ), '.datelark-month' ],
+		[ 'summary view', () => viewUrl( 'summary' ), '.datelark-month' ],
 	] ) {
 		test( `the ${ name } fits a 320 px screen`, async ( { page } ) => {
 			await page.setViewportSize( { width: 320, height: 640 } );
@@ -187,4 +204,69 @@ test.describe( 'Accessibility', () => {
 			expect( await overflow( page, selector ) ).toBe( 0 );
 		} );
 	}
+
+	test( 'the view switch works by keyboard and keeps focus', async ( {
+		page,
+	} ) => {
+		await page.setViewportSize( { width: 1280, height: 800 } );
+		await page.goto( calendarUrl );
+		const views = page.getByRole( 'navigation', { name: 'Calendar view' } );
+		await expect( views ).toBeVisible();
+		for ( const [ name, view ] of [
+			[ 'List', 'list' ],
+			[ 'Day', 'day' ],
+			[ 'Summary', 'summary' ],
+			[ 'Month', 'month' ],
+		] ) {
+			const link = views.getByRole( 'link', { name, exact: true } );
+			await link.focus();
+			await page.keyboard.press( 'Enter' );
+			// Month is the default view: its address carries no view.
+			await expect( page ).toHaveURL(
+				view === 'month'
+					? /^(?!.*datelark_view_reflow)/
+					: new RegExp( `datelark_view_reflow=${ view }` ),
+				{ timeout: 15000 }
+			);
+			await expect( link ).toHaveAttribute( 'aria-current', 'page' );
+			await expect( link ).toBeFocused();
+			expect( await violations( page, '.datelark-month' ) ).toEqual( [] );
+		}
+	} );
+
+	test( 'the day and summary views work right to left', async ( {
+		page,
+		requestUtils,
+	} ) => {
+		const settings = await requestUtils
+			.updateSiteSettings( { language: 'ar' } )
+			.catch( () => ( {} ) );
+		test.skip(
+			settings.language !== 'ar',
+			'The ar language pack is not installed on this site.'
+		);
+		try {
+			for ( const view of [ 'day', 'summary' ] ) {
+				for ( const width of [ 320, 1280 ] ) {
+					await page.setViewportSize( { width, height: 800 } );
+					await page.goto( viewUrl( view ) );
+					await expect( page.locator( 'html' ) ).toHaveAttribute(
+						'dir',
+						'rtl'
+					);
+					await expect(
+						page.locator( '.datelark-month' )
+					).toBeVisible();
+					expect( await overflow( page, '.datelark-month' ) ).toBe(
+						0
+					);
+					expect(
+						await violations( page, '.datelark-month' )
+					).toEqual( [] );
+				}
+			}
+		} finally {
+			await requestUtils.updateSiteSettings( { language: '' } );
+		}
+	} );
 } );
