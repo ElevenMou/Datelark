@@ -1,0 +1,50 @@
+---
+title: "Switch-over checklist"
+description: "A step-by-step list to move a live site from The Events Calendar to Datelark without surprises."
+sidebar:
+  order: 5
+---
+
+Print this page or tick it off as you go.
+
+## Before
+
+- [ ] Back up the site (files and database).
+- [ ] Update WordPress to 6.9 or newer and check PHP is 8.1 or newer (**Tools > Site Health > Info**).
+- [ ] Install and activate Datelark. Keep The Events Calendar active.
+- [ ] In **Settings > General**, check the **Timezone** is a city, not a UTC offset.
+
+## Import
+
+- [ ] **Datelark > Import**: read **What was found**, note the pages that still use the old calendar.
+- [ ] Run the **dry run** and read **Worth a look**.
+- [ ] Click **Import now**.
+- [ ] Download the **report (CSV)**.
+- [ ] Leave **Send old event addresses to the new pages** ticked.
+
+## Check
+
+- [ ] Open three or four copied events in the editor: dates, venue, organizers, cost, categories.
+- [ ] Open a repeating event: do **Next dates** match? Fix open-ended series by setting a repeat.
+- [ ] Check items listed in **Worth a look** (time zones, missing venues, status reasons).
+- [ ] Give categories a **Calendar color** (**Datelark > Categories**).
+
+## Build the new pages
+
+- [ ] Create your events page with the [Events page pattern](/Datelark/docs/display/patterns/) or the [Event Calendar block](/Datelark/docs/display/calendar-block/).
+- [ ] Replace the old blocks and shortcodes on each page listed by the importer.
+- [ ] Update menu links if they pointed to old calendar views like `/events/month/`.
+- [ ] Block theme: look at **Appearance > Editor > Templates > Single event** and adjust it if you like.
+
+## Switch
+
+- [ ] If you added events in The Events Calendar since the import, click **Run the import again**.
+- [ ] Deactivate The Events Calendar (and its add-ons, except any ticket plugin you still use).
+- [ ] Visit `/events/`, an old event address, and an old category address: they should show or lead to Datelark's pages.
+- [ ] If addresses show "Page not found", go to **Settings > Permalinks** and click **Save Changes**.
+- [ ] Clear any page cache (caching plugin, host or CDN).
+
+## After
+
+- [ ] Tell your subscribers the new feed address if they subscribed to the old one: `yoursite.com/events/feed/datelark-ics/`.
+- [ ] After a few weeks without problems, click **Keep the import** and delete The Events Calendar.

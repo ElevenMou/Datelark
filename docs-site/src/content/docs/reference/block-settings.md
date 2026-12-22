@@ -1,0 +1,94 @@
+---
+title: "All block settings"
+description: "Every Datelark and Datelark Pro block, with every setting and its default."
+sidebar:
+  order: 1
+---
+
+## Free blocks
+
+### Event Calendar (Month)
+
+| Setting | Values | Default |
+| --- | --- | --- |
+| Views to show | Month, List, Day, Summary (tick any) | All |
+| Default view | Month, List, Day, Summary | Month |
+| Week starts on | Site setting, Sunday, Monday, Saturday | Site setting |
+| Events shown per day | 1 to 10 | 3 |
+| Show events that have ended | On / Off | On |
+| Show category colors | On / Off | On |
+| Show subscribe links | On / Off | On |
+| Categories | Any categories; none = all | All |
+
+Details: [Event Calendar block](/Datelark/docs/display/calendar-block/).
+
+### Upcoming Events
+
+| Setting | Values | Default |
+| --- | --- | --- |
+| Events per page | 1 to 50 | 5 |
+| Layout | List, Compact, Summary | List |
+| Show featured image | On / Off (List layout) | Off |
+| Show venue | On / Off (List layout) | On |
+| Show excerpt | On / Off (List layout) | On |
+| Only featured events | On / Off | Off |
+| Show "See all events" link | On / Off | Off |
+| Show subscribe links | On / Off | On |
+| Categories | Any; none = all | All |
+
+Details: [Upcoming Events block](/Datelark/docs/display/upcoming-block/).
+
+### Event Details
+
+| Setting | Values | Default |
+| --- | --- | --- |
+| Layout | Full, Date and venue only | Full |
+| Show "Add to calendar" links | On / Off | On |
+
+Details: [Event Details block](/Datelark/docs/display/details-block/).
+
+### Past Events Link
+
+No settings. On the events list it links to past events; on the past list it links back to upcoming events. Datelark's *Events list* template uses it.
+
+### Single-field blocks
+
+Event Date and Time, Event Date, Event Time, Event Venue, Event Venue Address, Event Organizer, Event Cost, Add to Calendar Buttons, Event Website Button. They have the settings of a normal paragraph or button. Details: [Single-field blocks](/Datelark/docs/display/field-blocks/).
+
+## Pro blocks
+
+### Event Calendar (Week)
+
+| Setting | Values | Default |
+| --- | --- | --- |
+| Week starts on | Site setting, Sunday, Monday, Saturday | Site setting |
+| Show events that have ended | On / Off | On |
+| Show category colors | On / Off | On |
+| Categories | Any; none = all | All |
+
+### Event Photos
+
+| Setting | Values | Default |
+| --- | --- | --- |
+| Events per page | Number | 9 |
+| Columns | Number (wide screens) | 3 |
+| Show venue | On / Off | On |
+| Show category colors | On / Off | On |
+| Categories | Any; none = all | All |
+
+### Event Filter Bar
+
+| Setting | Default |
+| --- | --- |
+| Show search | On |
+| Show category | On |
+| Show venue | On |
+| Show dates | On |
+| Show custom field filters | On |
+
+### Submit Event Form
+
+| Setting | Values | Default |
+| --- | --- | --- |
+| Only logged-in users | On / Off | Off |
+| Image size limit (MB) | Number | 2 |

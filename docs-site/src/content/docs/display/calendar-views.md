@@ -1,0 +1,49 @@
+---
+title: "Calendar views"
+description: "What the Month, List, Day and Summary views show, and how visitors use them."
+sidebar:
+  order: 2
+---
+
+The [Event Calendar block](/Datelark/docs/display/calendar-block/) has four views. Choose which ones to offer with **Views to show**, and which comes first with **Default view**.
+
+## Month
+
+A grid of the month's days, weeks in rows.
+
+- Each day lists its events with their start time, up to **Events shown per day**; further events are behind a **+N more** link.
+- Events over several days, and all-day events, run across each of their days and come first in the day.
+- Today is highlighted.
+- Cancelled events are crossed out.
+- Featured events carry a **Featured** label.
+- Category colors show as a bar beside each event.
+
+On narrow screens, the Month view turns into a list of the days that have events.
+
+## List
+
+The same month as a list: a heading for each day with events, then each event with its time, venue and categories. Good for months with many events, for reading on phones, and for screen readers.
+
+## Day
+
+*New in 1.2.* One day's events in full, with **previous day** and **next day** buttons. When a day is empty, it says *No events on this day* and offers a link to the next day that has events.
+
+Clicking a day number in the Month view opens it in the Day view.
+
+## Summary
+
+*New in 1.2.* The month as a short list grouped by date, one line per event: time and title. The quickest overview of a busy month. An event already under way shows under today.
+
+## Moving around
+
+- **Previous / next** buttons change month (or day, in the Day view).
+- The **view switch** above the calendar changes view and keeps the month.
+- Every month, view and day has its own web address. Visitors can bookmark or share it, and Back and Forward work.
+
+## Accessibility
+
+- Every button and link has a clear name for screen readers, for example *Next month, January 2027*.
+- After a change, screen readers announce the new month or view, for example *Now showing January 2027 as a list*.
+- Focus stays on the button you pressed, so keyboard users can keep pressing it.
+- Animations are turned off for visitors who ask their device for reduced motion.
+- With JavaScript off, every link still loads the right page.

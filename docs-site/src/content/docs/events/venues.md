@@ -1,0 +1,52 @@
+---
+title: "Venues"
+description: "Create venues, pick them for events, and what visitors see about a venue."
+sidebar:
+  order: 11
+---
+
+A venue is a place where events happen. You create it once and pick it for every event held there.
+
+## Add a venue while editing an event
+
+1. In the **Event details** panel, under **Where and who**, click in **Venue**.
+2. Start typing the name. Matching venues appear as you type, so this works with 5 or 5,000 venues.
+3. Pick one, or, for a new place, choose **Add venue: …** with the name you typed. Datelark creates and publishes the venue straight away. If your role cannot publish venues (for example a Contributor), the venue is saved as a draft and the field says so; an editor must publish it in **Datelark > Venues** before it shows on the event page.
+
+After creating a venue this way, add its address: see below.
+
+To remove the venue from the event, choose **No venue**.
+
+## Manage venues
+
+**Datelark > Venues** lists all venues. Click a name to edit it, or **Add New Venue** to create one.
+
+*The Venue details panel is new in Datelark 1.2.*
+
+In the venue editor, open the sidebar's **Venue** tab and find the **Venue details** panel:
+
+| Field | Example |
+| --- | --- |
+| **Address** | *12 Park Lane* |
+| **City** | *Casablanca* |
+| **State or region** | *Casablanca-Settat* |
+| **Postcode** | *20250* |
+| **Country** | *Morocco* |
+| **Phone** | *+212 5 22 00 00 00* |
+| **Website** | *https://citypark.example* (must start with `https://`) |
+
+Fill in what you know and click **Save**. The title is the venue's name. The content area and featured image are for your own notes; they are not shown on event pages.
+
+Fill in the address as fully as you can: it shows on event pages, goes into calendar files, and Google needs it to show your events in search results.
+
+## What visitors see
+
+On the event page, the **Venue** row shows the venue's name and, when the venue has one, its address on the next line. The **Event Venue** and **Event Venue Address** blocks place them anywhere in your design.
+
+Venues have no public page of their own: the place is shown on each event page.
+
+Search engines get the venue's name and address in the event data, which Google needs to show an event in its results.
+
+## Deleting a venue
+
+Moving a venue to the Trash removes it from the event pages that used it; the events themselves are not changed. Restore it from the Trash to bring it back.
