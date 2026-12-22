@@ -45,7 +45,7 @@ Fill in the address as fully as you can: it shows on event pages, goes into cale
 
 ## What visitors see
 
-On the event page, the **Venue** row shows the venue's name and, when the venue has one, its address on the next line. The **Event Venue** and **Event Venue Address** blocks place them anywhere in your design.
+On the event page, the **Venue** row shows the venue's name and, when the venue has one, its address on the next line, with a **Get directions** link that opens Google Maps (from 1.3). The venue's **phone** and **website** have rows of their own when they are filled in (from 1.3). You can hide each of these: see [Event Details block](/docs/display/details-block/#hide-the-directions-link-phone-or-website). The **Event Venue** and **Event Venue Address** blocks place them anywhere in your design.
 
 Venues have no public page of their own: the place is shown on each event page.
 

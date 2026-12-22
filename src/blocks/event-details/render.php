@@ -33,7 +33,16 @@ if ( ! $datelark_id || PostTypes::EVENT !== get_post_type( $datelark_id ) ) {
 }
 
 $datelark_compact = 'compact' === ( $attributes['layout'] ?? 'full' );
-$datelark_html    = Details::html( $datelark_id, $datelark_compact, ! empty( $attributes['showCalendarLinks'] ) );
+$datelark_hide    = array_keys(
+	array_filter(
+		array(
+			'directions' => empty( $attributes['showDirections'] ),
+			'phone'      => empty( $attributes['showVenuePhone'] ),
+			'website'    => empty( $attributes['showVenueWebsite'] ),
+		)
+	)
+);
+$datelark_html    = Details::html( $datelark_id, $datelark_compact, ! empty( $attributes['showCalendarLinks'] ), $datelark_hide );
 if ( '' === $datelark_html ) {
 	return;
 }

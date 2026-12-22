@@ -19,6 +19,18 @@
 		"showCalendarLinks": {
 			"type": "boolean",
 			"default": true
+		},
+		"showDirections": {
+			"type": "boolean",
+			"default": true
+		},
+		"showVenuePhone": {
+			"type": "boolean",
+			"default": true
+		},
+		"showVenueWebsite": {
+			"type": "boolean",
+			"default": true
 		}
 	},
 	"supports": {
