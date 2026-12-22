@@ -10,8 +10,10 @@ namespace Datelark\Tests;
 
 use Datelark\Clock;
 use Datelark\Importer;
+use Datelark\Permalinks;
 use Datelark\PostTypes;
 use Datelark\Redirects;
+use Datelark\Series;
 use Datelark\TecSource;
 use Datelark\Tests\Support\TecData;
 
@@ -102,6 +104,28 @@ class ImportRedirectsTest extends TestCase {
 
 	public function test_a_date_the_series_does_not_have_goes_to_the_series(): void {
 		$this->assertSame( home_url( '/events/yoga-class/' ), Redirects::target( '/event/yoga-class/2027-03-15/' ) );
+	}
+
+	public function test_dates_of_a_series_that_keeps_its_rule(): void {
+		$old   = TecData::add_event( array( 'post_name' => 'choir' ) );
+		$dates = array();
+		for ( $i = 0; $i < 10; $i++ ) {
+			$day     = gmdate( 'Y-m-d', strtotime( "2027-03-01 +{$i} weeks UTC" ) );
+			$dates[] = array( $day . ' 18:00:00', $day . ' 19:00:00' );
+		}
+		TecData::add_occurrences( $old, $dates, 'UTC', "DTSTART:20270301T180000Z\nRRULE:FREQ=WEEKLY" );
+		$state = Importer::batch( true );
+		while ( 'running' === $state['status'] ) {
+			$state = Importer::batch();
+		}
+		$this->old['choir'] = $old;
+		$copy               = $this->copy( 'choir' );
+		$this->assertSame( Permalinks::occurrence_url( $copy, '2027-03-08 18:00:00' ), Redirects::target( '/event/choir/2027-03-08/' ) );
+
+		// A date edited on its own in Datelark answers at its own address.
+		$edit = Series::detach( $copy, '2027-03-15' );
+		wp_update_post( array( 'ID' => $edit, 'post_status' => 'publish' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$this->assertSame( get_permalink( $edit ), Redirects::target( '/event/choir/2027-03-15/' ) );
 	}
 
 	public function test_all_dates_of_a_series(): void {

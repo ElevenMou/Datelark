@@ -91,15 +91,20 @@ final class Cli {
 		if ( $dry_run ) {
 			$cursor = array();
 			$totals = array();
+			$seo    = array();
 			do {
 				$result = Importer::preview( $cursor );
 				foreach ( $result['items'] as $item ) {
+					foreach ( $item['seo'] as $plugin ) {
+						$seo[ $plugin ] = ( $seo[ $plugin ] ?? 0 ) + 1;
+					}
 					$totals[ $item['type'] ][ $item['action'] ] = ( $totals[ $item['type'] ][ $item['action'] ] ?? 0 ) + 1;
 					self::print_warnings( $item );
 				}
 				$cursor = $result['cursor'];
 			} while ( ! $result['done'] );
 			self::print_totals( $totals );
+			self::print_seo( $seo );
 			\WP_CLI::success( 'Dry run done. Nothing was written.' );
 			return;
 		}
@@ -116,6 +121,7 @@ final class Cli {
 			self::print_warnings( $item );
 		}
 		self::print_totals( $state['counts'] );
+		self::print_seo( $state['seo'] );
 		\WP_CLI::success( sprintf( 'Import done (run %s).', $state['run'] ) );
 	}
 
@@ -144,11 +150,29 @@ final class Cli {
 	}
 
 	/**
-	 * Prints an item's warnings.
+	 * Prints how many events got their SEO texts copied, per SEO plugin.
+	 *
+	 * @param array<string, int> $seo Plugin => events.
+	 */
+	private static function print_seo( array $seo ): void {
+		$names = array(
+			'yoast'     => 'Yoast SEO',
+			'rank_math' => 'Rank Math',
+		);
+		foreach ( $seo as $plugin => $count ) {
+			\WP_CLI::log( sprintf( 'Events with search titles and descriptions from %s: %d.', $names[ $plugin ] ?? $plugin, $count ) );
+		}
+	}
+
+	/**
+	 * Prints what happened to a series' repeat rule, and an item's warnings.
 	 *
 	 * @param array<string, mixed> $item Report item.
 	 */
 	private static function print_warnings( array $item ): void {
+		if ( $item['repeat'] ) {
+			\WP_CLI::log( sprintf( '  %s %d "%s": %s', $item['type'], $item['old_id'], $item['title'], $item['repeat']['message'] ) );
+		}
 		foreach ( $item['warnings'] as $warning ) {
 			\WP_CLI::log( sprintf( '  %s %d "%s": %s', $item['type'], $item['old_id'], $item['title'], $warning['message'] ) );
 		}

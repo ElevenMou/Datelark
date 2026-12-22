@@ -144,6 +144,7 @@ final class Importer {
 				'total'       => 0,
 				'counts'      => array(),
 				'items'       => array(),
+				'seo'         => array(),
 				'undo'        => array(),
 			),
 			is_array( $state ) ? $state : array()
@@ -214,7 +215,10 @@ final class Importer {
 				$type                             = $item['type'];
 				$act                              = $item['action'];
 				$state['counts'][ $type ][ $act ] = ( $state['counts'][ $type ][ $act ] ?? 0 ) + 1;
-				if ( ( $item['warnings'] || in_array( $act, array( 'kept', 'skip' ), true ) ) && count( $state['items'] ) < self::MAX_ITEMS ) {
+				foreach ( $item['seo'] as $plugin ) {
+					$state['seo'][ $plugin ] = ( $state['seo'][ $plugin ] ?? 0 ) + 1;
+				}
+				if ( ( $item['warnings'] || $item['repeat'] || in_array( $act, array( 'kept', 'skip' ), true ) ) && count( $state['items'] ) < self::MAX_ITEMS ) {
 					$state['items'][] = $item;
 				}
 			}
@@ -384,6 +388,7 @@ final class Importer {
 				'edit'     => (string) get_edit_post_link( (int) $row->ID, 'raw' ),
 				'action'   => $item ? $item['action'] : 'imported',
 				'warnings' => $item ? $item['warnings'] : array(),
+				'repeat'   => $item['repeat'] ?? null,
 			);
 		}
 		return $report;
@@ -544,6 +549,7 @@ final class Importer {
 				$terms  = array();
 			}
 			$item['warnings'] = $mapped['warnings'];
+			$item['repeat']   = $mapped['repeat'] ?? null;
 
 			$items[] = self::write( $item, $source, $mapped, $terms, $dry_run, $run );
 		}
@@ -564,7 +570,8 @@ final class Importer {
 	private static function write( array $item, string $source, array $mapped, array $terms, bool $dry_run, string $run ): array {
 		$old_id   = (int) $item['old_id'];
 		$comments = TecSource::comments( $old_id );
-		$hash     = md5( (string) wp_json_encode( array( $mapped['post'], $mapped['meta'], $terms, wp_list_pluck( $comments, 'comment_ID' ) ) ) );
+		$seo      = $mapped['seo'] ?? array();
+		$hash     = md5( (string) wp_json_encode( array( $mapped['post'], array_merge( $mapped['meta'], $seo ), $terms, wp_list_pluck( $comments, 'comment_ID' ) ) ) );
 		$copy     = self::post_copy( $source );
 
 		if ( $copy ) {
@@ -572,6 +579,7 @@ final class Importer {
 			$current        = get_post( $copy );
 			if ( ! $current || 'trash' === $current->post_status ) {
 				$item['action']     = 'skip';
+				$item['repeat']     = null;
 				$item['warnings'][] = array(
 					'code'    => 'trashed',
 					'message' => __( 'You moved the copy to the trash, so it was left there.', 'datelark' ),
@@ -580,6 +588,7 @@ final class Importer {
 			}
 			if ( self::is_edited( $copy ) ) {
 				$item['action'] = 'kept';
+				$item['repeat'] = null; // Nothing is written, so nothing to say about its rule.
 				return $item;
 			}
 			if ( get_post_meta( $copy, self::HASH_META, true ) === $hash ) {
@@ -590,6 +599,8 @@ final class Importer {
 		} else {
 			$item['action'] = 'create';
 		}
+		$seo         = TecSeo::changes( $copy, $seo );
+		$item['seo'] = $seo['plugins'];
 
 		if ( $dry_run ) {
 			return $item;
@@ -598,6 +609,7 @@ final class Importer {
 		$postarr               = $mapped['post'];
 		$postarr['meta_input'] = array_merge(
 			$mapped['meta'],
+			$seo['write'],
 			array(
 				self::SOURCE_META => $source,
 				self::RUN_META    => $run,
@@ -612,6 +624,14 @@ final class Importer {
 			if ( empty( $mapped['meta'][ Featured::META ] ) ) {
 				delete_post_meta( $copy, Featured::META );
 			}
+			// So is a repeat rule: a series copied by its dates has none.
+			if ( empty( $mapped['meta']['_datelark_rrule'] ) ) {
+				delete_post_meta( $copy, '_datelark_rrule' );
+				delete_post_meta( $copy, '_datelark_exdates' );
+			}
+			foreach ( $seo['clear'] as $key ) {
+				delete_post_meta( $copy, $key );
+			}
 			delete_post_meta( $copy, self::AT_META );
 			$postarr['ID'] = $copy;
 			$result        = wp_update_post( wp_slash( $postarr ), true );
@@ -620,6 +640,8 @@ final class Importer {
 		}
 		if ( is_wp_error( $result ) || ! $result ) {
 			$item['action']     = 'skip';
+			$item['repeat']     = null;
+			$item['seo']        = array();
 			$item['warnings'][] = array(
 				'code'    => 'error',
 				'message' => is_wp_error( $result ) ? $result->get_error_message() : __( 'WordPress could not save the copy.', 'datelark' ),
@@ -635,6 +657,9 @@ final class Importer {
 			wp_set_object_terms( $new_id, array_map( 'intval', $ids ), $taxonomy );
 		}
 		self::copy_comments( $comments, $new_id );
+		if ( $seo['write'] || $seo['clear'] ) {
+			TecSeo::remember( $new_id, array_keys( $seo['write'] ), $seo['clear'] );
+		}
 
 		// Written last, once the post, its terms and comments are all saved.
 		clean_post_cache( $new_id );
@@ -1024,6 +1049,7 @@ final class Importer {
 				'total'       => self::total(),
 				'counts'      => array(),
 				'items'       => array(),
+				'seo'         => array(),
 				'undo'        => array(),
 			)
 		);
@@ -1096,6 +1122,8 @@ final class Importer {
 			'action'   => '',
 			'new_id'   => 0,
 			'warnings' => array(),
+			'repeat'   => null,
+			'seo'      => array(),
 		);
 	}
 

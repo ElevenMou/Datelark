@@ -46,7 +46,7 @@ Each event date tells Google what it is, where and when it takes place, and whet
 
 = Switching from The Events Calendar =
 
-Tools > Import has an importer that copies events, recurring series, venues, organizers and categories from The Events Calendar. A dry run shows what will happen first, the old plugin's data is only read and never changed, old event addresses send visitors to the new pages, and the import can be undone. Tickets are not copied.
+Tools > Import has an importer that copies events, recurring series, venues, organizers and categories from The Events Calendar. Series keep their repeat rule when it matches their dates, and search titles and descriptions from Yoast SEO and Rank Math come along. A dry run shows what will happen first, the old plugin's data is only read and never changed, old event addresses send visitors to the new pages, and the import can be undone. Tickets are not copied.
 
 = Light =
 
@@ -140,6 +140,10 @@ Not released yet.
 * New: search box on the Event Calendar and Upcoming Events blocks. It finds events by title, description, venue name or city, in every view, without reloading the page, and also works without JavaScript. New blocks and the "Events page" pattern have it on; on blocks already on your site it is off until you turn on "Show search box".
 * The Occurrences REST route's `search` argument also matches the venue's name and city.
 * New: the `datelark_show_search` filter, for add-ons with their own search field.
+* Importer: repeating series from The Events Calendar Pro keep their repeat rule, with skipped and extra dates, when it matches the dates the old plugin stored. Series with no end now go on. When the rule does not match, the dates are copied one by one as before. The dry run and the report say which, and why.
+* Importer: running the import again gives series copied by an older version their repeat rule. Copies you edited stay as they are.
+* Importer: search and social titles and descriptions written in Yoast SEO or Rank Math are copied, and the choice to hide an event from search engines.
+* Old addresses of a date you edited on its own now lead to that date's page.
 
 = 1.2.0 =
 * New: Outlook (Microsoft 365) and Outlook.com buttons next to Google Calendar and Download .ics on every upcoming event date, and an Outlook (Microsoft 365) entry in the Subscribe menu. Two new block-binding fields for them, and the `datelark_calendar_links` filter.

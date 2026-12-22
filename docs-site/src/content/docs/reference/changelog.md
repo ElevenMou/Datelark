@@ -11,6 +11,9 @@ sidebar:
 
 - **New:** search box on the Event Calendar and Upcoming Events blocks. It finds events by title, description, venue name or city, in every view. New blocks and the Events page pattern have it on; on blocks you already use, turn on "Show search box".
 - The occurrences REST route's search also matches the venue's name and city.
+- **Importer:** repeating series from The Events Calendar Pro keep their repeat rule, with skipped and extra dates, when it matches the stored dates. Series with no end now go on. Run the import again to give series copied by an older version their rule.
+- **Importer:** search and social titles and descriptions from Yoast SEO and Rank Math are copied, and the noindex choice.
+- The dry run and the report say for each series whether its rule was kept, and why not.
 
 ### 1.2.0
 

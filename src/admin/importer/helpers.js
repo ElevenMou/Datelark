@@ -54,6 +54,34 @@ export function sumCounts( items ) {
 }
 
 /**
+ * Counts the events that get search texts copied, per SEO plugin.
+ *
+ * @param {Array} items Report items.
+ * @return {Object} yoast or rank_math => count.
+ */
+export function sumSeo( items ) {
+	const counts = {};
+	items.forEach( ( { seo } ) => {
+		( seo || [] ).forEach( ( plugin ) => {
+			counts[ plugin ] = ( counts[ plugin ] || 0 ) + 1;
+		} );
+	} );
+	return counts;
+}
+
+/**
+ * What the report says about one item: its repeat rule, then its warnings.
+ *
+ * @param {Object} row Report item or row.
+ * @return {string[]} Messages.
+ */
+export function notes( row ) {
+	return [ row.repeat, ...( row.warnings || [] ) ]
+		.filter( Boolean )
+		.map( ( note ) => note.message );
+}
+
+/**
  * One CSV cell, quoted. Cells that a spreadsheet would run as a formula
  * get a leading apostrophe.
  *
@@ -98,9 +126,7 @@ export function reportCsv( rows ) {
 				row.action,
 				row.link,
 				row.edit,
-				( row.warnings || [] )
-					.map( ( warning ) => warning.message )
-					.join( ' | ' ),
+				notes( row ).join( ' | ' ),
 			]
 				.map( csvCell )
 				.join( ',' )
