@@ -15,6 +15,8 @@ A light events calendar made for the block editor: repeating events, month, list
 
 Datelark is an events calendar built for the block editor. It adds events, venues and organizers to your site and shows them with blocks that take your theme's colors and fonts.
 
+Documentation: [the Datelark user guide](https://datelark.moussasaidi.dev/docs/) explains every screen, block and setting.
+
 = Events that repeat =
 
 * Repeat daily, weekly, monthly or yearly, with end dates, skipped dates and extra dates
@@ -67,6 +69,10 @@ Your events are also listed at yoursite.com/events/.
 Until Datelark is listed on WordPress.org, download datelark.zip from the latest release on [GitHub](https://github.com/ElevenMou/Datelark/releases), then go to Plugins > Add New Plugin > Upload Plugin, choose the file and activate it. Once Datelark is on WordPress.org, your site gets updates from there.
 
 == Frequently Asked Questions ==
+
+= Where is the documentation? =
+
+The [Datelark user guide](https://datelark.moussasaidi.dev/docs/) has step-by-step pages for creating events, showing them with blocks, calendar apps and moving from another plugin. The Plugins screen also links to it, in Datelark's row.
 
 = Can I move my events from another calendar plugin? =
 

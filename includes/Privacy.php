@@ -22,6 +22,11 @@ final class Privacy {
 	public const DONATE_URL = 'https://ko-fi.com/moussasaidi';
 
 	/**
+	 * The user guide. Shown on the Plugins screen and in the readme.
+	 */
+	public const DOCS_URL = 'https://datelark.moussasaidi.dev/docs/';
+
+	/**
 	 * Registers hooks.
 	 */
 	public static function hooks(): void {
@@ -52,7 +57,8 @@ final class Privacy {
 	}
 
 	/**
-	 * On `plugin_row_meta`: adds a "Donate" link under Datelark's description.
+	 * On `plugin_row_meta`: adds "Documentation" and "Donate" links
+	 * under Datelark's description.
 	 *
 	 * @param string[] $meta Row links.
 	 * @param string   $file Plugin file, relative to the plugins folder.
@@ -62,13 +68,19 @@ final class Privacy {
 		if ( ! is_array( $meta ) || plugin_basename( DATELARK_FILE ) !== $file ) {
 			return $meta;
 		}
-		$meta[] = sprintf(
-			'<a href="%1$s" target="_blank" rel="noopener noreferrer">%2$s<span class="screen-reader-text"> %3$s</span></a>',
-			esc_url( self::DONATE_URL ),
-			esc_html__( 'Donate', 'datelark' ),
-			/* translators: Accessibility text. */
-			esc_html__( '(opens in a new tab)', 'datelark' )
+		$links = array(
+			self::DOCS_URL   => __( 'Documentation', 'datelark' ),
+			self::DONATE_URL => __( 'Donate', 'datelark' ),
 		);
+		foreach ( $links as $url => $label ) {
+			$meta[] = sprintf(
+				'<a href="%1$s" target="_blank" rel="noopener noreferrer">%2$s<span class="screen-reader-text"> %3$s</span></a>',
+				esc_url( $url ),
+				esc_html( $label ),
+				/* translators: Accessibility text. */
+				esc_html__( '(opens in a new tab)', 'datelark' )
+			);
+		}
 		return $meta;
 	}
 }
