@@ -3,15 +3,15 @@
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>Datelark: a light events calendar for WordPress</title>
-	<meta name="description" content="Datelark is a free, light events calendar plugin for WordPress, made for the block editor. Repeating events, month and list blocks, calendar links, and a one-click move from The Events Calendar.">
+	<title>Datelark: free WordPress events calendar with repeating events</title>
+	<meta name="description" content="Datelark is a free events calendar plugin for WordPress. Repeating events are included, it uses your theme's fonts and colors, and it can copy your events from The Events Calendar.">
 	<link rel="canonical" href="https://elevenmou.github.io/Datelark/">
 	<link rel="icon" type="image/png" href="assets/favicon.png">
-	<meta name="theme-color" content="#101332">
+	<meta name="theme-color" content="#ff6c1c">
 
 	<meta property="og:type" content="website">
-	<meta property="og:title" content="Datelark: a light events calendar for WordPress">
-	<meta property="og:description" content="Free, block-editor-first events calendar with repeating events and a one-click move from The Events Calendar.">
+	<meta property="og:title" content="Datelark: free WordPress events calendar with repeating events">
+	<meta property="og:description" content="Repeating events are free, it uses your theme's fonts and colors, and it can copy your events from The Events Calendar.">
 	<meta property="og:url" content="https://elevenmou.github.io/Datelark/">
 	<meta property="og:image" content="https://elevenmou.github.io/Datelark/assets/social.png">
 	<meta property="og:image:width" content="1200">
@@ -19,6 +19,7 @@
 	<meta property="og:image:alt" content="Datelark: simple, reliable event calendars for WordPress">
 	<meta name="twitter:card" content="summary_large_image">
 
+	<link rel="preload" href="assets/fonts/outfit-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 	<link rel="stylesheet" href="style.css">
 
 	<script type="application/ld+json">
@@ -39,7 +40,7 @@
 	<!-- Cloudflare Web Analytics: cookie-free visit counts, no personal data. -->
 	<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "24295453ea8a48cabe668f20ac566788"}'></script>
 </head>
-<body>
+<body class="home">
 	<a class="skip-link" href="#main">Skip to content</a>
 
 	<header class="site-header">
@@ -65,153 +66,187 @@
 		<section class="hero">
 			<div class="wrap hero-inner">
 				<div class="hero-text">
-					<p class="eyebrow">Free WordPress plugin · Version 1.0</p>
-					<h1>An events calendar that feels at home in the block editor</h1>
-					<p class="lead">Datelark gives your site repeating events, a month calendar and an upcoming events list, without the weight. It takes your theme's colors and fonts, and moving from The Events Calendar takes one click.</p>
+					<h1>Repeating events shouldn't cost extra</h1>
+					<p class="lead">Datelark is a free events calendar for WordPress. Add a weekly class once and every date goes on the calendar, in your theme's own fonts and colors.</p>
 					<div class="actions">
-						<a class="button button-primary" href="https://github.com/ElevenMou/Datelark/releases/latest/download/datelark.zip">Download Datelark</a>
-						<a class="button button-secondary" href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/ElevenMou/Datelark/main/playground/blueprint.json">Try it in your browser</a>
+						<a class="button" href="https://github.com/ElevenMou/Datelark/releases/latest/download/datelark.zip">Download Datelark</a>
+						<a class="button button-line" href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/ElevenMou/Datelark/main/playground/blueprint.json">Try it in your browser</a>
 					</div>
-					<p class="small">Free and open source (GPL). Needs WordPress 6.9+ and PHP 8.1+. The browser demo runs a throwaway WordPress site, nothing to sign up for.</p>
+					<p class="small">For WordPress 6.9 and PHP 8.1 or newer. The browser demo is a throwaway site, so there's nothing to sign up for.</p>
 				</div>
-				<figure class="hero-shot">
-					<img src="assets/screenshot-1.png" width="1280" height="1040" alt="A Datelark month calendar for January 2027, with events marked in category colors.">
-				</figure>
+				<div class="hero-art">
+					<img class="lark" src="assets/lark.svg" width="1430" height="1070" alt="">
+					<picture class="sheet">
+						<source media="(max-width: 599px)" srcset="assets/shots/phone.webp" width="740" height="1500">
+						<img src="assets/shots/month-default.webp" width="2280" height="2060" fetchpriority="high" alt="A Datelark calendar for January 2027 at an arts center. Thursday Night Jazz repeats on the 7th, 14th, 21st and 28th, among concerts, workshops and family days.">
+					</picture>
+				</div>
 			</div>
 		</section>
 
 		<section id="features" class="section">
-			<div class="wrap">
-				<h2>What's in the free plugin</h2>
-				<ul class="features">
-					<li>
-						<h3>Repeating events</h3>
-						<p>Daily, weekly, monthly or yearly, with end dates, skipped dates and extra dates. Change one date without touching the rest. Every date gets its own page.</p>
-					</li>
-					<li>
-						<h3>Blocks, not shortcodes</h3>
-						<p>An Event Calendar with month, list, day and summary views, Upcoming Events, Event Details, plus Date, Venue, Organizer and Cost blocks and ready-made page patterns.</p>
-					</li>
-					<li>
-						<h3>Calendar app links</h3>
-						<p>Google Calendar, Outlook and .ics links on every date, and subscribe feeds that Google Calendar, Apple Calendar and Outlook keep up to date.</p>
-					</li>
-					<li>
-						<h3>Time zones done right</h3>
-						<p>Each event keeps its own time zone, and calendar apps show it at the right local time for your visitors.</p>
-					</li>
-					<li>
-						<h3>Found by search engines</h3>
-						<p>schema.org event data on every date, and it works alongside Yoast SEO and Rank Math.</p>
-					</li>
-					<li>
-						<h3>Light on your site</h3>
-						<p>No page builder, no notices outside Datelark's own screens, no tracking. The calendar loads about 1.4&nbsp;KB of script.</p>
-					</li>
-				</ul>
+			<div class="wrap split">
+				<div class="split-text">
+					<h2>Every Thursday, except the one you're away</h2>
+					<p>Choose daily, weekly, monthly or yearly in the editor sidebar and Datelark lists the next dates as you go. Skip one, add an extra one, or edit a single Thursday. The rest of the series stays as it was.</p>
+					<p>Each date gets its own page, so when you share the link for the 14th, people see the 14th.</p>
+				</div>
+				<figure class="panel">
+					<img src="assets/shots/repeat.webp" width="560" height="1350" loading="lazy" alt="The event panel in the WordPress editor: repeat every week on Thursday, 4 times, with Skip and Edit only this date next to each upcoming date.">
+				</figure>
 			</div>
 		</section>
 
-		<section class="section section-alt" aria-labelledby="tour-title">
+		<section class="section themes" aria-labelledby="themes-title">
 			<div class="wrap">
-				<h2 id="tour-title">A quick look</h2>
-				<div class="gallery">
+				<h2 id="themes-title">It already matches your site</h2>
+				<p class="intro">This is one calendar block in four styles of the default WordPress theme. No Datelark setting changes between them. Pick a style:</p>
+				<fieldset class="picker">
+					<legend class="screen-reader-text">Theme style</legend>
+					<label><input type="radio" name="theme" id="theme-sunrise" checked><span>Sunrise</span></label>
+					<label><input type="radio" name="theme" id="theme-midnight"><span>Midnight</span></label>
+					<label><input type="radio" name="theme" id="theme-dusk"><span>Dusk</span></label>
+					<label><input type="radio" name="theme" id="theme-default"><span>Default</span></label>
+				</fieldset>
+				<div class="stage">
+					<img class="is-sunrise" src="assets/shots/month-sunrise.webp" width="2280" height="2123" loading="lazy" alt="The calendar in the Sunrise style: pink serif lettering on dark red.">
+					<img class="is-midnight" src="assets/shots/month-midnight.webp" width="2280" height="1681" loading="lazy" alt="The calendar in the Midnight style: mint green lettering on purple.">
+					<img class="is-dusk" src="assets/shots/month-dusk.webp" width="2280" height="1786" loading="lazy" alt="The calendar in the Dusk style: black typewriter lettering on light gray.">
+					<img class="is-default" src="assets/shots/month-default.webp" width="2280" height="2060" loading="lazy" alt="The calendar in the default style: thin black lettering on white.">
+				</div>
+			</div>
+		</section>
+
+		<section class="section views" aria-labelledby="views-title">
+			<div class="wrap">
+				<h2 id="views-title">Month, list, day or summary</h2>
+				<p class="intro">You choose which views to offer and visitors switch between them. On a phone, the month becomes a list people can read without zooming.</p>
+				<div class="sheets">
 					<figure>
-						<img src="assets/screenshot-2.png" width="1280" height="1080" loading="lazy" alt="The Upcoming Events list with event images and subscribe links.">
-						<figcaption>The upcoming events list, with images and subscribe links.</figcaption>
+						<figcaption>Upcoming Events block, with images</figcaption>
+						<div class="sheet"><img src="assets/shots/upcoming.webp" width="1290" height="1560" loading="lazy" alt="A list of the next four events, each with a picture, date, venue and one line of text."></div>
 					</figure>
 					<figure>
-						<img src="assets/screenshot-3.png" width="1280" height="900" loading="lazy" alt="The Event details panel in the block editor, setting dates and a weekly repeat.">
-						<figcaption>Dates and repeats are set right in the editor sidebar.</figcaption>
+						<figcaption>Summary view</figcaption>
+						<div class="sheet"><img src="assets/shots/summary.webp" width="1212" height="1960" loading="lazy" alt="January's events in a compact list, one line each, grouped by date."></div>
 					</figure>
 					<figure>
-						<img src="assets/screenshot-4.png" width="1280" height="800" loading="lazy" alt="An event page showing date, venue and Add to calendar links.">
-						<figcaption>Every date has a page with its details and calendar links.</figcaption>
-					</figure>
-					<figure class="phone">
-						<img src="assets/screenshot-5.png" width="390" height="844" loading="lazy" alt="The month calendar shown as a list on a phone screen.">
-						<figcaption>On phones, the month turns into an easy list.</figcaption>
+						<figcaption>Month view on a phone</figcaption>
+						<div class="sheet"><img src="assets/shots/phone.webp" width="740" height="1500" loading="lazy" alt="The month as a list of dates with times, venues and category colors."></div>
 					</figure>
 				</div>
 			</div>
 		</section>
 
-		<section id="switch" class="section">
-			<div class="wrap narrow">
-				<h2>Coming from The Events Calendar?</h2>
-				<p>Go to <strong>Datelark &gt; Import</strong> and bring your events across. Your old data stays exactly as it is.</p>
-				<ul class="checks">
-					<li><strong>Dry run first.</strong> See what will be copied before anything happens.</li>
-					<li><strong>Everything that matters comes along:</strong> events, recurring series, venues, organizers and categories.</li>
-					<li><strong>Nothing is changed in the old plugin.</strong> Its data is only read, so you can compare both side by side.</li>
-					<li><strong>Old links keep working.</strong> Once you turn the old plugin off, its event addresses redirect to the new pages.</li>
-					<li><strong>Changed your mind?</strong> The import can be undone.</li>
-				</ul>
-				<p class="small">Tickets are not copied. Big sites can run <code>wp datelark import-tec</code> from the command line.</p>
+		<section class="section" aria-labelledby="apps-title">
+			<div class="wrap split split-flip">
+				<div class="split-text">
+					<h2 id="apps-title">Visitors can save it to their own calendar</h2>
+					<p>Every upcoming date has links for Google Calendar and Outlook, plus an .ics file for Apple Calendar and the rest. Times follow the event's own time zone, so someone abroad sees the right hour.</p>
+					<p>Regulars can subscribe instead. New events then turn up in their calendar app without anyone sending an email.</p>
+					<p>Search engines get the same details in a format they can read, and it works alongside Yoast SEO and Rank Math.</p>
+				</div>
+				<figure class="event-shot">
+					<img src="assets/shots/event.webp" width="1400" height="1620" loading="lazy" alt="An event page for String Quartet by Candlelight with date, time, venue, organizer, cost and Add to calendar links.">
+				</figure>
 			</div>
 		</section>
 
-		<section id="install" class="section section-alt">
-			<div class="wrap narrow">
-				<h2>Install in a minute</h2>
+		<section id="switch" class="section switch">
+			<div class="wrap">
+				<h2>Leave The Events Calendar with a way back</h2>
+				<p class="intro">There, recurring events are a Pro feature. Here they come with the free plugin, and the importer brings your existing ones across. It only reads the old data, so what you have now stays as it is.</p>
+				<div class="switch-grid">
+					<ol class="route">
+						<li><h3>Do a dry run</h3><p>See what would be copied. Nothing is written yet.</p></li>
+						<li><h3>Import</h3><p>Events, recurring series, venues, organizers and categories are copied. Tickets are not.</p></li>
+						<li><h3>Compare</h3><p>Keep both plugins on for as long as you like. If you change your mind, undo the import.</p></li>
+						<li><h3>Turn the old one off</h3><p>Its event addresses now redirect to the new pages, so old links still work.</p></li>
+					</ol>
+					<figure>
+						<img src="assets/shots/dry-run.webp" width="1622" height="730" loading="lazy" alt="Result of a dry run: Nothing was written. One venue, one organizer and 48 events would be new copies, with an Import now button.">
+						<figcaption>A dry run on a test site with 48 events.</figcaption>
+					</figure>
+				</div>
+				<p class="small">You'll find it under Datelark &gt; Import. Big sites can run <code>wp datelark import-tec</code> from the command line. <a href="docs/switching/overview/">Read the switching guide</a></p>
+			</div>
+		</section>
+
+		<section class="section lean" aria-labelledby="lean-title">
+			<div class="wrap lean-grid">
+				<p class="figure"><strong>1.4 KB</strong> <span>is the calendar's own script, compressed. It runs on tools WordPress already includes.</span></p>
+				<div>
+					<h2 id="lean-title">What's not in it</h2>
+					<ul>
+						<li>No tracking, and no calls from your site to outside servers.</li>
+						<li>No notices outside Datelark's own screens.</li>
+						<li>No page builder to learn. Everything is a block.</li>
+						<li>No ticket sales and no map view. If you need either one, another plugin will suit you better.</li>
+					</ul>
+				</div>
+			</div>
+		</section>
+
+		<section id="pro" class="section pro" aria-labelledby="pro-title">
+			<div class="wrap">
+				<div class="pro-head">
+					<div>
+						<h2 id="pro-title">Datelark Pro, for busier calendars</h2>
+						<p class="intro">An add-on for sites with a lot going on. Everything above stays free with or without it.</p>
+					</div>
+					<div class="buy">
+						<p class="price">From $79.99 a year</p>
+						<p class="actions"><a class="button" href="https://checkout.freemius.com/product/49152/plan/86835/">See plans and buy</a></p>
+						<p class="small">14-day refund</p>
+					</div>
+				</div>
+				<div class="pro-shots">
+					<figure>
+						<img src="assets/shots/photos.webp" width="2160" height="1510" loading="lazy" alt="Photo view: six events in a grid, each led by its picture.">
+						<figcaption>Photo view</figcaption>
+					</figure>
+					<figure>
+						<img src="assets/shots/week.webp" width="2160" height="824" loading="lazy" alt="Week view: seven days side by side with the times of each event.">
+						<img class="filter-shot" src="assets/shots/filter.webp" width="2160" height="152" loading="lazy" alt="Filter bar: a search box, category and venue menus, two dates and a Filter button.">
+						<figcaption>Week view, and the filter bar</figcaption>
+					</figure>
+				</div>
+				<dl class="extras">
+					<div><dt>Filter bar</dt><dd>Visitors narrow the calendar by word, category, venue, date or your own fields, then share the result as a link.</dd></div>
+					<div><dt>Event submissions</dt><dd>People send you events through a form on your site. Nothing is published until you approve it.</dd></div>
+					<div><dt>Custom fields</dt><dd>Add the details your events need, such as an age range or a dress code.</dd></div>
+				</dl>
+				<p class="note">The license covers updates and support, and Pro features keep working if it lapses. Checkout, tax and licenses are handled by <a href="https://freemius.com">Freemius</a>, the reseller. Already bought? <a href="https://customers.freemius.com/store/24028">Manage your license</a>. See the <a href="terms.html">terms of sale</a> and <a href="privacy.html">privacy policy</a>.</p>
+			</div>
+		</section>
+
+		<section id="install" class="section install">
+			<div class="wrap split">
+				<div class="split-text">
+					<h2>Install it</h2>
+					<p class="actions"><a class="button" href="https://github.com/ElevenMou/Datelark/releases/latest/download/datelark.zip">Download Datelark</a> <a class="button button-line" href="docs/getting-started/install/">Read the docs</a></p>
+					<p class="small">Once Datelark is listed on WordPress.org, sites that installed the zip get updates from there automatically. <a href="https://github.com/ElevenMou/Datelark/releases/latest">Release notes</a></p>
+				</div>
 				<ol class="steps">
-					<li><a href="https://github.com/ElevenMou/Datelark/releases/latest/download/datelark.zip">Download datelark.zip</a>.</li>
-					<li>In WordPress, go to <strong>Plugins &gt; Add New Plugin &gt; Upload Plugin</strong>, choose the file, then <strong>Install Now</strong> and <strong>Activate</strong>.</li>
+					<li>In WordPress, go to <strong>Plugins &gt; Add New Plugin &gt; Upload Plugin</strong>. Choose datelark.zip, then install and activate it.</li>
 					<li>Go to <strong>Datelark &gt; Add New Event</strong>, set the date in the <strong>Event details</strong> panel and publish.</li>
 					<li>Add the <strong>Event Calendar (Month)</strong> or <strong>Upcoming Events</strong> block to any page. Your events are also listed at <code>yoursite.com/events/</code>.</li>
 				</ol>
-				<p class="small">Once Datelark is listed on WordPress.org, sites that installed the zip get updates from there automatically. <a href="https://github.com/ElevenMou/Datelark/releases/latest">Release notes</a></p>
 			</div>
 		</section>
 
-		<section id="pro" class="section" aria-labelledby="pro-title">
-			<div class="wrap">
-				<h2 id="pro-title">Datelark Pro</h2>
-				<p class="intro">A paid add-on for sites that need more. The free plugin stays free and complete on its own, with or without Pro.</p>
-				<ul class="features">
-					<li>
-						<h3>Week view</h3>
-						<p>Seven days side by side, with the times of each event. On phones it becomes a day-by-day list.</p>
-					</li>
-					<li>
-						<h3>Photo view</h3>
-						<p>A grid of event cards led by each featured image, for events that look as good as they sound.</p>
-					</li>
-					<li>
-						<h3>Filter bar</h3>
-						<p>Visitors narrow every calendar on the page by words, category, venue, dates and your own fields, and can share the result as a link.</p>
-					</li>
-					<li>
-						<h3>Event submission form</h3>
-						<p>Visitors send you events from a form on your site. Each one waits for your approval, with spam protection built in.</p>
-					</li>
-					<li>
-						<h3>Custom fields</h3>
-						<p>Add your own event details, such as an age range or a dress code, and show them with the event details.</p>
-					</li>
-					<li>
-						<h3>Your license, your updates</h3>
-						<p>The license brings updates and support. Pro features keep working even if it lapses.</p>
-					</li>
-				</ul>
-				<p class="price">From $79.99 a year &middot; 14-day refund</p>
-				<p class="actions"><a class="button button-primary" href="https://checkout.freemius.com/product/49152/plan/86835/">See plans and buy</a></p>
-				<p class="note">Checkout, tax and licenses are handled by <a href="https://freemius.com">Freemius</a>, the reseller. Already bought? <a href="https://customers.freemius.com/store/24028">Manage your license</a>. See the <a href="terms.html">terms of sale</a> and <a href="privacy.html">privacy policy</a>.</p>
-			</div>
-		</section>
-
-		<section class="section section-alt">
-			<div class="wrap cards">
-				<div class="card">
-					<h2>Help and feedback</h2>
-					<ul class="plain">
-						<li>Questions and ideas: <a href="https://github.com/ElevenMou/Datelark/discussions">Discussions</a></li>
-						<li>Something broken: <a href="https://github.com/ElevenMou/Datelark/issues">open an issue</a></li>
-						<li>Security problems: email <a href="mailto:contact@moussasaidi.dev">contact@moussasaidi.dev</a> instead of posting in public</li>
-					</ul>
-					<p>If Datelark saves you time, you can support it on Ko-fi.</p>
-					<p><a class="button button-kofi" href="https://ko-fi.com/moussasaidi">Support Datelark on Ko-fi</a></p>
+		<section class="section maker" aria-labelledby="maker-title">
+			<div class="wrap split">
+				<div class="split-text">
+					<h2 id="maker-title">Who makes this</h2>
+					<p>I'm Moussa Saidi and I build WordPress sites. The event plugins I used on client sites kept getting heavier, fought the theme and charged extra for repeating events, so I made my own.</p>
+					<p>Datelark is open source under the GPL. If it saves you time, you can <a href="https://ko-fi.com/moussasaidi">buy me a coffee on Ko-fi</a>.</p>
 				</div>
+				<ul class="contact">
+					<li><a href="https://github.com/ElevenMou/Datelark/discussions">Ask a question or suggest something</a></li>
+					<li><a href="https://github.com/ElevenMou/Datelark/issues">Report a bug</a></li>
+					<li><a href="mailto:contact@moussasaidi.dev">Email a security problem</a> <span>to contact@moussasaidi.dev, please not in public</span></li>
+				</ul>
 			</div>
 		</section>
 	</main>
