@@ -305,7 +305,9 @@ test.describe( 'Search box', () => {
 		editor,
 		page,
 	} ) => {
-		await admin.createNewPost( { postType: 'page' } );
+		// A post, not a page: a moment after a new page opens, WordPress covers
+		// the editor with its "Choose a pattern" window.
+		await admin.createNewPost( { postType: 'post' } );
 		await editor.canvas
 			.getByRole( 'textbox', { name: 'Add title' } )
 			.click();
