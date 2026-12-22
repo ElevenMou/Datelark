@@ -322,6 +322,26 @@ p {
 	}
 }
 
+/* Video */
+
+.film {
+	padding-bottom: 0;
+}
+
+.film .wrap {
+	max-width: 1000px;
+}
+
+.film video {
+	display: block;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 16 / 9;
+	margin-bottom: 1rem;
+	border-radius: 16px;
+	background: var(--orange);
+}
+
 /* Text beside a picture */
 
 .split {
