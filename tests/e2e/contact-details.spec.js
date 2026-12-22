@@ -266,15 +266,16 @@ test.describe( 'Venue and organizer details', () => {
 		await expect( page.getByText( 'Quick Add Org' ) ).toBeVisible();
 	} );
 
-	test( 'an existing venue is never offered as new while the search runs', async ( {
+	test( 'adding a name while its search runs uses the existing venue', async ( {
 		admin,
 		page,
 		requestUtils,
 	} ) => {
+		const name = 'Slow Search Hall';
 		const venue = await requestUtils.rest( {
 			method: 'POST',
 			path: VENUES,
-			data: { title: 'Slow Search Hall', status: 'publish' },
+			data: { title: name, status: 'publish' },
 		} );
 		created.push( `${ VENUES }/${ venue.id }` );
 
@@ -286,35 +287,36 @@ test.describe( 'Venue and organizer details', () => {
 		const held = new Promise( ( resolve ) => {
 			release = resolve;
 		} );
-		let asked = false;
 		await page.route(
-			( url ) =>
-				decodeURIComponent( url.href ).includes( 'datelark_venue' ) &&
-				url.searchParams.get( 'search' ) === 'Slow Search Hall',
+			( url ) => url.searchParams.get( 'search' ) === name,
 			async ( route ) => {
-				asked = true;
 				await held;
 				await route.continue();
 			}
 		);
 
-		await page.getByRole( 'combobox', { name: 'Venue' } ).click();
+		// Another name first, so "Add venue" is offered and selected.
+		const picker = page.getByRole( 'combobox', { name: 'Venue' } );
+		await picker.click();
 		await page.keyboard.press( 'ControlOrMeta+A' );
-		await page.keyboard.type( 'Slow Search Hall' );
-		const add = page.getByRole( 'option', {
-			name: 'Add venue: Slow Search Hall',
-		} );
-		await expect.poll( () => asked ).toBe( true );
-		await expect( add ).toHaveCount( 0 );
-
-		release();
+		await page.keyboard.type( 'Slow Search Hallx' );
 		await expect(
-			page.getByRole( 'option', {
-				name: 'Slow Search Hall',
-				exact: true,
-			} )
+			page.getByRole( 'option', { name: 'Add venue: Slow Search Hallx' } )
 		).toBeVisible();
-		await expect( add ).toHaveCount( 0 );
+
+		// Then the existing name, and Enter before its search has answered.
+		// The list is hidden by now, but Enter still picks "Add venue".
+		await page.keyboard.press( 'Backspace' );
+		await page.keyboard.press( 'Enter' );
+		release();
+
+		await expect( picker ).toHaveValue( name );
+		const venues = await requestUtils.rest( {
+			path: VENUES,
+			params: { search: name, status: 'publish,draft' },
+		} );
+		venues.forEach( ( { id } ) => created.push( `${ VENUES }/${ id }` ) );
+		expect( venues.map( ( { id } ) => id ) ).toEqual( [ venue.id ] );
 	} );
 
 	test( 'a contributor gets a draft venue and a note', async ( {
