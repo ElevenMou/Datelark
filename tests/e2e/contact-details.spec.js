@@ -266,6 +266,57 @@ test.describe( 'Venue and organizer details', () => {
 		await expect( page.getByText( 'Quick Add Org' ) ).toBeVisible();
 	} );
 
+	test( 'an existing venue is never offered as new while the search runs', async ( {
+		admin,
+		page,
+		requestUtils,
+	} ) => {
+		const venue = await requestUtils.rest( {
+			method: 'POST',
+			path: VENUES,
+			data: { title: 'Slow Search Hall', status: 'publish' },
+		} );
+		created.push( `${ VENUES }/${ venue.id }` );
+
+		await admin.createNewPost( { postType: 'datelark_event' } );
+		await openEventPanel( page );
+
+		// Hold the answer to the search for the full name.
+		let release;
+		const held = new Promise( ( resolve ) => {
+			release = resolve;
+		} );
+		let asked = false;
+		await page.route(
+			( url ) =>
+				decodeURIComponent( url.href ).includes( 'datelark_venue' ) &&
+				url.searchParams.get( 'search' ) === 'Slow Search Hall',
+			async ( route ) => {
+				asked = true;
+				await held;
+				await route.continue();
+			}
+		);
+
+		await page.getByRole( 'combobox', { name: 'Venue' } ).click();
+		await page.keyboard.press( 'ControlOrMeta+A' );
+		await page.keyboard.type( 'Slow Search Hall' );
+		const add = page.getByRole( 'option', {
+			name: 'Add venue: Slow Search Hall',
+		} );
+		await expect.poll( () => asked ).toBe( true );
+		await expect( add ).toHaveCount( 0 );
+
+		release();
+		await expect(
+			page.getByRole( 'option', {
+				name: 'Slow Search Hall',
+				exact: true,
+			} )
+		).toBeVisible();
+		await expect( add ).toHaveCount( 0 );
+	} );
+
 	test( 'a contributor gets a draft venue and a note', async ( {
 		browser,
 		baseURL,

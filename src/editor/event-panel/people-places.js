@@ -40,7 +40,8 @@ function usePosts( postType, search, chosen ) {
 	const chosenKey = chosen.join( ',' );
 	return useSelect(
 		( select ) => {
-			const { getEntityRecords, isResolving } = select( coreStore );
+			const { getEntityRecords, hasFinishedResolution } =
+				select( coreStore );
 			const base = {
 				per_page: 20,
 				status: 'publish,draft',
@@ -61,7 +62,8 @@ function usePosts( postType, search, chosen ) {
 					? getEntityRecords( 'postType', postType, pickedQuery ) ||
 						[]
 					: [],
-				isLoading: isResolving( 'getEntityRecords', [
+				// Also true in the moment before the request starts.
+				isLoading: ! hasFinishedResolution( 'getEntityRecords', [
 					'postType',
 					postType,
 					query,
@@ -132,12 +134,16 @@ function helpFor( error, picked ) {
 /**
  * Options for a picker, with an "Add" choice when the typed name is new.
  *
- * @param {Object[]} records  Records to list.
- * @param {string}   search   Typed text.
- * @param {string}   addLabel Label pattern for the "Add" choice, with %s.
+ * "Add" waits for the search to finish: offered earlier, a fast typist could
+ * create a second copy of a venue or organizer that already exists.
+ *
+ * @param {Object[]} records   Records to list.
+ * @param {string}   search    Typed text.
+ * @param {string}   addLabel  Label pattern for the "Add" choice, with %s.
+ * @param {boolean}  isLoading Whether the search is still running.
  * @return {Object[]} Options.
  */
-function optionsFor( records, search, addLabel ) {
+function optionsFor( records, search, addLabel, isLoading ) {
 	const seen = new Set();
 	const options = [];
 	records.forEach( ( record ) => {
@@ -153,7 +159,7 @@ function optionsFor( records, search, addLabel ) {
 	const exists = options.some(
 		( option ) => option.label.toLowerCase() === typed.toLowerCase()
 	);
-	if ( typed && ! exists ) {
+	if ( typed && ! exists && ! isLoading ) {
 		options.push( { value: ADD, label: sprintf( addLabel, typed ) } );
 	}
 	return options;
@@ -185,7 +191,8 @@ function VenueField( { meta, setMeta } ) {
 			[ ...picked, ...found ],
 			search,
 			/* translators: %s: venue name typed by the user. */
-			__( 'Add venue: %s', 'datelark' )
+			__( 'Add venue: %s', 'datelark' ),
+			isLoading
 		),
 	];
 
@@ -239,7 +246,8 @@ function OrganizersField( { meta, setMeta } ) {
 		found.filter( ( record ) => ! chosen.includes( record.id ) ),
 		search,
 		/* translators: %s: organizer name typed by the user. */
-		__( 'Add organizer: %s', 'datelark' )
+		__( 'Add organizer: %s', 'datelark' ),
+		isLoading
 	);
 
 	const add = async ( value ) => {

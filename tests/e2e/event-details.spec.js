@@ -168,7 +168,10 @@ test.describe( 'Event details panel', () => {
 			'Datelark Test Hall'
 		);
 		await expect(
-			page.getByRole( 'option', { name: 'Datelark Test Hall' } )
+			page.getByRole( 'option', {
+				name: 'Datelark Test Hall',
+				exact: true,
+			} )
 		).toBeVisible();
 		await page.keyboard.press( 'ArrowDown' );
 		await page.keyboard.press( 'Enter' );
@@ -186,7 +189,10 @@ test.describe( 'Event details panel', () => {
 			'Datelark Test Org'
 		);
 		await expect(
-			page.getByRole( 'option', { name: 'Datelark Test Org' } )
+			page.getByRole( 'option', {
+				name: 'Datelark Test Org',
+				exact: true,
+			} )
 		).toBeVisible();
 		await page.keyboard.press( 'ArrowDown' );
 		await page.keyboard.press( 'Enter' );
