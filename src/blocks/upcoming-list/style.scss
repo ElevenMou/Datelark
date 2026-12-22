@@ -54,6 +54,11 @@
 		text-decoration: line-through;
 	}
 
+	// Items are grids, which would stretch the label across the row.
+	&__item > .datelark-featured {
+		justify-self: start;
+	}
+
 	&__venue {
 		font-size: 0.9em;
 		opacity: 0.85;
