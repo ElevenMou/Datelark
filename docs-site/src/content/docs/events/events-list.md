@@ -35,7 +35,7 @@ Featured events show **— Featured** after their title.
 
 ## Row actions
 
-Hover over an event to see **Edit**, **Quick Edit**, **Trash**, **View** and Datelark's **Duplicate**. See [Duplicating an event](/Datelark/docs/events/duplicate/).
+Hover over an event to see **Edit**, **Quick Edit**, **Trash**, **View** and Datelark's **Duplicate**. See [Duplicating an event](/docs/events/duplicate/).
 
 Use **Screen Options** at the top right to hide columns or show more events per page.
 
@@ -43,4 +43,4 @@ Use **Screen Options** at the top right to hide columns or show more events per 
 
 The usual WordPress bulk actions work: select events, choose **Edit** or **Move to Trash** in **Bulk actions**, click **Apply**. Bulk Edit can change categories, tags, author, status and comments for many events at once.
 
-With Datelark Pro, a **Submitted** tab lists events sent through the public form. See [Submit Event form](/Datelark/docs/pro/submit-form/).
+With Datelark Pro, a **Submitted** tab lists events sent through the public form. See [Submit Event form](/docs/pro/submit-form/).

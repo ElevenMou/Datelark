@@ -7,7 +7,7 @@ sidebar:
 
 ## Buy
 
-1. Click **See plans and buy** in **Datelark > Get Pro**, or buy from the [Datelark site](https://elevenmou.github.io/Datelark/#pro).
+1. Click **See plans and buy** in **Datelark > Get Pro**, or buy from the [Datelark site](https://datelark.moussasaidi.dev/#pro).
 2. Pay in the Freemius checkout.
 3. You get an email with your **license key** and a download link for **datelark-pro.zip**.
 
@@ -49,7 +49,7 @@ In the [Freemius customer portal](https://customers.freemius.com/store/24028) yo
 
 ## Refunds
 
-You have 14 days after purchase to ask for a full refund. See the [terms](https://elevenmou.github.io/Datelark/terms.html).
+You have 14 days after purchase to ask for a full refund. See the [terms](https://datelark.moussasaidi.dev/terms.html).
 
 ## Support
 

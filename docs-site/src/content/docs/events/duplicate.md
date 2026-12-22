@@ -21,4 +21,4 @@ Good to know:
 - Comments are not copied.
 - You need permission to edit the event to duplicate it.
 
-For a series of identical events, a [repeating event](/Datelark/docs/events/repeating/) is usually better than many duplicates: one event to keep up to date.
+For a series of identical events, a [repeating event](/docs/events/repeating/) is usually better than many duplicates: one event to keep up to date.

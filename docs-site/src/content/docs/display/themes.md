@@ -23,7 +23,7 @@ The **Single event** template holds your theme's header and footer, and the **Si
 
 1. Go to **Appearance > Editor > Templates**.
 2. Click **Single event** (or another Datelark template).
-3. Edit it like a page: move the Event Details block, add the [single-field blocks](/Datelark/docs/display/field-blocks/), add a map or a sign-up form.
+3. Edit it like a page: move the Event Details block, add the [single-field blocks](/docs/display/field-blocks/), add a map or a sign-up form.
 4. Click **Save**.
 
 To undo your changes, open the template's menu (**⋮**) and choose **Reset**. You get Datelark's version back.

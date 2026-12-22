@@ -77,7 +77,7 @@ To change such a repeat, click **Replace with a simple repeat**. The pattern is 
 ## Limits
 
 - An event keeps at most **1,000 dates**. For an endless daily event, that is plenty: Datelark stores two years ahead and drops the oldest past dates first.
-- Each date of a repeating event lasts as long as the first one. For dates with different times, use [Edit only this date](/Datelark/docs/events/edit-one-date/), or create separate events.
+- Each date of a repeating event lasts as long as the first one. For dates with different times, use [Edit only this date](/docs/events/edit-one-date/), or create separate events.
 
 ## Stop an event from repeating
 

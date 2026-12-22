@@ -5,7 +5,7 @@ sidebar:
   order: 5
 ---
 
-The [Event Details block](/Datelark/docs/display/details-block/) shows everything in one list. When you want your own layout, for example the date as a big heading and the venue under the image, use the single-field blocks. Each one shows one piece of an event and takes your theme's normal styles.
+The [Event Details block](/docs/display/details-block/) shows everything in one list. When you want your own layout, for example the date as a big heading and the venue under the image, use the single-field blocks. Each one shows one piece of an event and takes your theme's normal styles.
 
 They are ordinary WordPress paragraphs and buttons that are *connected* to the event (WordPress calls this "block bindings"). You can style them like any paragraph or button: font size, color, bold, alignment.
 
@@ -49,8 +49,8 @@ Any paragraph, heading or button can show an event field (WordPress 6.9 or newer
 
 Available fields: Event date, Event time, Event date and time, Repeat summary, Venue name, Venue address, Organizers, Cost, Status notice, Event website, Online event link, Add to Google Calendar link, Add to Outlook (Microsoft 365) link, Add to Outlook.com link, Download .ics link.
 
-With Datelark Pro, your [custom fields](/Datelark/docs/pro/custom-fields/) are in the list too.
+With Datelark Pro, your [custom fields](/docs/pro/custom-fields/) are in the list too.
 
 ## The Event summary pattern
 
-The **Event summary** pattern is a ready-made group of these blocks: date and time, venue, cost and calendar buttons. Insert it and rearrange. See [Patterns](/Datelark/docs/display/patterns/).
+The **Event summary** pattern is a ready-made group of these blocks: date and time, venue, cost and calendar buttons. Insert it and rearrange. See [Patterns](/docs/display/patterns/).

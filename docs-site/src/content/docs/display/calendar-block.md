@@ -28,8 +28,8 @@ Select the block and open the **Block** tab of the sidebar. Under **Calendar set
 | **Week starts on** | **Site setting** (from **Settings > General**), **Sunday**, **Monday** or **Saturday**. | Site setting |
 | **Events shown per day** | How many events fit in a day square before a **+2 more** link (1 to 10). | 3 |
 | **Show events that have ended** | Off hides events that are over, so the current month only shows what is still to come. | On |
-| **Show category colors** | Colored bars from your [category colors](/Datelark/docs/events/categories/). | On |
-| **Show subscribe links** | A **Subscribe to calendar** menu under the calendar. See [Subscribe feeds](/Datelark/docs/calendar-apps/subscribe-feeds/). | On |
+| **Show category colors** | Colored bars from your [category colors](/docs/events/categories/). | On |
+| **Show subscribe links** | A **Subscribe to calendar** menu under the calendar. See [Subscribe feeds](/docs/calendar-apps/subscribe-feeds/). | On |
 | **Categories** | Tick categories to show only their events. None ticked shows all. | All |
 
 You can also use the usual block options: alignment (wide or full width), colors, typography and spacing in the **Styles** tab, where your theme supports them.
@@ -46,7 +46,7 @@ You can place several calendars on one page, for example one per category. Each 
 - Click **+2 more** on a busy day to see all its events.
 - Click an event to open its page.
 
-Everything also works without JavaScript and with the keyboard alone. See [Calendar views](/Datelark/docs/display/calendar-views/).
+Everything also works without JavaScript and with the keyboard alone. See [Calendar views](/docs/display/calendar-views/).
 
 ## On phones
 

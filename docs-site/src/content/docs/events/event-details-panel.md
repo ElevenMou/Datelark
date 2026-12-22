@@ -23,7 +23,7 @@ The panel has four parts.
 | **Ends** | Last day and time. It moves with the start, keeping the same length. |
 | **Time zone** | Where the times apply. Starts as your site's time zone. |
 
-Details: [Dates, times and all-day events](/Datelark/docs/events/dates-and-times/) and [Time zones](/Datelark/docs/events/time-zones/).
+Details: [Dates, times and all-day events](/docs/events/dates-and-times/) and [Time zones](/docs/events/time-zones/).
 
 ## Repeat
 
@@ -40,7 +40,7 @@ Details: [Dates, times and all-day events](/Datelark/docs/events/dates-and-times
 | **Add an extra date** | Adds one more date outside the pattern |
 | **Edited dates** | Dates you changed on their own, each with **Open** |
 
-Details: [Repeating events](/Datelark/docs/events/repeating/), [Skipping dates and adding extra dates](/Datelark/docs/events/skip-and-extra-dates/), [Changing one date of a series](/Datelark/docs/events/edit-one-date/).
+Details: [Repeating events](/docs/events/repeating/), [Skipping dates and adding extra dates](/docs/events/skip-and-extra-dates/), [Changing one date of a series](/docs/events/edit-one-date/).
 
 ## Where and who
 
@@ -50,7 +50,7 @@ Details: [Repeating events](/Datelark/docs/events/repeating/), [Skipping dates a
 | **Online meeting link** | A Zoom, Meet, Teams or live stream address. |
 | **Organizers** | One or more people or groups running the event. |
 
-Details: [Venues](/Datelark/docs/events/venues/), [Organizers](/Datelark/docs/events/organizers/), [Online events](/Datelark/docs/events/online-events/).
+Details: [Venues](/docs/events/venues/), [Organizers](/docs/events/organizers/), [Online events](/docs/events/online-events/).
 
 ## Status, tickets and links
 
@@ -61,7 +61,7 @@ Details: [Venues](/Datelark/docs/events/venues/), [Organizers](/Datelark/docs/ev
 | **Cost** | Free text, shown as typed: "Free", "€10", "$5 to $15" |
 | **Event website** | A link to tickets or the event's own site |
 
-Details: [Event status](/Datelark/docs/events/status/), [Featured events](/Datelark/docs/events/featured/), [Cost, tickets and the event website](/Datelark/docs/events/cost-and-website/).
+Details: [Event status](/docs/events/status/), [Featured events](/docs/events/featured/), [Cost, tickets and the event website](/docs/events/cost-and-website/).
 
 ## The rest of the editor
 
@@ -70,11 +70,11 @@ An event is a normal WordPress post in every other way:
 - **Title** and **content**: the event's name and description. Use any blocks.
 - **Excerpt**: a short summary shown in lists. Without one, WordPress uses the start of the content.
 - **Featured image**: shown in lists, the photo view (Pro) and on the event page, depending on your template.
-- **Categories** and **Tags**: in the sidebar, like posts. See [Categories and colors](/Datelark/docs/events/categories/).
+- **Categories** and **Tags**: in the sidebar, like posts. See [Categories and colors](/docs/events/categories/).
 - **Author**, **Discussion** (comments), **Revisions**: as for posts. Revisions also keep the event details, so you can go back to older dates.
-- **Duplicate event**: a button in the **Summary** part of the sidebar, once the event is saved. See [Duplicating an event](/Datelark/docs/events/duplicate/).
+- **Duplicate event**: a button in the **Summary** part of the sidebar, once the event is saved. See [Duplicating an event](/docs/events/duplicate/).
 
-With Datelark Pro, a **Custom fields** panel appears below Event details. See [Custom fields](/Datelark/docs/pro/custom-fields/).
+With Datelark Pro, a **Custom fields** panel appears below Event details. See [Custom fields](/docs/pro/custom-fields/).
 
 ## When saving is blocked
 

@@ -38,4 +38,4 @@ Redirects only step in for addresses that would otherwise be "Page not found", s
 
 ## Old calendar blocks and shortcodes
 
-Pages that showed The Events Calendar's views with its blocks or shortcodes (for example `[tribe_events]`) show nothing once the old plugin is off. The importer lists these pages under **Pages that still show the old calendar**. Edit each one and replace the old block or shortcode with Datelark's [Event Calendar](/Datelark/docs/display/calendar-block/) or [Upcoming Events](/Datelark/docs/display/upcoming-block/) block.
+Pages that showed The Events Calendar's views with its blocks or shortcodes (for example `[tribe_events]`) show nothing once the old plugin is off. The importer lists these pages under **Pages that still show the old calendar**. Edit each one and replace the old block or shortcode with Datelark's [Event Calendar](/docs/display/calendar-block/) or [Upcoming Events](/docs/display/upcoming-block/) block.

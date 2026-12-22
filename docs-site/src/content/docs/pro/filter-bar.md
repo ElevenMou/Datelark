@@ -23,7 +23,7 @@ The **Event Filter Bar** block puts a filter form above your calendars and lists
 | **From** / **To** | Pick a date range | **Show dates** |
 | Your custom fields | Pick a value, for example *Any Audience* > *Kids* | **Show custom field filters** |
 
-Only Dropdown and Checkboxes [custom fields](/Datelark/docs/pro/custom-fields/) with **Offer in the filter bar** ticked appear as filters.
+Only Dropdown and Checkboxes [custom fields](/docs/pro/custom-fields/) with **Offer in the filter bar** ticked appear as filters.
 
 ## What visitors see
 

@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
-const BASE = '/Datelark/docs/';
+const BASE = '/docs/';
 const dist = process.argv[ 2 ] || 'dist';
 
 const files = [];
@@ -28,7 +28,7 @@ for ( const file of files ) {
 
 const broken = [];
 for ( const file of files ) {
-	for ( const [ , href ] of readFileSync( file, 'utf8' ).matchAll( /href="(\/Datelark\/docs\/[^"]*)"/g ) ) {
+	for ( const [ , href ] of readFileSync( file, 'utf8' ).matchAll( /href="(\/docs\/[^"]*)"/g ) ) {
 		const [ path, anchor ] = href.replace( /&amp;/g, '&' ).split( '#' );
 		if ( /\.\w+$/.test( path ) || path.includes( '/_astro/' ) || path.includes( '/pagefind/' ) ) {
 			continue;

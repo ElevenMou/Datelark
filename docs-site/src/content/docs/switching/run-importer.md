@@ -48,7 +48,7 @@ The **Report** lists every item and what happened to it, with links to edit the 
 
 ## 5. Redirects
 
-The box **Send old event addresses to the new pages (permanent redirects)** is ticked by default. Keep it ticked. It takes effect once The Events Calendar is turned off. See [Old addresses and redirects](/Datelark/docs/switching/redirects/).
+The box **Send old event addresses to the new pages (permanent redirects)** is ticked by default. Keep it ticked. It takes effect once The Events Calendar is turned off. See [Old addresses and redirects](/docs/switching/redirects/).
 
 ## 6. Next steps
 
@@ -61,7 +61,7 @@ The screen ends with the next steps:
 Then choose:
 
 - **Keep the import**: you are happy. The import can then no longer be undone (your events are now simply Datelark events).
-- **Undo import**: see [Undo an import](/Datelark/docs/switching/undo/).
+- **Undo import**: see [Undo an import](/docs/switching/undo/).
 - **Run the import again**: copies events added in The Events Calendar since.
 
 ## Running it again
@@ -74,4 +74,4 @@ While both plugins are active, you can keep using The Events Calendar and run th
 
 ## Big sites
 
-For thousands of events, the command line is faster and cannot time out: `wp datelark import-tec`. See [WP-CLI commands](/Datelark/docs/reference/wp-cli/).
+For thousands of events, the command line is faster and cannot time out: `wp datelark import-tec`. See [WP-CLI commands](/docs/reference/wp-cli/).

@@ -22,11 +22,11 @@ The **Event Details** block shows the practical information of an event, as a li
 | **Online** | Online meeting link is filled in (**Join online**) |
 | **Add to calendar** | The date has not ended yet |
 
-With Datelark Pro, [custom fields](/Datelark/docs/pro/custom-fields/) marked **Show on event pages** add rows too.
+With Datelark Pro, [custom fields](/docs/pro/custom-fields/) marked **Show on event pages** add rows too.
 
 ## Where it is used
 
-- **Block themes:** Datelark's *Single event* template already contains it. To move it, edit the template (see [Block themes and classic themes](/Datelark/docs/display/themes/)).
+- **Block themes:** Datelark's *Single event* template already contains it. To move it, edit the template (see [Block themes and classic themes](/docs/display/themes/)).
 - **Classic themes:** the same details are added above the event's content automatically, so you do not need the block.
 - **Anywhere else:** inside a Query Loop of events, or on an event's own content.
 
@@ -41,4 +41,4 @@ Under **Details settings**:
 | **Layout** | **Full**: all rows. **Date and venue only**: a short version for lists and cards. |
 | **Show "Add to calendar" links** | Turn off to hide the calendar buttons. They only appear for dates that have not ended. |
 
-For more control over the design, use the [single-field blocks](/Datelark/docs/display/field-blocks/) instead, each placing one piece of information.
+For more control over the design, use the [single-field blocks](/docs/display/field-blocks/) instead, each placing one piece of information.

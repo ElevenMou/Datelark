@@ -17,7 +17,7 @@ Holiday week? Skip it:
 
 The date moves to **Skipped dates**. It disappears from calendars, lists, feeds and calendar apps that subscribe to your feed. Its page address now answers "Page not found", so remove any link you made to that date.
 
-If you want visitors to see that the date is **cancelled** instead of gone, do not skip it: use [Edit only this date](/Datelark/docs/events/edit-one-date/) and set that date's **Status** to *Cancelled*.
+If you want visitors to see that the date is **cancelled** instead of gone, do not skip it: use [Edit only this date](/docs/events/edit-one-date/) and set that date's **Status** to *Cancelled*.
 
 ## Bring a skipped date back
 

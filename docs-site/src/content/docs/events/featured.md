@@ -18,7 +18,7 @@ The event then gets a **Featured** label:
 - on the event page, above the details,
 - in the Week and Photo views of Datelark Pro.
 
-For a repeating event, all dates are featured. To feature only one date, use [Edit only this date](/Datelark/docs/events/edit-one-date/) on that date and turn on **Featured event** there.
+For a repeating event, all dates are featured. To feature only one date, use [Edit only this date](/docs/events/edit-one-date/) on that date and turn on **Featured event** there.
 
 ## A highlights box
 
@@ -28,7 +28,7 @@ To show only featured events, for example on your home page:
 2. In its settings, turn on **Only featured events**.
 3. Choose the **Compact** layout and a small **Events per page**, like 3.
 
-See [Upcoming Events block](/Datelark/docs/display/upcoming-block/).
+See [Upcoming Events block](/docs/display/upcoming-block/).
 
 ## Find featured events in the dashboard
 

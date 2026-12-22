@@ -20,7 +20,7 @@ sidebar:
 | Show subscribe links | On / Off | On |
 | Categories | Any categories; none = all | All |
 
-Details: [Event Calendar block](/Datelark/docs/display/calendar-block/).
+Details: [Event Calendar block](/docs/display/calendar-block/).
 
 ### Upcoming Events
 
@@ -36,7 +36,7 @@ Details: [Event Calendar block](/Datelark/docs/display/calendar-block/).
 | Show subscribe links | On / Off | On |
 | Categories | Any; none = all | All |
 
-Details: [Upcoming Events block](/Datelark/docs/display/upcoming-block/).
+Details: [Upcoming Events block](/docs/display/upcoming-block/).
 
 ### Event Details
 
@@ -45,7 +45,7 @@ Details: [Upcoming Events block](/Datelark/docs/display/upcoming-block/).
 | Layout | Full, Date and venue only | Full |
 | Show "Add to calendar" links | On / Off | On |
 
-Details: [Event Details block](/Datelark/docs/display/details-block/).
+Details: [Event Details block](/docs/display/details-block/).
 
 ### Past Events Link
 
@@ -53,7 +53,7 @@ No settings. On the events list it links to past events; on the past list it lin
 
 ### Single-field blocks
 
-Event Date and Time, Event Date, Event Time, Event Venue, Event Venue Address, Event Organizer, Event Cost, Add to Calendar Buttons, Event Website Button. They have the settings of a normal paragraph or button. Details: [Single-field blocks](/Datelark/docs/display/field-blocks/).
+Event Date and Time, Event Date, Event Time, Event Venue, Event Venue Address, Event Organizer, Event Cost, Add to Calendar Buttons, Event Website Button. They have the settings of a normal paragraph or button. Details: [Single-field blocks](/docs/display/field-blocks/).
 
 ## Pro blocks
 

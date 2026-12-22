@@ -23,7 +23,7 @@ In a block theme, **Appearance > Editor > Styles > Blocks** lets you style every
 
 ## Category colors
 
-The color bars beside events come from each category's **Calendar color**. Pick colors that can be told apart and are strong enough to see; Datelark warns you when one is too pale. See [Categories and colors](/Datelark/docs/events/categories/).
+The color bars beside events come from each category's **Calendar color**. Pick colors that can be told apart and are strong enough to see; Datelark warns you when one is too pale. See [Categories and colors](/docs/events/categories/).
 
 ## Dark themes
 

@@ -25,4 +25,4 @@ Set both the **Venue** and the **Online meeting link**. Search engines are told 
 
 ## An event that moved online
 
-Set **Status** to **Moved online** and add the link. See [Event status](/Datelark/docs/events/status/).
+Set **Status** to **Moved online** and add the link. See [Event status](/docs/events/status/).

@@ -52,4 +52,4 @@ So a change you make now can take a while to show in a visitor's app. The event 
 
 ## Testing your feed
 
-Open the feed address in a browser. You should get a file download (or text starting with `BEGIN:VCALENDAR`). If you get "Page not found", see [Troubleshooting](/Datelark/docs/help/troubleshooting/).
+Open the feed address in a browser. You should get a file download (or text starting with `BEGIN:VCALENDAR`). If you get "Page not found", see [Troubleshooting](/docs/help/troubleshooting/).

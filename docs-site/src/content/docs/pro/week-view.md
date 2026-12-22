@@ -11,7 +11,7 @@ The week view shows seven days side by side, each with its events and their time
 
 **As its own block.** Add the **Event Calendar (Week)** block (search *week* in the inserter). It shows the current week with **previous week** and **next week** buttons.
 
-**In the Event Calendar switch.** With Pro active, every [Event Calendar (Month)](/Datelark/docs/display/calendar-block/) block gets **Week** and **Photo** buttons in its view switch, next to Month, List, Day and Summary. Visitors can switch to the week of the month they are looking at.
+**In the Event Calendar switch.** With Pro active, every [Event Calendar (Month)](/docs/display/calendar-block/) block gets **Week** and **Photo** buttons in its view switch, next to Month, List, Day and Summary. Visitors can switch to the week of the month they are looking at.
 
 ## Settings of the Week block
 

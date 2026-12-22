@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-The [Event Calendar block](/Datelark/docs/display/calendar-block/) has four views. Choose which ones to offer with **Views to show**, and which comes first with **Default view**.
+The [Event Calendar block](/docs/display/calendar-block/) has four views. Choose which ones to offer with **Views to show**, and which comes first with **Default view**.
 
 ## Month
 
