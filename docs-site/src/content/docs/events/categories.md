@@ -40,7 +40,7 @@ Every Datelark calendar and list block has a **Categories** setting. Tick the ca
 Each category has:
 
 - a public page at `yoursite.com/event-category/category-name/` with its upcoming events, and `…/past/` for past ones;
-- its own calendar feed at `yoursite.com/event-category/category-name/feed/datelark-ics/` that visitors can subscribe to. See [Subscribe feeds](/Datelark/docs/calendar-apps/subscribe-feeds/).
+- its own calendar feed at `yoursite.com/event-category/category-name/feed/datelark-ics/` that visitors can subscribe to. See [Subscribe feeds](/docs/calendar-apps/subscribe-feeds/).
 
 ## Tags
 

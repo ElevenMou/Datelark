@@ -7,7 +7,7 @@ const AxeBuilder = require( '@axe-core/playwright' ).default;
 const SCREEN =
 	'/wp-admin/edit.php?post_type=datelark_event&page=datelark-get-pro';
 const CHECKOUT = 'https://checkout.freemius.com/product/49152/plan/86835/';
-const LEARN_MORE = 'https://elevenmou.github.io/Datelark/#pro';
+const LEARN_MORE = 'https://datelark.moussasaidi.dev/#pro';
 
 test.describe( 'Get Pro page', () => {
 	test( 'is the last Events menu item and loads nothing from outside', async ( {

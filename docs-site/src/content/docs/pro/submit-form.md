@@ -22,7 +22,7 @@ The **Submit Event Form** block lets visitors suggest events. Every event sent w
 | --- | --- |
 | **The event** | Event title *, Description, Start date *, Start time (or **All day**), End date, End time, Category |
 | **Where** | Venue (choose from your venues), or **Venue name** for a new place |
-| **More details** | Your [custom fields](/Datelark/docs/pro/custom-fields/), if any |
+| **More details** | Your [custom fields](/docs/pro/custom-fields/), if any |
 | **Image** | One JPEG, PNG, GIF or WebP picture |
 | **About you** | Your name *, Your email * (not shown on the site) |
 

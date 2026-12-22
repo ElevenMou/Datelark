@@ -13,7 +13,7 @@ As soon as Datelark is active, `yoursite.com/events/` lists your upcoming events
 
 Each event shows once in this list, even if it repeats; it shows with its next date.
 
-- **Block themes** use Datelark's *Events list* template. You can change it in **Appearance > Editor > Templates**. See [Block themes and classic themes](/Datelark/docs/display/themes/).
+- **Block themes** use Datelark's *Events list* template. You can change it in **Appearance > Editor > Templates**. See [Block themes and classic themes](/docs/display/themes/).
 - **Classic themes** use the theme's own archive layout, with the date added to each excerpt and the event details added above the content of each event page.
 
 The number of events per page follows **Settings > Reading > Blog pages show at most**.
@@ -37,9 +37,9 @@ Unlike /events/, a page made this way shows **each date** of a repeating event, 
 | --- | --- |
 | A list that works with no set-up | `/events/` |
 | An "Events" page you design yourself | A page with the Events page pattern, or the Event Calendar block |
-| A month grid | A page with the [Event Calendar (Month)](/Datelark/docs/display/calendar-block/) block |
-| A small "Coming up" box in a sidebar or on the home page | The [Upcoming Events](/Datelark/docs/display/upcoming-block/) block, Compact layout |
+| A month grid | A page with the [Event Calendar (Month)](/docs/display/calendar-block/) block |
+| A small "Coming up" box in a sidebar or on the home page | The [Upcoming Events](/docs/display/upcoming-block/) block, Compact layout |
 
 :::note
-If you already have a page whose address is `/events/`, WordPress shows that page and not Datelark's list. That is fine if your page holds a Datelark block. See [Event pages and addresses](/Datelark/docs/display/addresses/).
+If you already have a page whose address is `/events/`, WordPress shows that page and not Datelark's list. That is fine if your page holds a Datelark block. See [Event pages and addresses](/docs/display/addresses/).
 :::

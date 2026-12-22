@@ -1,6 +1,6 @@
 # Datelark user documentation
 
-The source of https://elevenmou.github.io/Datelark/docs/, built with [Starlight](https://starlight.astro.build/) on Astro.
+The source of https://datelark.moussasaidi.dev/docs/, built with [Starlight](https://starlight.astro.build/) on Astro.
 
 - Pages are Markdown files in `src/content/docs/`, one folder per sidebar section. The folder decides the section; `sidebar.order` in each page's front matter decides the order.
 - Screenshots live in `src/assets/screens/` and are linked with relative paths, so Astro resizes them.
@@ -11,7 +11,7 @@ The source of https://elevenmou.github.io/Datelark/docs/, built with [Starlight]
 ```bash
 cd docs-site
 npm ci
-npm run dev      # http://localhost:4321/Datelark/docs/
+npm run dev      # http://localhost:4321/docs/
 npm run build    # writes dist/
 node bin/check-links.mjs dist
 ```

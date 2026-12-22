@@ -16,7 +16,7 @@ Under **Status, tickets and links**, type the price in **Cost**. It is shown exa
 
 Leave it empty to show no cost line.
 
-The cost shows on the event page in the **Cost** row and can be placed anywhere with the **Event Cost** block (see [Single-field blocks](/Datelark/docs/display/field-blocks/)). Search engines get the price in the event data when Datelark can read one:
+The cost shows on the event page in the **Cost** row and can be placed anywhere with the **Event Cost** block (see [Single-field blocks](/docs/display/field-blocks/)). Search engines get the price in the event data when Datelark can read one:
 
 | You type | Google is told |
 | --- | --- |
@@ -32,7 +32,7 @@ Write the currency symbol or its three-letter code (EUR, USD, GBP, MAD…) so Go
 Paste a full address starting with `https://` in **Event website**: a ticket shop, a registration form, the festival's own site.
 
 - On the event page it shows in a **Website** row, as a link.
-- The **Event Website Button** block shows it as a button, for example *Get tickets*. See [Single-field blocks](/Datelark/docs/display/field-blocks/).
+- The **Event Website Button** block shows it as a button, for example *Get tickets*. See [Single-field blocks](/docs/display/field-blocks/).
 
 If the address does not start with `http://` or `https://`, the panel shows *Enter a full web address, starting with https://* and saving is paused until you fix it.
 

@@ -29,7 +29,7 @@ Copy it into your policy and adjust it.
 
 ## Datelark Pro
 
-- The **Submit Event form** stores the sender's name and email with the event, and a hashed form of their IP address for one hour. Export and erase work through **Tools > Export Personal Data** and **Erase Personal Data**. See [Submit Event form](/Datelark/docs/pro/submit-form/#privacy).
+- The **Submit Event form** stores the sender's name and email with the event, and a hashed form of their IP address for one hour. Export and erase work through **Tools > Export Personal Data** and **Erase Personal Data**. See [Submit Event form](/docs/pro/submit-form/#privacy).
 - **License checks** go to Freemius: when you activate a license, Freemius receives the license key, site address, WordPress, PHP and plugin versions, and the administrator's name and email.
 
 Pro adds its own paragraph to **Settings > Privacy**.

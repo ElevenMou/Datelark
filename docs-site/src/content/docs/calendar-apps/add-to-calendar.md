@@ -18,12 +18,12 @@ The event arrives with its title, date and time (at the right moment in the visi
 
 ## Where the buttons appear
 
-- In the **Add to calendar** row of the [Event Details block](/Datelark/docs/display/details-block/), on every event page.
-- Wherever you place the **Add to Calendar Buttons** block (see [Single-field blocks](/Datelark/docs/display/field-blocks/)).
+- In the **Add to calendar** row of the [Event Details block](/docs/display/details-block/), on every event page.
+- Wherever you place the **Add to Calendar Buttons** block (see [Single-field blocks](/docs/display/field-blocks/)).
 
 They are only shown for dates that have not ended.
 
-On the page of one date of a repeating event, the buttons add **that date**. To get every date at once, visitors should [subscribe](/Datelark/docs/calendar-apps/subscribe-feeds/) instead.
+On the page of one date of a repeating event, the buttons add **that date**. To get every date at once, visitors should [subscribe](/docs/calendar-apps/subscribe-feeds/) instead.
 
 ## Hide the buttons
 
@@ -43,4 +43,4 @@ A short guide you can copy to your site:
 
 ## Privacy
 
-The buttons are plain links. Nothing is sent to Google or Microsoft when a page loads; only when a visitor clicks does their browser open that service with the event's details. See [Privacy](/Datelark/docs/seo-privacy/privacy/).
+The buttons are plain links. Nothing is sent to Google or Microsoft when a page loads; only when a visitor clicks does their browser open that service with the event's details. See [Privacy](/docs/seo-privacy/privacy/).

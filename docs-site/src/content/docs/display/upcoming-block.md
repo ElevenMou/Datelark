@@ -11,7 +11,7 @@ The **Upcoming Events** block lists your next events, soonest first, with pages 
 
 ## Add the block
 
-Click **+**, search for *upcoming*, and pick **Upcoming Events** (in the **Datelark** group). The [Events page pattern](/Datelark/docs/display/patterns/) already contains one.
+Click **+**, search for *upcoming*, and pick **Upcoming Events** (in the **Datelark** group). The [Events page pattern](/docs/display/patterns/) already contains one.
 
 ## Settings
 

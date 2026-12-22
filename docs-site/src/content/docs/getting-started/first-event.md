@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-This walk-through takes you from an empty site to a calendar that visitors can use. You need Datelark installed and active (see [Install Datelark](/Datelark/docs/getting-started/install/)).
+This walk-through takes you from an empty site to a calendar that visitors can use. You need Datelark installed and active (see [Install Datelark](/docs/getting-started/install/)).
 
 ## 1. Create the event
 
@@ -29,7 +29,7 @@ Datelark will not let you save an event that ends before it starts. If the **Pub
 
 Under **Repeat**, choose **Weekly** in the **Repeats** menu. Datelark ticks the week day of your start date. Leave **Ends** on **Never**, or pick an end. The list of **Next dates** below shows exactly which dates the event will have.
 
-Everything about repeats is in [Repeating events](/Datelark/docs/events/repeating/).
+Everything about repeats is in [Repeating events](/docs/events/repeating/).
 
 ## 4. Add a place (optional)
 
@@ -49,6 +49,6 @@ Visitors now see a month grid with your event. They can go to the next month, sw
 
 ## What next
 
-- Learn every field of the [Event details panel](/Datelark/docs/events/event-details-panel/).
-- Make a [proper events page](/Datelark/docs/getting-started/events-page/) with the Events page pattern.
-- Change the calendar's settings: [Event Calendar block](/Datelark/docs/display/calendar-block/).
+- Learn every field of the [Event details panel](/docs/events/event-details-panel/).
+- Make a [proper events page](/docs/getting-started/events-page/) with the Events page pattern.
+- Change the calendar's settings: [Event Calendar block](/docs/display/calendar-block/).

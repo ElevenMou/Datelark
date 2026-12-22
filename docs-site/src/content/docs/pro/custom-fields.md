@@ -44,8 +44,8 @@ In the event editor, a **Custom fields** panel appears in the **Event** tab of t
 ## Show them
 
 - **Event pages:** fields with **Show on event pages** appear as rows in the Event Details block, after the standard rows.
-- **Anywhere:** connect a paragraph or heading to a field through block bindings (**Attributes** panel > **Datelark event** > your field). See [Single-field blocks](/Datelark/docs/display/field-blocks/).
-- **Filter bar:** Dropdown and Checkboxes fields with **Offer in the filter bar**. See [Filter bar](/Datelark/docs/pro/filter-bar/).
+- **Anywhere:** connect a paragraph or heading to a field through block bindings (**Attributes** panel > **Datelark event** > your field). See [Single-field blocks](/docs/display/field-blocks/).
+- **Filter bar:** Dropdown and Checkboxes fields with **Offer in the filter bar**. See [Filter bar](/docs/pro/filter-bar/).
 - **Submit Event form:** visitors can fill in your fields when they send an event.
 
 ## Removing a field

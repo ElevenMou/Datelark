@@ -26,9 +26,9 @@ Every date of a repeating event has its own address, such as `/events/yoga/2027-
 
 The main address, `/events/yoga/`, shows the next date and the list of next dates.
 
-- If a date is [edited on its own](/Datelark/docs/events/edit-one-date/), its address sends visitors to the edited copy.
+- If a date is [edited on its own](/docs/events/edit-one-date/), its address sends visitors to the edited copy.
 - Dates far in the past or far ahead, outside the dates Datelark keeps ready, send visitors to the main page.
-- A [skipped](/Datelark/docs/events/skip-and-extra-dates/) date, or a date that never existed, answers "Page not found".
+- A [skipped](/docs/events/skip-and-extra-dates/) date, or a date that never existed, answers "Page not found".
 - An event that does not repeat ignores the date part and sends visitors to its main address.
 
 ## Changing an event's address
@@ -39,7 +39,7 @@ The last part of the address comes from the event's title when you first publish
 
 If your site already has a page with the address `/events/`, WordPress shows your page instead of Datelark's list. Two options:
 
-- Keep your page and add an [Upcoming Events](/Datelark/docs/display/upcoming-block/) or [Event Calendar](/Datelark/docs/display/calendar-block/) block to it. Event pages still live under `/events/event-name/`.
+- Keep your page and add an [Upcoming Events](/docs/display/upcoming-block/) or [Event Calendar](/docs/display/calendar-block/) block to it. Event pages still live under `/events/event-name/`.
 - Or change your page's slug (for example to `/whats-on/`) so Datelark's list shows at `/events/`.
 
 ## Translated addresses
@@ -48,8 +48,8 @@ The words `events`, `event-category` and `past` are translated with the plugin. 
 
 ## After moving from The Events Calendar
 
-Old addresses from The Events Calendar keep working: see [Old addresses and redirects](/Datelark/docs/switching/redirects/).
+Old addresses from The Events Calendar keep working: see [Old addresses and redirects](/docs/switching/redirects/).
 
 ## Pages show "Page not found"
 
-Go to **Settings > Permalinks** and click **Save Changes** without changing anything. This rebuilds WordPress's address rules. See also [Troubleshooting](/Datelark/docs/help/troubleshooting/).
+Go to **Settings > Permalinks** and click **Save Changes** without changing anything. This rebuilds WordPress's address rules. See also [Troubleshooting](/docs/help/troubleshooting/).

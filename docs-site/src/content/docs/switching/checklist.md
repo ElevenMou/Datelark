@@ -31,7 +31,7 @@ Print this page or tick it off as you go.
 
 ## Build the new pages
 
-- [ ] Create your events page with the [Events page pattern](/Datelark/docs/display/patterns/) or the [Event Calendar block](/Datelark/docs/display/calendar-block/).
+- [ ] Create your events page with the [Events page pattern](/docs/display/patterns/) or the [Event Calendar block](/docs/display/calendar-block/).
 - [ ] Replace the old blocks and shortcodes on each page listed by the importer.
 - [ ] Update menu links if they pointed to old calendar views like `/events/month/`.
 - [ ] Block theme: look at **Appearance > Editor > Templates > Single event** and adjust it if you like.

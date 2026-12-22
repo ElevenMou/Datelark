@@ -19,11 +19,11 @@ In the **Event details** panel, under **Status, tickets and links**, choose a **
 | **Moved online** | It now happens online instead of at the venue | A **Moved online** label; add the **Online meeting link** too |
 | **Sold out** | No tickets or places left | A **Sold out** label |
 
-Search engines get the same information in the event data (see [Event data for Google](/Datelark/docs/seo-privacy/google-event-data/)), and calendar apps that subscribe to your feed mark a cancelled event as cancelled.
+Search engines get the same information in the event data (see [Event data for Google](/docs/seo-privacy/google-event-data/)), and calendar apps that subscribe to your feed mark a cancelled event as cancelled.
 
 ## Status of a repeating event
 
-The status applies to **all** dates of the event. To change the status of one date only, for example cancel one session, use [Edit only this date](/Datelark/docs/events/edit-one-date/) and set the status on that copy.
+The status applies to **all** dates of the event. To change the status of one date only, for example cancel one session, use [Edit only this date](/docs/events/edit-one-date/) and set the status on that copy.
 
 ## Postponed to a known date
 
@@ -35,4 +35,4 @@ Usually no. Keeping it with the **Cancelled** status tells people who saved the 
 
 ## In the dashboard
 
-**Datelark > All Events** has a **Status** column, and the status is shown next to the date. See [The events list](/Datelark/docs/events/events-list/).
+**Datelark > All Events** has a **Status** column, and the status is shown next to the date. See [The events list](/docs/events/events-list/).

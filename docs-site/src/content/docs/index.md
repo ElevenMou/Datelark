@@ -7,9 +7,9 @@ Datelark is an events calendar for WordPress, made for the block editor. These p
 
 ## Start here
 
-- New to Datelark? Read [Install Datelark](/Datelark/docs/getting-started/install/), then follow [Your first event in five minutes](/Datelark/docs/getting-started/first-event/).
-- Coming from The Events Calendar? Go to [Switching from The Events Calendar](/Datelark/docs/switching/overview/).
-- Bought Datelark Pro? Start with [Install Pro and activate your license](/Datelark/docs/pro/install-license/).
+- New to Datelark? Read [Install Datelark](/docs/getting-started/install/), then follow [Your first event in five minutes](/docs/getting-started/first-event/).
+- Coming from The Events Calendar? Go to [Switching from The Events Calendar](/docs/switching/overview/).
+- Bought Datelark Pro? Start with [Install Pro and activate your license](/docs/pro/install-license/).
 
 ## What is in these docs
 

@@ -6,7 +6,7 @@ Repeating events are included. Calendars take your theme's colors and fonts. Mov
 
 ![The Datelark month calendar on a site, with category colors](.wordpress-org/screenshot-1.png)
 
-**[Download Datelark 1.0](https://github.com/ElevenMou/Datelark/releases/latest/download/datelark.zip)** · [Website](https://elevenmou.github.io/Datelark/) · [Documentation](https://elevenmou.github.io/Datelark/docs/) · [Try it in your browser](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/ElevenMou/Datelark/main/playground/blueprint.json) · [Release notes](https://github.com/ElevenMou/Datelark/releases/latest) · [Questions and ideas](https://github.com/ElevenMou/Datelark/discussions)
+**[Download Datelark 1.0](https://github.com/ElevenMou/Datelark/releases/latest/download/datelark.zip)** · [Website](https://datelark.moussasaidi.dev/) · [Documentation](https://datelark.moussasaidi.dev/docs/) · [Try it in your browser](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/ElevenMou/Datelark/main/playground/blueprint.json) · [Release notes](https://github.com/ElevenMou/Datelark/releases/latest) · [Questions and ideas](https://github.com/ElevenMou/Datelark/discussions)
 
 ## What you get
 
