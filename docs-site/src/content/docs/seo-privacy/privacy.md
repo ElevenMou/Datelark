@@ -1,0 +1,35 @@
+---
+title: "Privacy"
+description: "What Datelark stores, what it sends, and the text for your privacy policy."
+sidebar:
+  order: 2
+---
+
+## The free plugin
+
+- **Stores no personal data about visitors.** No accounts, no forms, no logs.
+- **Sets no cookies.**
+- **Loads nothing from outside your site**: no outside scripts, fonts or images.
+- **Contacts no outside server.**
+- **Feeds only contain published events.** Drafts, private, scheduled and password-protected events are never included.
+
+The "Add to calendar" and "Subscribe" links are plain links. Nothing is sent to Google, Microsoft or Apple when a page loads. When a visitor **clicks** one, their browser opens that service, which receives the event or feed address. Apple Calendar links and .ics files open the visitor's own app and send nothing to Apple.
+
+The **Get Pro** page in the dashboard (administrators only) has a button that opens the Freemius checkout in a new tab. Nothing is sent from your site.
+
+## Your privacy policy
+
+Go to **Settings > Privacy** and open the **Policy Guide**. Datelark offers a suggested paragraph:
+
+> Our events calendar does not store any information about you. Its calendar feed only lists events we have published.
+>
+> Next to our events you will find "Add to calendar" and "Subscribe" links for Google Calendar, Outlook.com and Apple Calendar. Nothing is sent to these services when you view a page. Only when you click one of these links does your browser open that service, which then receives the address of the event or calendar, along with the information your browser sends to any website. Their own privacy policies apply from then on.
+
+Copy it into your policy and adjust it.
+
+## Datelark Pro
+
+- The **Submit Event form** stores the sender's name and email with the event, and a hashed form of their IP address for one hour. Export and erase work through **Tools > Export Personal Data** and **Erase Personal Data**. See [Submit Event form](/Datelark/docs/pro/submit-form/#privacy).
+- **License checks** go to Freemius: when you activate a license, Freemius receives the license key, site address, WordPress, PHP and plugin versions, and the administrator's name and email.
+
+Pro adds its own paragraph to **Settings > Privacy**.

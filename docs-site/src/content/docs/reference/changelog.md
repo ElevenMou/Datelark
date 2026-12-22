@@ -1,0 +1,35 @@
+---
+title: "Changelog"
+description: "What changed in each version of Datelark and Datelark Pro."
+sidebar:
+  order: 5
+---
+
+## Datelark (free)
+
+### 1.2.0
+
+- **New:** Outlook (Microsoft 365) and Outlook.com buttons next to Google Calendar and Download .ics on every upcoming event date, and an Outlook (Microsoft 365) entry in the Subscribe menu.
+- **New:** Day view in the Event Calendar block: one day's events, with previous and next day. Day numbers in the month grid open that day.
+- **New:** Summary view in the Event Calendar block: the month as a short list grouped by date. The Upcoming Events block has a matching Summary layout.
+- **New:** "Views to show" setting on the Event Calendar block.
+- **New:** Featured events: a setting in the event panel, a "Featured" label in lists, calendars and on the event page, a Featured tab in the events list, and "Only featured events" on the Upcoming Events block.
+- Importer: featured events from The Events Calendar stay featured.
+- The view switch now also shows on narrow screens.
+
+### 1.1.0
+
+- **New:** Datelark > Get Pro page and a "Get Pro" link on the Plugins screen, both gone when Pro is active.
+- **New:** search in the occurrences REST route.
+- **New:** hooks for add-ons.
+
+### 1.0.0
+
+First public release: events, venues, organizers and categories; repeating events; Event Calendar (Month), Upcoming Events and Event Details blocks; single-field blocks and patterns; Add to calendar and subscribe feeds; event data for Google; importer from The Events Calendar.
+
+## Datelark Pro
+
+### 1.0.0
+
+- Week view, Photo view, Filter bar, Custom fields, Submit Event form.
+- Licenses and updates through Freemius.

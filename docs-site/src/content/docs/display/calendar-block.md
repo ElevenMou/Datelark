@@ -1,0 +1,59 @@
+---
+title: "Event Calendar block"
+description: "Add a month calendar to any page, and every setting of the Event Calendar (Month) block."
+sidebar:
+  order: 1
+---
+
+The **Event Calendar (Month)** block shows your events in a month grid, with List, Day and Summary views that visitors switch between.
+
+![The Event Calendar (Month) block on a site: a month grid with events in colored categories](../../../assets/screens/screenshot-1.png)
+
+## Add the block
+
+1. Edit a page (or a template in the Site Editor).
+2. Click **+** to open the block inserter and search for *calendar*.
+3. Pick **Event Calendar (Month)**. It is in the **Datelark** group.
+
+The editor shows a live preview with your real events.
+
+## Settings
+
+Select the block and open the **Block** tab of the sidebar. Under **Calendar settings**:
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Views to show** | Tick the views visitors can switch between: **Month**, **List**, **Day**, **Summary**. With only one ticked, no switch is shown. | All four |
+| **Default view** | The view visitors see first. | Month |
+| **Week starts on** | **Site setting** (from **Settings > General**), **Sunday**, **Monday** or **Saturday**. | Site setting |
+| **Events shown per day** | How many events fit in a day square before a **+2 more** link (1 to 10). | 3 |
+| **Show events that have ended** | Off hides events that are over, so the current month only shows what is still to come. | On |
+| **Show category colors** | Colored bars from your [category colors](/Datelark/docs/events/categories/). | On |
+| **Show subscribe links** | A **Subscribe to calendar** menu under the calendar. See [Subscribe feeds](/Datelark/docs/calendar-apps/subscribe-feeds/). | On |
+| **Categories** | Tick categories to show only their events. None ticked shows all. | All |
+
+You can also use the usual block options: alignment (wide or full width), colors, typography and spacing in the **Styles** tab, where your theme supports them.
+
+## Several calendars on one page
+
+You can place several calendars on one page, for example one per category. Each one moves through months on its own.
+
+## What visitors can do
+
+- Go to the previous or next month with the arrows. The page does not reload, and each month has its own address, so the Back button and shared links work.
+- Switch view with the **Month / List / Day / Summary** buttons.
+- Click a day number to open that day in the Day view (when Day is one of the views).
+- Click **+2 more** on a busy day to see all its events.
+- Click an event to open its page.
+
+Everything also works without JavaScript and with the keyboard alone. See [Calendar views](/Datelark/docs/display/calendar-views/).
+
+## On phones
+
+When the calendar is narrower than about 600 pixels, the Month view shows the month as a list of days with events instead of a tiny grid. Other views are already made for small screens.
+
+![The month calendar on a phone, shown as a list of days](../../../assets/screens/screenshot-5.png)
+
+## Speed
+
+Each month is built once and kept ready, so the calendar stays fast. The stored copy is refreshed automatically whenever you change an event, venue or category. The script that changes months is about 1.4 KB.

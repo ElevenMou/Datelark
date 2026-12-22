@@ -1,0 +1,33 @@
+---
+title: "REST API"
+description: "The public, read-only route that lists event dates, for developers."
+sidebar:
+  order: 4
+---
+
+Datelark adds one public route that lists the dates of published events. It is read-only and needs no login.
+
+```
+GET /wp-json/datelark/v1/occurrences?start=2027-03-01&end=2027-04-01
+```
+
+| Argument | Type | Notes |
+| --- | --- | --- |
+| `start` | `YYYY-MM-DD` | Required. Range start, in the site time zone |
+| `end` | `YYYY-MM-DD` | Required. Range end, in the site time zone, not included. At most 100 days after `start` |
+| `cat` | integer array | Event category IDs, e.g. `cat[]=3&cat[]=7` |
+| `venue` | integer | Venue ID |
+| `search` | string | Words in the title or description, up to 100 characters |
+| `featured` | boolean | `1` for featured events only |
+| `per_page` | integer | 1 to 500, default 100 |
+| `page` | integer | Page number, default 1 |
+
+Each item has: `id` (date ID), `event_id`, `title` (HTML), `link` (the date's page), `start_utc`, `end_utc`, `start_local`, `end_local` (in the event's time zone), `all_day`, `multi_day`, `timezone`, `status`, `featured`, `categories` (with their calendar colors) and `venue` (or `null`).
+
+Only published, public events are returned; password-protected events are never included.
+
+Events, venues and organizers are also in WordPress's normal REST routes (`/wp/v2/datelark_event`, `/wp/v2/datelark_venue`, `/wp/v2/datelark_organizer`), with their Datelark fields in `meta`, following WordPress's usual permissions.
+
+## Hooks for developers
+
+Datelark has stable filters and actions for add-ons: views, queries, details rows, calendar links, binding fields and more. They are documented in [docs/extending.md](https://github.com/ElevenMou/Datelark/blob/main/docs/extending.md) on GitHub.
