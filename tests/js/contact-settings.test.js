@@ -2,6 +2,11 @@
  * Tests for the web and email address checks. MetaTest.php checks the same
  * values against the server's rules.
  */
+import { describe, expect, it } from 'vitest';
+
+/**
+ * Internal dependencies
+ */
 import {
 	isValidEmail,
 	isValidWebAddress,

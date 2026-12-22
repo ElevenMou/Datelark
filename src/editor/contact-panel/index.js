@@ -20,10 +20,7 @@ import { useEffect } from '@wordpress/element';
 /**
  * Internal dependencies
  */
-import {
-	isValidEmail,
-	isValidWebAddress,
-} from '../../shared/contact-settings';
+import { isValidEmail, isValidWebAddress } from '../../shared/contact-settings';
 import './style.scss';
 
 const LOCK = 'datelark-contact-details';
