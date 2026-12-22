@@ -100,6 +100,54 @@ foreach ( array( 'E2E summer fair', 'E2E book club', 'E2E jazz night' ) as $date
 	);
 }
 
+// A repeating class: 12 weekly dates, one post each, and a rule with no end, as versions before 6 saved it.
+$datelark_first  = $datelark_day->modify( '+5 days' )->setTime( 18, 0 );
+$datelark_series = $datelark_insert(
+	'tribe_events',
+	'E2E yoga class',
+	array(
+		'_EventStartDate'       => $datelark_first->format( 'Y-m-d H:i:s' ),
+		'_EventEndDate'         => $datelark_first->modify( '+1 hour' )->format( 'Y-m-d H:i:s' ),
+		'_EventStartDateUTC'    => $datelark_first->format( 'Y-m-d H:i:s' ),
+		'_EventEndDateUTC'      => $datelark_first->modify( '+1 hour' )->format( 'Y-m-d H:i:s' ),
+		'_EventTimezone'        => 'UTC',
+		'_EventRecurrence'      => serialize( // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- the old plugin's own format.
+			array(
+				'rules'       => array(
+					array(
+						'type'           => 'Custom',
+						'custom'         => array(
+							'type'     => 'Weekly',
+							'interval' => 1,
+						),
+						'end-type'       => 'Never',
+						'EventStartDate' => $datelark_first->format( 'Y-m-d H:i:s' ),
+					),
+				),
+				'exclusions'  => array(),
+				'description' => null,
+			)
+		),
+		'_yoast_wpseo_title'    => 'Yoga in Casablanca',
+		'_yoast_wpseo_metadesc' => 'A weekly class for everyone.',
+	)
+);
+for ( $datelark_week = 1; $datelark_week < 12; $datelark_week++ ) {
+	$datelark_start = $datelark_first->modify( "+{$datelark_week} weeks" );
+	$datelark_child = $datelark_insert(
+		'tribe_events',
+		'E2E yoga class',
+		array(
+			'_EventStartDate'    => $datelark_start->format( 'Y-m-d H:i:s' ),
+			'_EventEndDate'      => $datelark_start->modify( '+1 hour' )->format( 'Y-m-d H:i:s' ),
+			'_EventStartDateUTC' => $datelark_start->format( 'Y-m-d H:i:s' ),
+			'_EventEndDateUTC'   => $datelark_start->modify( '+1 hour' )->format( 'Y-m-d H:i:s' ),
+			'_EventTimezone'     => 'UTC',
+		)
+	);
+	$wpdb->update( $wpdb->posts, array( 'post_parent' => $datelark_series ), array( 'ID' => $datelark_child ) );
+}
+
 // phpcs:enable
 
-WP_CLI::success( 'Added 3 old events, 1 venue and 1 organizer.' );
+WP_CLI::success( 'Added 4 old events, 1 venue and 1 organizer.' );

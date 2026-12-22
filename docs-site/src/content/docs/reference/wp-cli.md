@@ -17,7 +17,7 @@ wp datelark tec-report
 
 ## wp datelark import-tec
 
-Copies events, venues, organizers and categories from The Events Calendar, like the importer screen, without time limits. The old data is only read. Running it again updates untouched copies, adds new events and keeps copies you edited.
+Copies events, venues, organizers and categories from The Events Calendar, like the importer screen, without time limits. The old data is only read. Running it again updates untouched copies, adds new events and keeps copies you edited. For each repeating series it says whether the repeat rule was kept, and at the end how many events had search titles and descriptions from Yoast SEO or Rank Math.
 
 ```bash
 wp datelark import-tec [--dry-run] [--undo] [--also-edited]

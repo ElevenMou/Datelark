@@ -54,7 +54,7 @@ final class TecMapper {
 	 *     @type string   $rule_set   Repeat rules kept by version 6, or ''.
 	 *     @type string   $now        Current UTC time, Y-m-d H:i:s.
 	 * }
-	 * @return array{post: array<string, mixed>, meta: array<string, mixed>, warnings: array<int, array{code: string, message: string}>}
+	 * @return array{post: array<string, mixed>, meta: array<string, mixed>, seo: array<string, string|string[]>, repeat: array{kept: bool, code: string, message: string}|null, warnings: array<int, array{code: string, message: string}>}
 	 */
 	public static function event( object $post, array $meta, array $dates, array $links ): array {
 		$warnings = array();
@@ -92,13 +92,37 @@ final class TecMapper {
 		}
 
 		$rdates = array();
+		$rule   = array();
+		$repeat = null;
 		if ( count( $dates ) > 1 ) {
 			$series   = self::series( $dates, $all_day, (string) ( $links['now'] ?? gmdate( Meta::DATETIME_FORMAT ) ) );
 			$start    = $series['start'];
 			$end      = $series['end'];
 			$rdates   = $series['rdates'];
 			$warnings = array_merge( $warnings, $series['warnings'] );
-			if ( self::is_open_ended( (string) ( $links['rule_set'] ?? '' ), self::first( $meta, '_EventRecurrence' ) ) ) {
+
+			$rule_set   = (string) ( $links['rule_set'] ?? '' );
+			$recurrence = self::first( $meta, '_EventRecurrence' );
+			$found      = TecRepeat::convert( $series['stored'], $series, $all_day, '' !== $timezone ? new \DateTimeZone( $timezone ) : wp_timezone(), $rule_set, $recurrence );
+			$repeat     = array(
+				'kept'    => $found['kept'],
+				'code'    => $found['code'],
+				'message' => self::repeat_message( $found ),
+			);
+			if ( $found['kept'] ) {
+				// Only set when a rule is kept, so every other copy keeps its fingerprint.
+				$start  = $series['stored'][0];
+				$end    = $series['stored_end'];
+				$rdates = $found['rdates'];
+				$rule   = array(
+					'_datelark_rrule'   => $found['rrule'],
+					'_datelark_exdates' => $found['exdates'],
+				);
+				if ( ! $found['cut'] ) {
+					// The rule makes the later dates in time, so none is lost.
+					$warnings = array_values( array_filter( $warnings, static fn( $warning ) => 'series_cut' !== $warning['code'] ) );
+				}
+			} elseif ( TecRepeat::is_open_ended( $rule_set, $recurrence ) ) {
 				$warnings[] = self::warning( 'open_series', __( 'This series repeats with no end date. Its stored dates were copied; add a repeat rule in the editor to keep it going.', 'datelark' ) );
 			}
 		}
@@ -148,7 +172,7 @@ final class TecMapper {
 			'_datelark_url'           => esc_url_raw( self::first( $meta, '_EventURL' ) ),
 			'_datelark_status'        => $status,
 			'_datelark_rdates'        => $rdates,
-		);
+		) + $rule;
 		if ( self::is_yes( self::first( $meta, '_tribe_featured' ) ) ) {
 			$fields[ Featured::META ] = true;
 		}
@@ -156,9 +180,23 @@ final class TecMapper {
 			$fields['_thumbnail_id'] = $thumbnail;
 		}
 
+		$seo = TecSeo::read( $meta );
+		if ( $seo['placeholders'] ) {
+			$warnings[] = self::warning(
+				'seo_placeholder',
+				sprintf(
+					/* translators: %s: list of placeholders, such as %%ct_tribe_events_cat%%. */
+					__( 'The search title or description uses details of The Events Calendar, which will be empty once it is gone: %s. Change them in your SEO plugin.', 'datelark' ),
+					implode( ', ', $seo['placeholders'] )
+				)
+			);
+		}
+
 		return array(
 			'post'     => $post_arr,
 			'meta'     => $fields,
+			'seo'      => $seo['fields'],
+			'repeat'   => $repeat,
 			'warnings' => $warnings,
 		);
 	}
@@ -262,7 +300,8 @@ final class TecMapper {
 	 * @param array<int, array{start: string, end: string, start_utc: string}> $dates   Dates in time order.
 	 * @param bool                                                             $all_day All-day series.
 	 * @param string                                                           $now     Current UTC time, Y-m-d H:i:s.
-	 * @return array{start: string, end: string, rdates: string[], warnings: array}
+	 * @return array{start: string, end: string, rdates: string[], stored: string[], stored_end: string, warnings: array}
+	 *         stored holds every start the old plugin has, and stored_end the end of the first one.
 	 */
 	public static function series( array $dates, bool $all_day, string $now ): array {
 		$warnings = array();
@@ -282,8 +321,14 @@ final class TecMapper {
 			);
 		}
 		ksort( $clean );
-		$clean = array_values( $clean );
-		$total = count( $clean );
+		$clean  = array_values( $clean );
+		$total  = count( $clean );
+		$stored = array();
+		foreach ( $clean as $date ) {
+			$stored[] = $all_day ? substr( $date['start'], 0, 10 ) . ' 00:00:00' : $date['start'];
+		}
+		$stored     = array_values( array_unique( $stored ) );
+		$stored_end = $clean[0]['end'] ?? '';
 
 		if ( $total > Recurrence::MAX_ROWS ) {
 			$upcoming = array();
@@ -314,10 +359,12 @@ final class TecMapper {
 
 		if ( ! $clean ) {
 			return array(
-				'start'    => '',
-				'end'      => '',
-				'rdates'   => array(),
-				'warnings' => $warnings,
+				'start'      => '',
+				'end'        => '',
+				'rdates'     => array(),
+				'stored'     => array(),
+				'stored_end' => '',
+				'warnings'   => $warnings,
 			);
 		}
 
@@ -352,11 +399,48 @@ final class TecMapper {
 		}
 
 		return array(
-			'start'    => $first['start'],
-			'end'      => $first['end'],
-			'rdates'   => $rdates,
-			'warnings' => $warnings,
+			'start'      => $first['start'],
+			'end'        => $first['end'],
+			'rdates'     => $rdates,
+			'stored'     => $stored,
+			'stored_end' => $stored_end,
+			'warnings'   => $warnings,
 		);
+	}
+
+	/**
+	 * What happened to a series' repeat rule, in words.
+	 *
+	 * @param array{code: string, rrule: string, rdates: string[], exdates: string[]} $found From TecRepeat::convert().
+	 */
+	private static function repeat_message( array $found ): string {
+		switch ( $found['code'] ) {
+			case 'kept':
+				$message = preg_match( '/;(COUNT|UNTIL)=/', $found['rrule'] )
+					? __( 'Repeat rule kept.', 'datelark' )
+					: __( 'Repeat rule kept. New dates keep coming, as it has no end.', 'datelark' );
+				if ( $found['exdates'] || $found['rdates'] ) {
+					$message .= ' ' . sprintf(
+						/* translators: 1: number of skipped dates, 2: number of extra dates. */
+						__( 'Skipped dates: %1$d. Extra dates: %2$d.', 'datelark' ),
+						count( $found['exdates'] ),
+						count( $found['rdates'] )
+					);
+				}
+				return $message;
+			case 'no_rule':
+				return __( 'Dates copied one by one: no repeat rule was saved.', 'datelark' );
+			case 'unsupported':
+				return __( 'Dates copied one by one: Datelark has no repeat rule like the one saved.', 'datelark' );
+			case 'several':
+				return __( 'Dates copied one by one: it has several repeat rules, and a Datelark event has one.', 'datelark' );
+			case 'same_day':
+				return __( 'Dates copied one by one: some dates were moved to another time on the same day.', 'datelark' );
+			case 'too_many':
+				return __( 'Dates copied one by one: with the repeat rule, older dates would no longer fit.', 'datelark' );
+			default:
+				return __( 'Dates copied one by one: they do not follow the saved repeat rule closely enough.', 'datelark' );
+		}
 	}
 
 	/**
@@ -474,35 +558,6 @@ final class TecMapper {
 			default:
 				return 'scheduled';
 		}
-	}
-
-	/**
-	 * Whether a series has no end, from the version 6 rule set or the older saved rules.
-	 *
-	 * @param string $rule_set   iCalendar rule lines, or ''.
-	 * @param string $recurrence Older serialized repeat settings, or ''.
-	 */
-	public static function is_open_ended( string $rule_set, string $recurrence ): bool {
-		if ( '' !== $rule_set && preg_match_all( '/RRULE:([^\r\n]+)/i', $rule_set, $rules ) ) {
-			foreach ( $rules[1] as $rule ) {
-				if ( ! preg_match( '/(^|;)(UNTIL|COUNT)=/i', $rule ) ) {
-					return true;
-				}
-			}
-			return false;
-		}
-		if ( '' !== $recurrence && is_serialized( $recurrence ) ) {
-			$data = @unserialize( $recurrence, array( 'allowed_classes' => false ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize -- read-only, objects refused.
-			if ( is_array( $data ) && isset( $data['rules'] ) && is_array( $data['rules'] ) ) {
-				foreach ( $data['rules'] as $rule ) {
-					$end = is_array( $rule ) ? strtolower( (string) ( $rule['end-type'] ?? '' ) ) : '';
-					if ( 'never' === $end ) {
-						return true;
-					}
-				}
-			}
-		}
-		return false;
 	}
 
 	/**

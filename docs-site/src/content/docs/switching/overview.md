@@ -28,11 +28,12 @@ Keep The Events Calendar installed (deactivated) for a few weeks, so you can go 
 | From The Events Calendar | Becomes in Datelark |
 | --- | --- |
 | Events (title, content, excerpt, featured image, author, dates, all-day, time zone, cost, website, status, featured flag) | Events |
-| Recurring events (Pro) | Events with their dates, see below |
+| Recurring events (Pro) | Repeating events with their rule, skipped dates and extra dates, see below |
 | Venues (name, description, address, city, region, postcode, country, phone, website, map position) | Venues |
 | Organizers (name, description, phone, email, website) | Organizers |
 | Event categories, including parent categories | Event categories |
 | Tags | Tags |
+| Search title and description, and social title and description, from Yoast SEO or Rank Math | The same fields of the same SEO plugin, see below |
 | Additional fields (Pro) | Custom fields, with Datelark Pro active. See [Custom fields](/docs/pro/custom-fields/#importing-from-the-events-calendar-pro) |
 
 The old plugin's detail blocks (date, venue, organizer, price…) are removed from the content of the copies, because Datelark's event page already shows those details. All your other blocks and text stay as they are.
@@ -47,14 +48,38 @@ The old plugin's detail blocks (date, venue, organizer, price…) are removed fr
 
 ## Recurring events
 
-A recurring series from The Events Calendar Pro is copied as **one** Datelark event with all its stored dates, as a first date plus [extra dates](/docs/events/skip-and-extra-dates/). Every date page, calendar entry and feed works the same.
+A recurring series from The Events Calendar Pro is copied as **one** Datelark event that keeps its [repeat rule](/docs/events/repeating/), such as *every two weeks on Monday*. A series with no end keeps getting new dates. Dates that were skipped or added in the old plugin become [skipped dates and extra dates](/docs/events/skip-and-extra-dates/).
 
-Two things to check after the import:
+Datelark does not take the saved rule on trust. It works out the rule's dates and compares them with every date the old plugin stored. If they do not match, the dates are copied one by one instead, so you never lose one. The dry run and the report have a **Repeating series** list that says which it was for each series:
 
-- **Series without an end.** Only the dates The Events Calendar had already stored are copied. The report says *This series repeats with no end date…*: open the event and set a repeat under **Repeat** so it keeps going.
+| The list says | What it means |
+| --- | --- |
+| **Repeat rule kept** | The event has the same rule, with the skipped and extra dates it needed |
+| **no repeat rule was saved** | The old series was a plain list of dates |
+| **Datelark has no repeat rule like the one saved** | For example a rule that leaves out a pattern of days |
+| **it has several repeat rules** | A Datelark event has one |
+| **some dates were moved to another time on the same day** | A rule with a skipped day cannot also have a date on that day |
+| **they do not follow the saved repeat rule closely enough** | More than 1 date in 10 differs with no reason saved, or more than 1 in 3 counting the skips and extras the old plugin lists |
+| **older dates would no longer fit** | An event keeps at most 1,000 dates, and the rule's new dates would push out past ones |
+
+Three things to check after the import:
+
+- **Series without an end that kept only their dates.** They stop after the last copied date. The report says *This series repeats with no end date…*: open the event and set a repeat under **Repeat** so it keeps going.
+- **One date changed by hand.** A date moved to another day in the old plugin is copied as a skipped date and an extra date. Its own title or text is not copied: use [Edit only this date](/docs/events/edit-one-date/).
 - **Dates with another length.** All dates of a Datelark event last as long as the first. Dates that lasted longer or shorter are listed in the report; use [Edit only this date](/docs/events/edit-one-date/) to fix them.
 
 A series keeps at most 1,000 dates: upcoming dates first, then the most recent past ones.
+
+If you imported with Datelark 1.2 or older, run the import again: series you have not edited get their rule. Series you edited stay as they are.
+
+## Search titles and descriptions
+
+Titles and descriptions you wrote for one event in **Yoast SEO** or **Rank Math** are copied, for search results and for social networks. So is the choice to hide an event from search engines (*noindex*). It works even if the SEO plugin is turned off during the import. The report shows how many events had them.
+
+- Canonical addresses, SEO scores, schema, social images and redirects are **not** copied. They belong to the old pages.
+- Texts can hold placeholders such as `%%title%%`, and they keep working. The report lists the ones that use the old plugin's categories or fields: change those in your SEO plugin.
+- The **default** title and description your SEO plugin uses for a whole kind of content are settings, not part of an event. Set them for Datelark's events in the SEO plugin.
+- Run the import again and a text you changed on the copy is kept.
 
 ## Before you start: a check from the command line (optional)
 

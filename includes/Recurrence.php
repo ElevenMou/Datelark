@@ -110,6 +110,8 @@ final class Recurrence {
 	 *
 	 * Fields, as saved_fields() gives them. "detached" holds the days (Y-m-d)
 	 * that have their own published one-date edit; they are dropped like skipped days.
+	 * "window_end" (optional) is a \DateTimeImmutable to stop at instead of the
+	 * rolling window, for checks over another period. Never pass it for rows that are stored.
 	 *
 	 * @param array<string, mixed> $fields   Event fields.
 	 * @param int                  $event_id Event post ID, or 0 for an unsaved event.
@@ -152,7 +154,7 @@ final class Recurrence {
 
 		$rrule = $fields['rrule'];
 		if ( '' !== $rrule ) {
-			$window_end = Clock::now()->setTimezone( $tz )->modify( self::WINDOW );
+			$window_end = $fields['window_end'] ?? Clock::now()->setTimezone( $tz )->modify( self::WINDOW );
 			$parts      = RuleParser::parse( $rrule );
 			$dates      = array();
 			if ( null !== $parts && (int) $first->format( 'Y' ) < self::MIN_YEAR ) {

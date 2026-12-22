@@ -34,7 +34,9 @@ When it says *Dry run done. Nothing was written.*, the table shows each item and
 | **Uses your existing category** | A Datelark category with the same name exists and will be used |
 | **Skipped** | Cannot be copied (the reason is shown) |
 
-The **Worth a look** column flags items to check afterwards, such as a time zone that was not a named zone, an open-ended series or a deleted venue.
+Under the table, **Repeating series** says for each series whether its repeat rule is kept, or why only its dates are copied. See [Recurring events](/docs/switching/overview/#recurring-events). If you use Yoast SEO or Rank Math, a line says how many events get their search title and description copied.
+
+The **Worth a look** list flags items to check afterwards, such as a time zone that was not a named zone, a series with no end that keeps only its dates, or a deleted venue.
 
 ![The dry run table: every item with what will happen to it, and a note about a time zone](../../../assets/screens/import-dry-run.png)
 
@@ -48,7 +50,7 @@ The copies are published like the originals: published events stay published, dr
 
 ## 4. Report
 
-The **Report** lists every item and what happened to it, with links to edit the new events. Click **Download the report (CSV)** to keep it or open it in a spreadsheet. Very long reports show the first items on screen and the rest in the CSV.
+The **Report** lists every item and what happened to it, with the same **Repeating series** list and links to edit the new events. Click **Download the report (CSV)** to keep it or open it in a spreadsheet. Very long reports show the first items on screen and the rest in the CSV.
 
 ![The import report with links to the new events, the redirects box and the Keep the import and Undo import buttons](../../../assets/screens/import-report.png)
 
@@ -75,7 +77,7 @@ Then choose:
 While both plugins are active, you can keep using The Events Calendar and run the import again before the final switch. Each run:
 
 - adds events that are new in The Events Calendar,
-- updates copies you have not edited,
+- updates copies you have not edited, including series that an older version of Datelark copied without their repeat rule,
 - keeps copies you edited, untouched.
 
 ## Big sites

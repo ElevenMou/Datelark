@@ -19,7 +19,7 @@ The Events Calendar keeps serving its own pages, **including the events list at 
 | Old address | Goes to |
 | --- | --- |
 | `/event/summer-fair/` | The copied event |
-| `/event/yoga/2027-03-14/` | That date of the copied series |
+| `/event/yoga/2027-03-14/` | That date of the copied series, or its own page if you used [Edit only this date](/docs/events/edit-one-date/) |
 | `/event/yoga/all/` | The copied event |
 | `/events/category/music/` | The Datelark category page |
 | `/events/tag/outdoor/` | The tag page |

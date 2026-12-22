@@ -16,6 +16,8 @@ use Datelark\Installer;
 use Datelark\Occurrences;
 use Datelark\PostTypes;
 use Datelark\Recurrence;
+use Datelark\Series;
+use Datelark\TecSeo;
 use Datelark\TecSource;
 use Datelark\Tests\Support\TecData;
 
@@ -310,25 +312,270 @@ class ImporterTest extends TestCase {
 		$state = $this->import();
 		$copy  = $this->copy_of( 'event', $old );
 		$this->assertSame( '2027-03-01 18:00:00', get_post_meta( $copy, '_datelark_start', true ) );
-		$this->assertSame( array( '2027-03-08 18:00:00', '2027-03-15 18:00:00' ), get_post_meta( $copy, '_datelark_rdates', true ) );
+		$this->assertSame( 'FREQ=WEEKLY;COUNT=3', get_post_meta( $copy, '_datelark_rrule', true ) );
+		$this->assertSame( array(), get_post_meta( $copy, '_datelark_rdates', true ) );
 		$this->assertCount( 3, Recurrence::expand( $copy ) );
 		$this->assertSame( 3, $this->rows( $copy ) );
 		$this->assertSame( array( 'lengths' ), wp_list_pluck( $state['items'][0]['warnings'], 'code' ) );
 	}
 
-	public function test_open_ended_series_gets_a_note(): void {
+	public function test_open_ended_series_that_keeps_only_its_dates_gets_a_note(): void {
 		$old = TecData::add_event();
 		TecData::add_occurrences(
 			$old,
 			array(
 				array( '2027-03-01 18:00:00', '2027-03-01 19:00:00' ),
-				array( '2027-03-08 18:00:00', '2027-03-08 19:00:00' ),
+				array( '2027-03-11 18:00:00', '2027-03-11 19:00:00' ),
 			),
 			'UTC',
 			"DTSTART:20270301T180000Z\nRRULE:FREQ=WEEKLY"
 		);
 		$state = $this->import();
+		$this->assertSame( 'mismatch', $state['items'][0]['repeat']['code'] );
 		$this->assertContains( 'open_series', wp_list_pluck( $state['items'][0]['warnings'], 'code' ) );
+	}
+
+	/**
+	 * Adds an old weekly series: Mondays at 18:00 from 1 March 2027.
+	 *
+	 * @param string                $rule  Rule after "RRULE:", or '' for none.
+	 * @param array<string, string> $meta  More meta.
+	 * @param int                   $count Stored dates.
+	 */
+	private function weekly( string $rule = 'FREQ=WEEKLY', array $meta = array(), int $count = 10 ): int {
+		$old   = TecData::add_event( array( 'post_name' => 'yoga-class' ), $meta );
+		$dates = array();
+		for ( $i = 0; $i < $count; $i++ ) {
+			$day     = gmdate( 'Y-m-d', strtotime( "2027-03-01 +{$i} weeks UTC" ) );
+			$dates[] = array( $day . ' 18:00:00', $day . ' 19:00:00' );
+		}
+		TecData::add_occurrences( $old, $dates, 'UTC', '' !== $rule ? "DTSTART:20270301T180000Z\nRRULE:{$rule}" : '' );
+		return $old;
+	}
+
+	/**
+	 * Turns a copy into what version 1.2 made of a series: a first date and extra dates.
+	 *
+	 * @param int $copy Copy's ID.
+	 */
+	private function make_like_1_2( int $copy ): void {
+		$dates = array_column( array_slice( Recurrence::expand( $copy ), 1, 9 ), 'start_local' );
+		delete_post_meta( $copy, '_datelark_rrule' );
+		delete_post_meta( $copy, '_datelark_exdates' );
+		update_post_meta( $copy, '_datelark_rdates', $dates );
+		update_post_meta( $copy, Importer::HASH_META, 'from-1.2' );
+		Occurrences::rebuild( $copy );
+	}
+
+	public function test_open_ended_rule_is_kept_and_has_no_warning(): void {
+		$old = $this->weekly();
+		$dry = $this->preview();
+		$this->assertTrue( $dry[0]['repeat']['kept'] );
+
+		$state = $this->import();
+		$copy  = $this->copy_of( 'event', $old );
+		$this->assertSame( 'FREQ=WEEKLY', get_post_meta( $copy, '_datelark_rrule', true ) );
+		$this->assertGreaterThan( 90, $this->rows( $copy ) );
+		$this->assertSame( array(), $state['items'][0]['warnings'] );
+		$this->assertTrue( $state['items'][0]['repeat']['kept'] );
+		$this->assertStringContainsString( 'no end', $state['items'][0]['repeat']['message'] );
+		$this->assertSame( $state['items'][0]['repeat'], Importer::report()[0]['repeat'] );
+	}
+
+	public function test_series_with_no_rule_is_copied_as_before(): void {
+		$old   = $this->weekly( '' );
+		$state = $this->import();
+		$copy  = $this->copy_of( 'event', $old );
+		$this->assertFalse( metadata_exists( 'post', $copy, '_datelark_rrule' ) );
+		$this->assertCount( 9, get_post_meta( $copy, '_datelark_rdates', true ) );
+		$this->assertSame( 'no_rule', $state['items'][0]['repeat']['code'] );
+	}
+
+	public function test_rerun_upgrades_an_untouched_copy_from_1_2_to_a_rule(): void {
+		$old = $this->weekly();
+		$this->import();
+		$copy = $this->copy_of( 'event', $old );
+		$this->make_like_1_2( $copy );
+		$this->assertSame( 10, $this->rows( $copy ) );
+
+		$state = $this->import();
+		$this->assertSame( array( 'update' => 1 ), $state['counts']['event'] );
+		$this->assertSame( $copy, $this->copy_of( 'event', $old ) );
+		$this->assertSame( 'FREQ=WEEKLY', get_post_meta( $copy, '_datelark_rrule', true ) );
+		$this->assertSame( array(), get_post_meta( $copy, '_datelark_rdates', true ) );
+		$this->assertGreaterThan( 90, $this->rows( $copy ) );
+
+		$this->assertSame( array( 'unchanged' => 1 ), $this->import()['counts']['event'] );
+		$this->undo();
+		$this->assertSame( 0, $this->copy_of( 'event', $old ) );
+		$this->assertSame( 0, $this->rows( $copy ) );
+	}
+
+	public function test_rerun_keeps_an_edited_copy_from_1_2(): void {
+		$old = $this->weekly();
+		$this->import();
+		$copy = $this->copy_of( 'event', $old );
+		$this->make_like_1_2( $copy );
+		$this->edit( $copy );
+
+		$state = $this->import();
+		$this->assertSame( array( 'kept' => 1 ), $state['counts']['event'] );
+		$this->assertNull( $state['items'][0]['repeat'] );
+		$this->assertFalse( metadata_exists( 'post', $copy, '_datelark_rrule' ) );
+		$this->assertCount( 9, get_post_meta( $copy, '_datelark_rdates', true ) );
+	}
+
+	public function test_dates_edited_in_datelark_survive_a_rerun(): void {
+		global $wpdb;
+		$old = $this->weekly();
+		$this->import();
+		$copy = $this->copy_of( 'event', $old );
+		$edit = Series::detach( $copy, '2027-03-15' );
+		$this->assertIsInt( $edit );
+		wp_update_post( array( 'ID' => $edit, 'post_title' => 'Yoga in the park', 'post_status' => 'publish' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+
+		// The old event changes, first in its text, then in its dates.
+		foreach ( array( "UPDATE {$wpdb->posts} SET post_title = 'New name' WHERE ID = {$old}", "UPDATE {$wpdb->prefix}tec_events SET rset = '' WHERE post_id = {$old}" ) as $sql ) {
+			$wpdb->query( $sql ); // phpcs:ignore WordPress.DB
+			$this->assertSame( array( 'update' => 1 ), $this->import()['counts']['event'] );
+			$this->assertSame( 'Yoga in the park', get_the_title( $edit ) );
+			$this->assertNotContains( '2027-03-15 18:00:00', array_column( Recurrence::expand( $copy ), 'start_local' ) );
+		}
+		// The rule is gone from the old plugin, so it is gone from the copy.
+		$this->assertFalse( metadata_exists( 'post', $copy, '_datelark_rrule' ) );
+	}
+
+	public function test_no_past_date_is_lost_when_a_rule_is_kept(): void {
+		Clock::freeze( new \DateTimeImmutable( '2027-04-20 00:00:00', new \DateTimeZone( 'UTC' ) ) );
+		$old = $this->weekly();
+		$this->import();
+		$rows = array_column( Recurrence::expand( $this->copy_of( 'event', $old ) ), 'start_local' );
+		for ( $i = 0; $i < 10; $i++ ) {
+			$this->assertSame( gmdate( 'Y-m-d', strtotime( "2027-03-01 +{$i} weeks UTC" ) ) . ' 18:00:00', $rows[ $i ] );
+		}
+	}
+
+	public function test_seo_texts_of_both_plugins_are_copied_as_written(): void {
+		$title  = 'Fair %%sep%% %%sitename%% "C:\\new" é';
+		$old    = TecData::add_event(
+			array(),
+			array(
+				'_yoast_wpseo_title'               => $title,
+				'_yoast_wpseo_metadesc'            => 'Come to the fair.',
+				'_yoast_wpseo_opengraph-title'     => 'Fair on Facebook',
+				'_yoast_wpseo_twitter-description' => 'Fair on X',
+				'_yoast_wpseo_meta-robots-noindex' => '1',
+				'_yoast_wpseo_canonical'           => 'https://example.com/old/',
+				'_yoast_wpseo_linkdex'             => '70',
+				'rank_math_title'                  => '%title% %sep% Fair',
+				'rank_math_description'            => 'Fair text',
+				'rank_math_facebook_title'         => 'Fair FB',
+				'rank_math_twitter_use_facebook'   => 'off',
+				'rank_math_robots'                 => serialize( array( 'noindex', 'nofollow' ) ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize
+				'rank_math_canonical_url'          => 'https://example.com/old/',
+				'rank_math_seo_score'              => '80',
+			)
+		);
+		$before = TecData::fingerprint();
+		$dry    = $this->preview();
+		$this->assertSame( array( 'yoast', 'rank_math' ), $dry[0]['seo'] );
+
+		$state = $this->import();
+		$copy  = $this->copy_of( 'event', $old );
+		$meta  = array_map( static fn( $values ) => maybe_unserialize( $values[0] ), get_post_meta( $copy ) );
+		$this->assertSame( $title, $meta['_yoast_wpseo_title'] );
+		$this->assertSame( 'Come to the fair.', $meta['_yoast_wpseo_metadesc'] );
+		$this->assertSame( 'Fair on Facebook', $meta['_yoast_wpseo_opengraph-title'] );
+		$this->assertSame( 'Fair on X', $meta['_yoast_wpseo_twitter-description'] );
+		$this->assertSame( '1', $meta['_yoast_wpseo_meta-robots-noindex'] );
+		$this->assertSame( '%title% %sep% Fair', $meta['rank_math_title'] );
+		$this->assertSame( 'Fair text', $meta['rank_math_description'] );
+		$this->assertSame( 'Fair FB', $meta['rank_math_facebook_title'] );
+		$this->assertSame( 'off', $meta['rank_math_twitter_use_facebook'] );
+		$this->assertSame( array( 'noindex' ), $meta['rank_math_robots'] );
+		foreach ( array( '_yoast_wpseo_canonical', '_yoast_wpseo_linkdex', 'rank_math_canonical_url', 'rank_math_seo_score' ) as $key ) {
+			$this->assertArrayNotHasKey( $key, $meta );
+		}
+		$this->assertSame( array( 'yoast' => 1, 'rank_math' => 1 ), $state['seo'] ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$this->assertSame( $before, TecData::fingerprint() );
+		$this->assertSame( array( 'unchanged' => 1 ), $this->import()['counts']['event'] );
+	}
+
+	public function test_index_choices_that_are_not_noindex_are_left_out(): void {
+		$old = TecData::add_event(
+			array(),
+			array(
+				'_yoast_wpseo_meta-robots-noindex' => '2',
+				'_yoast_wpseo_title'               => ' ',
+				'rank_math_robots'                 => serialize( array( 'index' ) ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize
+			)
+		);
+		$this->assertSame( array(), $this->import()['seo'] );
+		$copy = $this->copy_of( 'event', $old );
+		foreach ( array( '_yoast_wpseo_meta-robots-noindex', '_yoast_wpseo_title', 'rank_math_robots', TecSeo::META ) as $key ) {
+			$this->assertFalse( metadata_exists( 'post', $copy, $key ) );
+		}
+	}
+
+	public function test_seo_placeholders_of_the_old_plugin_are_reported(): void {
+		TecData::add_event(
+			array(),
+			array(
+				'_yoast_wpseo_title' => '%%title%% %%ct_tribe_events_cat%% %%cf__EventStartDate%% %%cf_price%%',
+				'rank_math_title'    => '%title% %customterm(tribe_events_cat)% %customfield(price)%',
+			)
+		);
+		$warning = $this->import()['items'][0]['warnings'][0];
+		$this->assertSame( 'seo_placeholder', $warning['code'] );
+		$this->assertStringContainsString( '%%ct_tribe_events_cat%%, %%cf__EventStartDate%%, %customterm(tribe_events_cat)%.', $warning['message'] );
+	}
+
+	public function test_a_changed_seo_text_updates_an_untouched_copy(): void {
+		$old = TecData::add_event(
+			array(),
+			array(
+				'_yoast_wpseo_title'    => 'First',
+				'_yoast_wpseo_metadesc' => 'Text',
+			)
+		);
+		$this->import();
+		$copy = $this->copy_of( 'event', $old );
+
+		update_post_meta( $old, '_yoast_wpseo_title', 'Second' );
+		delete_post_meta( $old, '_yoast_wpseo_metadesc' );
+		$state = $this->import();
+		$this->assertSame( array( 'update' => 1 ), $state['counts']['event'] );
+		$this->assertSame( array( 'yoast' => 1 ), $state['seo'] );
+		$this->assertSame( 'Second', get_post_meta( $copy, '_yoast_wpseo_title', true ) );
+		$this->assertFalse( metadata_exists( 'post', $copy, '_yoast_wpseo_metadesc' ) );
+	}
+
+	public function test_seo_texts_changed_in_a_bulk_editor_are_kept(): void {
+		$old = TecData::add_event( array(), array( '_yoast_wpseo_title' => 'First', '_yoast_wpseo_metadesc' => 'Text' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$this->import();
+		$copy = $this->copy_of( 'event', $old );
+		// The SEO plugin's bulk editor does not touch the modified date.
+		update_post_meta( $copy, '_yoast_wpseo_title', 'Mine' );
+		update_post_meta( $copy, 'rank_math_title', 'Mine too' );
+
+		foreach ( array( 'Second', 'Third' ) as $index => $title ) {
+			update_post_meta( $old, '_yoast_wpseo_title', $title );
+			update_post_meta( $old, '_yoast_wpseo_metadesc', "Text {$index}" );
+			update_post_meta( $old, 'rank_math_title', $title );
+			$this->assertSame( array( 'update' => 1 ), $this->import()['counts']['event'] );
+			$this->assertSame( 'Mine', get_post_meta( $copy, '_yoast_wpseo_title', true ) );
+			$this->assertSame( 'Mine too', get_post_meta( $copy, 'rank_math_title', true ) );
+			$this->assertSame( "Text {$index}", get_post_meta( $copy, '_yoast_wpseo_metadesc', true ) );
+		}
+	}
+
+	public function test_a_copy_from_1_2_gets_its_seo_texts_on_a_rerun(): void {
+		$old = TecData::add_event();
+		$this->import();
+		TecData::add_meta( $old, array( '_yoast_wpseo_title' => 'Fair' ) );
+		wp_cache_flush();
+		$this->assertSame( array( 'update' => 1 ), $this->import()['counts']['event'] );
+		$this->assertSame( 'Fair', get_post_meta( $this->copy_of( 'event', $old ), '_yoast_wpseo_title', true ) );
 	}
 
 	public function test_old_style_series_from_child_events(): void {

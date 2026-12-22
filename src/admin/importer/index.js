@@ -24,7 +24,13 @@ import {
 } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 
-import { actionLabel, reportCsv, sumCounts, typeLabel } from './helpers';
+import {
+	actionLabel,
+	reportCsv,
+	sumCounts,
+	sumSeo,
+	typeLabel,
+} from './helpers';
 
 const PATH = '/datelark/v1/import/tec';
 const settings = window.datelarkImporter || {};
@@ -131,6 +137,74 @@ function ItemsToCheck( { items } ) {
 				</p>
 			) }
 		</>
+	);
+}
+
+/**
+ * Repeating series: whether each one keeps its rule, and why not.
+ *
+ * @param {Object} props       Props.
+ * @param {Array}  props.items Report items.
+ * @return {Element|null} List.
+ */
+function RepeatingSeries( { items } ) {
+	const series = items.filter( ( item ) => item.repeat );
+	if ( ! series.length ) {
+		return null;
+	}
+	return (
+		<>
+			<h3>{ __( 'Repeating series', 'datelark' ) }</h3>
+			<ul className="datelark-importer__check">
+				{ series.slice( 0, 200 ).map( ( item ) => (
+					<li key={ item.old_id }>
+						<strong>{ item.title }</strong>: { item.repeat.message }
+					</li>
+				) ) }
+			</ul>
+			{ series.length > 200 && (
+				<p>
+					{ __(
+						'More items are listed in the CSV file.',
+						'datelark'
+					) }
+				</p>
+			) }
+		</>
+	);
+}
+
+/**
+ * How many events get their search title and description copied.
+ *
+ * @param {Object} props        Props.
+ * @param {Object} props.counts SEO plugin => events.
+ * @return {Element|null} Lines.
+ */
+function SeoTexts( { counts } ) {
+	const names = { yoast: 'Yoast SEO', rank_math: 'Rank Math' };
+	const plugins = Object.keys( counts || {} );
+	if ( ! plugins.length ) {
+		return null;
+	}
+	return (
+		<ul className="datelark-importer__seo">
+			{ plugins.map( ( plugin ) => (
+				<li key={ plugin }>
+					{ sprintf(
+						/* translators: 1: SEO plugin name, 2: number of events. */
+						_n(
+							'Search titles and descriptions from %1$s: %2$d event',
+							'Search titles and descriptions from %1$s: %2$d events',
+							counts[ plugin ],
+							'datelark'
+						),
+						names[ plugin ] || plugin,
+						counts[ plugin ]
+					) }
+				</li>
+			) ) }
+		</ul>
 	);
 }
 
@@ -564,6 +638,8 @@ function Importer() {
 					</CardHeader>
 					<CardBody>
 						<CountsTable counts={ preview.counts } />
+						<SeoTexts counts={ sumSeo( preview.items ) } />
+						<RepeatingSeries items={ preview.items } />
 						<ItemsToCheck items={ preview.items } />
 						<Button
 							variant="primary"
@@ -583,6 +659,8 @@ function Importer() {
 					</CardHeader>
 					<CardBody>
 						<CountsTable counts={ state.counts } />
+						<SeoTexts counts={ state.seo } />
+						<RepeatingSeries items={ state.items } />
 						<ItemsToCheck items={ state.items } />
 						{ report.length > 0 && (
 							<>

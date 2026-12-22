@@ -7,9 +7,11 @@
 
 namespace Datelark\Tests;
 
+use Datelark\Clock;
 use Datelark\PostTypes;
 use Datelark\Recurrence;
 use Datelark\TecMapper;
+use Datelark\TecRepeat;
 
 /**
  * Checks TecMapper, which needs no database.
@@ -443,11 +445,38 @@ class TecMapperTest extends TestCase {
 		$this->assertCount( Recurrence::MAX_ROWS - 1, $result['rdates'] );
 	}
 
+	public function test_long_series_with_a_rule_warns_only_when_dates_are_lost(): void {
+		Clock::freeze( new \DateTimeImmutable( '2027-01-01 00:00:00', new \DateTimeZone( 'UTC' ) ) );
+		foreach ( array( '2026-12-01' => array(), '2025-12-01' => array( 'series_cut' ) ) as $first => $expected ) { // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+			$dates = array();
+			for ( $i = 0; $i < 1500; $i++ ) {
+				$start   = gmdate( 'Y-m-d', strtotime( "{$first} +{$i} days UTC" ) ) . ' 10:00:00';
+				$dates[] = array(
+					'start'     => $start,
+					'end'       => $start,
+					'start_utc' => $start,
+				);
+			}
+			$mapped = TecMapper::event(
+				$this->post(),
+				$this->meta( array( '_EventTimezone' => 'UTC' ) ),
+				$dates,
+				array(
+					'now'      => '2027-01-01 00:00:00',
+					'rule_set' => 'DTSTART:' . str_replace( '-', '', $first ) . "T100000\nRRULE:FREQ=DAILY",
+				)
+			);
+			$this->assertTrue( $mapped['repeat']['kept'] );
+			$this->assertSame( $expected, wp_list_pluck( $mapped['warnings'], 'code' ) );
+		}
+		Clock::freeze( null );
+	}
+
 	public function test_open_ended_series_is_noticed(): void {
-		$this->assertTrue( TecMapper::is_open_ended( "DTSTART:20270301T180000\nRRULE:FREQ=WEEKLY", '' ) );
-		$this->assertFalse( TecMapper::is_open_ended( "DTSTART:20270301T180000\nRRULE:FREQ=WEEKLY;COUNT=10", '' ) );
-		$this->assertTrue( TecMapper::is_open_ended( '', serialize( array( 'rules' => array( array( 'end-type' => 'Never' ) ) ) ) ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize
-		$this->assertFalse( TecMapper::is_open_ended( '', serialize( array( 'rules' => array( array( 'end-type' => 'On' ) ) ) ) ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize
+		$this->assertTrue( TecRepeat::is_open_ended( "DTSTART:20270301T180000\nRRULE:FREQ=WEEKLY", '' ) );
+		$this->assertFalse( TecRepeat::is_open_ended( "DTSTART:20270301T180000\nRRULE:FREQ=WEEKLY;COUNT=10", '' ) );
+		$this->assertTrue( TecRepeat::is_open_ended( '', serialize( array( 'rules' => array( array( 'end-type' => 'Never' ) ) ) ) ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize
+		$this->assertFalse( TecRepeat::is_open_ended( '', serialize( array( 'rules' => array( array( 'end-type' => 'On' ) ) ) ) ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize
 	}
 
 	public function test_all_day_series_dates_start_at_midnight(): void {

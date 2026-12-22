@@ -6,8 +6,10 @@ import { describe, expect, it } from 'vitest';
 import {
 	actionLabel,
 	csvCell,
+	notes,
 	reportCsv,
 	sumCounts,
+	sumSeo,
 } from '../../src/admin/importer/helpers';
 
 describe( 'sumCounts', () => {
@@ -23,6 +25,31 @@ describe( 'sumCounts', () => {
 			event: { create: 2, kept: 1 },
 			venue: { unchanged: 1 },
 		} );
+	} );
+} );
+
+describe( 'sumSeo', () => {
+	it( 'counts events per SEO plugin', () => {
+		expect(
+			sumSeo( [
+				{ seo: [ 'yoast' ] },
+				{ seo: [ 'yoast', 'rank_math' ] },
+				{ seo: [] },
+				{},
+			] )
+		).toEqual( { yoast: 2, rank_math: 1 } );
+	} );
+} );
+
+describe( 'notes', () => {
+	it( 'puts the repeat rule before the warnings', () => {
+		expect(
+			notes( {
+				repeat: { kept: true, message: 'Repeat rule kept.' },
+				warnings: [ { message: 'One' } ],
+			} )
+		).toEqual( [ 'Repeat rule kept.', 'One' ] );
+		expect( notes( { repeat: null, warnings: [] } ) ).toEqual( [] );
 	} );
 } );
 

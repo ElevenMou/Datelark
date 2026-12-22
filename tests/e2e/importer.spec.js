@@ -48,7 +48,7 @@ test.describe( 'Importer', () => {
 		// 1. Scan.
 		// The scan reads the whole database, which takes a while on a busy machine.
 		await expect(
-			page.getByText( '3 events (3 upcoming, 0 past)' )
+			page.getByText( '4 events (4 upcoming, 0 past)' )
 		).toBeVisible( { timeout: 60000 } );
 		await expect(
 			page.getByText( '1 venue', { exact: true } )
@@ -67,6 +67,12 @@ test.describe( 'Importer', () => {
 			page.getByText( 'The time zone "UTC+1" is not a named zone' )
 		).toBeVisible();
 
+		const rule =
+			'E2E yoga class: Repeat rule kept. New dates keep coming, as it has no end.';
+		const seo = 'Search titles and descriptions from Yoast SEO: 1 event';
+		await expect( page.getByText( rule ) ).toBeVisible();
+		await expect( page.getByText( seo ) ).toBeVisible();
+
 		// 3. Import, with the progress read out.
 		await page.getByRole( 'button', { name: 'Import now' } ).click();
 		await expect( page.getByRole( 'status' ) ).toHaveText( 'Import done.', {
@@ -80,6 +86,8 @@ test.describe( 'Importer', () => {
 		await expect(
 			page.getByRole( 'link', { name: 'E2E summer fair' } )
 		).toBeVisible();
+		await expect( page.getByText( rule ) ).toBeVisible();
+		await expect( page.getByText( seo ) ).toBeVisible();
 		await expect(
 			page.getByRole( 'checkbox', {
 				name: 'Send old event addresses to the new pages (permanent redirects)',
@@ -110,7 +118,7 @@ test.describe( 'Importer', () => {
 			page.getByRole( 'heading', { name: 'Import undone' } )
 		).toBeVisible( { timeout: 60000 } );
 		await expect(
-			page.getByText( '5 copied items were removed.' )
+			page.getByText( '6 copied items were removed.' )
 		).toBeVisible();
 	} );
 } );

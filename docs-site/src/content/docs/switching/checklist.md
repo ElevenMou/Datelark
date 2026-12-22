@@ -25,7 +25,8 @@ Print this page or tick it off as you go.
 ## Check
 
 - [ ] Open three or four copied events in the editor: dates, venue, organizers, cost, categories.
-- [ ] Open a repeating event: do **Next dates** match? Fix open-ended series by setting a repeat.
+- [ ] Read **Repeating series** in the report, and open a repeating event: do **Next dates** match? Set a repeat on series with no end that kept only their dates.
+- [ ] If you use Yoast SEO or Rank Math: open one event that had its own search title and check it is there. Set the plugin's default title for Datelark's events.
 - [ ] Check items listed in **Worth a look** (time zones, missing venues, status reasons).
 - [ ] Give categories a **Calendar color** (**Datelark > Categories**).
 
