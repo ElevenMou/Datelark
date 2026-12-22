@@ -201,21 +201,3 @@ export function isValidRange( start, end, allDay ) {
 	}
 	return end >= start;
 }
-
-/**
- * Whether a web address is empty or a full http(s) address.
- *
- * @param {string} value Address.
- * @return {boolean} True when empty or valid.
- */
-export function isValidWebAddress( value ) {
-	if ( ! value ) {
-		return true;
-	}
-	try {
-		const url = new URL( value );
-		return url.protocol === 'https:' || url.protocol === 'http:';
-	} catch {
-		return false;
-	}
-}

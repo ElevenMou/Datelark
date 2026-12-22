@@ -48,6 +48,8 @@ final class Plugin {
 		add_action( 'rest_api_init', array( Rest::class, 'register_routes' ) );
 		add_action( 'rest_api_init', array( ImportRest::class, 'register_routes' ) );
 		add_filter( 'rest_pre_insert_' . PostTypes::EVENT, array( Meta::class, 'validate_rest_event' ), 10, 2 );
+		add_filter( 'rest_pre_insert_' . PostTypes::VENUE, array( Meta::class, 'validate_rest_contact' ), 10, 2 );
+		add_filter( 'rest_pre_insert_' . PostTypes::ORGANIZER, array( Meta::class, 'validate_rest_contact' ), 10, 2 );
 
 		AdminList::hooks();
 		Featured::hooks();

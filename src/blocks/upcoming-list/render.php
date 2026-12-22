@@ -92,8 +92,9 @@ $datelark_wrapper = get_block_wrapper_attributes( array( 'class' => 'datelark-li
 				$datelark_link  = Permalinks::occurrence_url( $datelark_id, $datelark_row->start_local );
 				$datelark_thumb = $datelark_show_img && $datelark_open ? (int) get_post_thumbnail_id( $datelark_id ) : 0;
 				$datelark_star  = Featured::is( $datelark_id );
+				$datelark_off   = 'cancelled' === get_post_meta( $datelark_id, '_datelark_status', true );
 				?>
-				<li class="datelark-list__item<?php echo $datelark_thumb ? ' has-image' : ''; ?><?php echo $datelark_star ? ' is-featured' : ''; ?>">
+				<li class="datelark-list__item<?php echo $datelark_thumb ? ' has-image' : ''; ?><?php echo $datelark_star ? ' is-featured' : ''; ?><?php echo $datelark_off ? ' is-cancelled' : ''; ?>">
 					<?php if ( $datelark_thumb ) : ?>
 						<a class="datelark-list__image" href="<?php echo esc_url( $datelark_link ); ?>" tabindex="-1" aria-hidden="true">
 							<?php echo wp_get_attachment_image( $datelark_thumb, 'medium', false, array( 'alt' => '' ) ); ?>
@@ -104,7 +105,10 @@ $datelark_wrapper = get_block_wrapper_attributes( array( 'class' => 'datelark-li
 						<span class="datelark-list__time"><?php echo esc_html( $datelark_time ); ?></span>
 					</time>
 					<a class="datelark-list__title" href="<?php echo esc_url( $datelark_link ); ?>">
-						<?php echo esc_html( get_the_title( $datelark_id ) ); ?>
+						<?php if ( $datelark_off ) : ?>
+							<span class="datelark-month__flag"><?php esc_html_e( 'Cancelled', 'datelark' ); ?></span>
+						<?php endif; ?>
+						<span class="datelark-list__name"><?php echo esc_html( get_the_title( $datelark_id ) ); ?></span>
 					</a>
 					<?php
 					if ( $datelark_star ) {

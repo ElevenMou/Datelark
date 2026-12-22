@@ -134,6 +134,9 @@ Datelark's code is free software under the GPL. The Datelark name and logo are t
 * New: "Views to show" setting on the Event Calendar block. Day and Summary are shown on existing calendars; untick them to hide them.
 * New: Featured events. A "Featured event" setting in the event panel, a "Featured" label in lists, calendars and on the event page, a Featured tab in the events list, and "Only featured events" on the Upcoming Events block. The REST route takes `featured=1`.
 * Importer: The Events Calendar's featured events are now copied as featured.
+* New: Venue details panel (address, phone, website) when editing a venue, and Organizer details panel (phone, email, website) when editing an organizer.
+* "Add venue" and "Add organizer" in the event panel now publish the new venue or organizer, so it shows on the event page at once. For users who cannot publish, it is saved as a draft and the panel says so.
+* The Upcoming Events block now marks cancelled events: a "Cancelled" label and a crossed-out title.
 * The view switch now also shows on narrow screens.
 
 = 1.1.0 =

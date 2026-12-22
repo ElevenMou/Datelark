@@ -12,7 +12,6 @@ import {
 	fromPicker,
 	is12HourFormat,
 	isValidRange,
-	isValidWebAddress,
 	pickerSettings,
 	shiftEnd,
 	toPicker,
@@ -159,17 +158,5 @@ describe( 'isValidRange', () => {
 			isValidRange( '2027-03-10 00:00:00', '2027-03-09 23:59:59', true )
 		).toBe( false );
 		expect( isValidRange( '', '2027-03-09 23:59:59', false ) ).toBe( true );
-	} );
-} );
-
-describe( 'isValidWebAddress', () => {
-	it.each( [
-		[ '', true ],
-		[ 'https://example.com/meet', true ],
-		[ 'http://example.com', true ],
-		[ 'example.com', false ],
-		[ 'javascript:alert(1)', false ],
-	] )( '%s gives %s', ( value, expected ) => {
-		expect( isValidWebAddress( value ) ).toBe( expected );
 	} );
 } );

@@ -29,11 +29,8 @@ import DetailsSection from './details';
 import RepeatSection from './repeat';
 import DatesList from './dates-list';
 import { formatLocal } from '../../shared/dates';
-import {
-	defaultTimes,
-	isValidRange,
-	isValidWebAddress,
-} from '../../shared/date-settings';
+import { isValidWebAddress } from '../../shared/contact-settings';
+import { defaultTimes, isValidRange } from '../../shared/date-settings';
 import './style.scss';
 
 const POST_TYPE = 'datelark_event';

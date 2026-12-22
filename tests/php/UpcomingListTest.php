@@ -135,6 +135,18 @@ class UpcomingListTest extends TestCase {
 		$this->assertStringContainsString( 'href="' . home_url( '/events/' ) . '"', $full );
 	}
 
+	public function test_cancelled_events_are_marked_in_every_layout(): void {
+		$ids = $this->events();
+		update_post_meta( $ids[1], '_datelark_status', 'cancelled' );
+		update_post_meta( $ids[2], '_datelark_status', 'postponed' );
+
+		foreach ( array( 'list', 'compact', 'summary' ) as $layout ) {
+			$html = $this->render( array( 'layout' => $layout ) );
+			$this->assertSame( 1, substr_count( $html, 'is-cancelled' ), $layout );
+			$this->assertMatchesRegularExpression( '#<li class="[^"]*is-cancelled[^"]*">(?:(?!</li>).)*<span class="datelark-month__flag">Cancelled</span>(?:(?!</li>).)*Event 2#s', $html, $layout );
+		}
+	}
+
 	public function test_protected_events_are_left_out(): void {
 		$ids = $this->events();
 		wp_update_post(

@@ -341,6 +341,53 @@ final class Meta {
 	}
 
 	/**
+	 * Refuses a REST save of a venue or organizer with a wrong website or email.
+	 *
+	 * Runs on rest_pre_insert_datelark_venue and rest_pre_insert_datelark_organizer.
+	 * Without it, the sanitize callbacks would silently store something else.
+	 *
+	 * @param \stdClass|\WP_Error $prepared_post Post about to be saved.
+	 * @param \WP_REST_Request    $request       Request.
+	 * @return \stdClass|\WP_Error
+	 */
+	public static function validate_rest_contact( $prepared_post, \WP_REST_Request $request ) {
+		if ( is_wp_error( $prepared_post ) ) {
+			return $prepared_post;
+		}
+		$meta    = $request->get_param( 'meta' );
+		$meta    = is_array( $meta ) ? $meta : array();
+		$website = trim( (string) ( $meta['_datelark_website'] ?? '' ) );
+		$email   = trim( (string) ( $meta['_datelark_email'] ?? '' ) );
+
+		if ( '' !== $website && ! self::is_web_address( $website ) ) {
+			return new \WP_Error(
+				'datelark_invalid_website',
+				__( 'Enter a full web address, starting with https://', 'datelark' ),
+				array( 'status' => 400 )
+			);
+		}
+		if ( '' !== $email && ! is_email( $email ) ) {
+			return new \WP_Error(
+				'datelark_invalid_email',
+				__( 'Enter an email address, such as name@example.com.', 'datelark' ),
+				array( 'status' => 400 )
+			);
+		}
+		return $prepared_post;
+	}
+
+	/**
+	 * Whether a value is a full http(s) address, by the same rule as
+	 * isValidWebAddress() in the editor.
+	 *
+	 * @param string $value Address.
+	 */
+	public static function is_web_address( string $value ): bool {
+		return 1 === preg_match( '#^https?://[^\s/?\#]+(?:[/?\#]|$)#i', $value )
+			&& (bool) wp_parse_url( $value, PHP_URL_HOST );
+	}
+
+	/**
 	 * Whether a sanitized rule is accepted and gives at least one date after the start.
 	 *
 	 * @param string        $rrule    Rule from sanitize_rrule(); empty when it was refused.

@@ -43,6 +43,17 @@
 		font-weight: 600;
 	}
 
+	// Same label as the calendar block, whose styles may not be on the page.
+	.datelark-month__flag {
+		font-size: 0.85em;
+		font-weight: 600;
+		text-transform: uppercase;
+	}
+
+	.is-cancelled :is(.datelark-list__name, .datelark-summary__name) {
+		text-decoration: line-through;
+	}
+
 	&__venue {
 		font-size: 0.9em;
 		opacity: 0.85;
