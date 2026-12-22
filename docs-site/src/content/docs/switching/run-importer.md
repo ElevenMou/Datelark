@@ -17,6 +17,8 @@ The screen first shows what is on your site:
 - how many tickets or RSVPs (these will not be copied);
 - **Pages that still show the old calendar**: pages and posts holding The Events Calendar's blocks or shortcodes. They stop working once the old plugin is off, so note them and swap them later for Datelark's blocks.
 
+![The import screen listing the events, venues and organizers it found, with a Start a dry run button](../../../assets/screens/import-found.png)
+
 ## 2. Dry run
 
 Click **Start a dry run**. Datelark goes through everything and works out what it would do, **without writing anything**. A progress bar shows *Checked … of … items*.
@@ -34,6 +36,8 @@ When it says *Dry run done. Nothing was written.*, the table shows each item and
 
 The **Worth a look** column flags items to check afterwards, such as a time zone that was not a named zone, an open-ended series or a deleted venue.
 
+![The dry run table: every item with what will happen to it, and a note about a time zone](../../../assets/screens/import-dry-run.png)
+
 ## 3. Import
 
 Click **Import now**. Datelark copies in this order: categories, venues, organizers, then events, in small batches so it never times out. Keep the page open until it says *Import done.*
@@ -45,6 +49,8 @@ The copies are published like the originals: published events stay published, dr
 ## 4. Report
 
 The **Report** lists every item and what happened to it, with links to edit the new events. Click **Download the report (CSV)** to keep it or open it in a spreadsheet. Very long reports show the first items on screen and the rest in the CSV.
+
+![The import report with links to the new events, the redirects box and the Keep the import and Undo import buttons](../../../assets/screens/import-report.png)
 
 ## 5. Redirects
 

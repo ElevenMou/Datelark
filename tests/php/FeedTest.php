@@ -225,15 +225,22 @@ class FeedTest extends TestCase {
 		$this->assertStringContainsString( '/event-category/talks/feed/datelark-ics/', Subscribe::html( array( $one ) ) );
 	}
 
-	public function test_privacy_text_and_donate_link(): void {
+	public function test_privacy_text_and_plugin_row_links(): void {
 		$text = Privacy::policy_text();
 		$this->assertStringContainsString( 'class="privacy-policy-tutorial"', $text );
 		$this->assertStringContainsString( 'Google Calendar', $text );
 
 		$meta = Privacy::row_meta( array(), plugin_basename( DATELARK_FILE ) );
-		$this->assertCount( 1, $meta );
-		$this->assertStringContainsString( 'href="https://ko-fi.com/moussasaidi"', $meta[0] );
+		$this->assertCount( 2, $meta );
+		$this->assertStringContainsString( 'href="https://datelark.moussasaidi.dev/docs/"', $meta[0] );
+		$this->assertStringContainsString( '>Documentation<', $meta[0] );
+		$this->assertStringContainsString( 'href="https://ko-fi.com/moussasaidi"', $meta[1] );
 		$this->assertSame( array(), Privacy::row_meta( array(), 'other/other.php' ) );
+	}
+
+	public function test_the_readme_links_to_the_same_documentation(): void {
+		$readme = (string) file_get_contents( DATELARK_DIR . 'readme.txt' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		$this->assertSame( 2, substr_count( $readme, '(' . Privacy::DOCS_URL . ')' ), 'Once in the description, once in the FAQ.' );
 	}
 
 	public function test_security_contact_is_the_same_everywhere(): void {

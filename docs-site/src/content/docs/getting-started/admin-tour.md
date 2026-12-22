@@ -24,9 +24,11 @@ With Datelark Pro active, the menu also has **Datelark Pro** (license and accoun
 
 - **Tools > Import > The Events Calendar to Datelark**: the same importer as Datelark > Import.
 - **Settings > Privacy**: a suggested paragraph about Datelark for your privacy policy. See [Privacy](/docs/seo-privacy/privacy/).
-- **Plugins**: Datelark's row has a **Donate** link and, without Pro, a **Get Pro** link.
+- **Plugins**: Datelark's row has **Documentation** and **Donate** links and, without Pro, a **Get Pro** link.
 - **Appearance > Editor > Templates** (block themes): Single event, Events list and Event category templates.
 - The block inserter: a **Datelark** group of blocks and an **Events** group of patterns.
+
+![The Plugins screen with Datelark's row, showing the Documentation, Donate and Get Pro links](../../../assets/screens/plugins-row.png)
 
 ## Who can do what
 

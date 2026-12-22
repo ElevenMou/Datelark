@@ -12,6 +12,8 @@ Everything that makes a post an event lives in one panel of the editor sidebar, 
 3. Click the **Event** tab at the top of the sidebar (not **Block**).
 4. Scroll to **Event details**. Click its title to open or close it.
 
+![The Event details panel in the editor sidebar, open at its When part](../../../assets/screens/panel-when.png)
+
 The panel has four parts.
 
 ## When
@@ -52,6 +54,8 @@ Details: [Repeating events](/docs/events/repeating/), [Skipping dates and adding
 
 Details: [Venues](/docs/events/venues/), [Organizers](/docs/events/organizers/), [Online events](/docs/events/online-events/).
 
+![The Where and who part of the panel: a venue, the online meeting link and two organizers](../../../assets/screens/panel-organizers.png)
+
 ## Status, tickets and links
 
 | Field | What it does |
@@ -62,6 +66,8 @@ Details: [Venues](/docs/events/venues/), [Organizers](/docs/events/organizers/),
 | **Event website** | A link to tickets or the event's own site |
 
 Details: [Event status](/docs/events/status/), [Featured events](/docs/events/featured/), [Cost, tickets and the event website](/docs/events/cost-and-website/).
+
+![The Status, tickets and links part of the panel: status, Featured event, cost and event website](../../../assets/screens/panel-status.png)
 
 ## The rest of the editor
 

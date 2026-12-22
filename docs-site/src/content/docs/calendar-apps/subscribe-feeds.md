@@ -19,6 +19,8 @@ The Event Calendar and Upcoming Events blocks show a **Subscribe to calendar** m
 | **Outlook.com** | Personal Microsoft accounts |
 | **Feed address** with a **Copy feed address** button | Any other app: paste the address where it asks for "a calendar from the internet" or "a subscribed calendar" |
 
+![The Subscribe to calendar menu, open, with links for each calendar app and the feed address](../../../assets/screens/subscribe-menu.png)
+
 ## Which feed a block offers
 
 - A block showing **all** categories, or several, offers the feed of **all events**.

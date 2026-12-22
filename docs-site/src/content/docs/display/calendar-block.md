@@ -17,6 +17,8 @@ The **Event Calendar (Month)** block shows your events in a month grid, with Lis
 
 The editor shows a live preview with your real events.
 
+![A page in the editor with the Event Calendar block selected and its Calendar settings in the sidebar](../../../assets/screens/calendar-settings.png)
+
 ## Settings
 
 Select the block and open the **Block** tab of the sidebar. Under **Calendar settings**:

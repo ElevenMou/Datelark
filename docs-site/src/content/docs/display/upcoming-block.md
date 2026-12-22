@@ -13,6 +13,8 @@ The **Upcoming Events** block lists your next events, soonest first, with pages 
 
 Click **+**, search for *upcoming*, and pick **Upcoming Events** (in the **Datelark** group). The [Events page pattern](/docs/display/patterns/) already contains one.
 
+![The Upcoming Events block selected in the editor, with its List settings in the sidebar](../../../assets/screens/upcoming-settings.png)
+
 ## Settings
 
 Under **List settings** in the block sidebar:
@@ -20,7 +22,7 @@ Under **List settings** in the block sidebar:
 | Setting | What it does | Default |
 | --- | --- | --- |
 | **Events per page** | How many dates to list (1 to 50). More are reached with page links. | 5 |
-| **Layout** | **List**: full entries. **Compact**: date and title only, for sidebars. **Summary**: one line per event, grouped under date headings. | List |
+| **Layout** | **List**: full entries. **Compact**: date, time and title only, for sidebars. **Summary**: one line per event, grouped under date headings. | List |
 | **Show featured image** | List layout only. | Off |
 | **Show venue** | List layout only. | On |
 | **Show excerpt** | List layout only. | On |
@@ -28,6 +30,18 @@ Under **List settings** in the block sidebar:
 | **Show "See all events" link** | A link to `/events/` under the list. | Off |
 | **Show subscribe links** | A **Subscribe to calendar** menu under the list. | On |
 | **Categories** | Tick to list only these categories. | All |
+
+## Layouts
+
+The **List** layout is the one in the picture at the top of this page.
+
+**Compact** shows the date, time and title only:
+
+![The Upcoming Events block in the Compact layout: the date, time and title of each event](../../../assets/screens/upcoming-compact.png)
+
+**Summary** groups the events under date headings, one line each:
+
+![The Upcoming Events block in the Summary layout: one line per event, grouped by date](../../../assets/screens/upcoming-summary.png)
 
 ## What it lists
 

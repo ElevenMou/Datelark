@@ -13,6 +13,8 @@ An organizer is a person, club or company that runs an event. An event can have 
 2. Type a name. Pick an existing organizer, or choose **Add organizer: …** to create a new one. It is published straight away, or saved as a draft if your role cannot publish organizers.
 3. Repeat to add more. Each chosen organizer shows below the field with a **Remove** button.
 
+![Two chosen organizers listed under the Organizers field, each with a Remove button](../../../assets/screens/panel-organizers.png)
+
 ## Manage organizers
 
 **Datelark > Organizers** lists all organizers. Click a name to edit it, or **Add New Organizer** to create one. *The Organizer details panel is new in Datelark 1.2.*
@@ -26,6 +28,8 @@ In the organizer editor, the **Organizer details** panel in the sidebar has:
 | **Website** | Must start with `https://` |
 
 The title is the organizer's name.
+
+![The Organizer details panel in the organizer editor, with phone, email and website filled in](../../../assets/screens/organizer-details.png)
 
 ## What visitors see
 

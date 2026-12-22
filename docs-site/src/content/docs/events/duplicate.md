@@ -10,6 +10,8 @@ To start a new event from an existing one:
 - In **Datelark > All Events**, hover over the event and click **Duplicate**, or
 - In the editor of a saved event, click **Duplicate event** in the **Summary** part of the sidebar.
 
+![The row of an event in All Events with its actions: Edit, Quick Edit, Trash, View and Duplicate](../../../assets/screens/duplicate-event.png)
+
 Datelark creates a **draft** copy and opens it in the editor. The copy has the same title, content, excerpt, featured image, categories, tags and event details (dates, repeat, venue, organizers, cost, links, status).
 
 Change what is different, usually the title and dates, then publish.

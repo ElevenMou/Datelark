@@ -23,6 +23,8 @@ Each category can have a **Calendar color**. It is shown as a colored bar beside
 2. Under **Calendar color**, untick **No color**, then pick a color.
 3. Click **Update**.
 
+![Editing a category, with a blue Calendar color chosen](../../../assets/screens/category-color.png)
+
 Datelark checks that the color can be seen. If it is too pale on light backgrounds, or too dark on dark ones, you get a message like *This color is hard to see on light backgrounds (2.1:1, needs 3:1).* You can still save it, but a stronger color helps visitors with low vision.
 
 The **Color** column in the categories list shows each category's color.

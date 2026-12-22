@@ -21,6 +21,8 @@ In the **Event details** panel, under **Status, tickets and links**, choose a **
 
 Search engines get the same information in the event data (see [Event data for Google](/docs/seo-privacy/google-event-data/)), and calendar apps that subscribe to your feed mark a cancelled event as cancelled.
 
+![An event page with the Cancelled label above its details](../../../assets/screens/event-cancelled.png)
+
 ## Status of a repeating event
 
 The status applies to **all** dates of the event. To change the status of one date only, for example cancel one session, use [Edit only this date](/docs/events/edit-one-date/) and set the status on that copy.

@@ -24,15 +24,21 @@ On narrow screens, the Month view turns into a list of the days that have events
 
 The same month as a list: a heading for each day with events, then each event with its time, venue and categories. Good for months with many events, for reading on phones, and for screen readers.
 
+![The List view: a heading for each day, with the time, venue and category of its events](../../../assets/screens/view-list.png)
+
 ## Day
 
 *New in 1.2.* One day's events in full, with **previous day** and **next day** buttons. When a day is empty, it says *No events on this day* and offers a link to the next day that has events.
 
 Clicking a day number in the Month view opens it in the Day view.
 
+![The Day view: one day's events, with buttons for the previous and next day](../../../assets/screens/view-day.png)
+
 ## Summary
 
 *New in 1.2.* The month as a short list grouped by date, one line per event: time and title. The quickest overview of a busy month. An event already under way shows under today.
+
+![The Summary view: one line per event, grouped by date](../../../assets/screens/view-summary.png)
 
 ## Moving around
 

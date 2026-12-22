@@ -7,6 +7,8 @@ sidebar:
 
 **Datelark > All Events** lists your events, like the Posts screen lists posts.
 
+![The All Events screen with tabs for upcoming, past, recurring and featured events, and columns for date, venue and status](../../../assets/screens/events-list.png)
+
 ## Tabs
 
 Above the list, next to WordPress's own **All**, **Published**, **Drafts** tabs:

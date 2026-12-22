@@ -17,6 +17,8 @@ This walk-through takes you from an empty site to a calendar that visitors can u
 
 Open the settings sidebar on the right (the **Settings** button at the top right of the editor if it is closed) and make sure the **Event** tab is selected, not **Block**. Scroll to the **Event details** panel.
 
+![The event editor with the settings sidebar open on the Event tab and the Event details panel showing Starts and Ends](../../../assets/screens/event-editor.png)
+
 1. Under **When**, click the date next to **Starts**. A date picker opens. Pick the day and type the time.
 2. Click the date next to **Ends** and set the end time. A new event starts at the next whole hour and lasts one hour, so you often only need to change the start: the end moves with it.
 3. If the event lasts all day, turn on **All-day event** instead of setting times.

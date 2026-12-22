@@ -13,6 +13,8 @@ As soon as Datelark is active, `yoursite.com/events/` lists your upcoming events
 
 Each event shows once in this list, even if it repeats; it shows with its next date.
 
+![The built-in events list at /events/, with each event's title, date and venue](../../../assets/screens/events-archive.png)
+
 - **Block themes** use Datelark's *Events list* template. You can change it in **Appearance > Editor > Templates**. See [Block themes and classic themes](/docs/display/themes/).
 - **Classic themes** use the theme's own archive layout, with the date added to each excerpt and the event details added above the content of each event page.
 

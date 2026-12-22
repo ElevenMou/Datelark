@@ -7,6 +7,8 @@ sidebar:
 
 These tools appear in the **Repeat** part of the Event details panel once an event repeats.
 
+![The Next dates list of a weekly event, with Skip and Edit only this date next to each date](../../../assets/screens/panel-next-dates.png)
+
 ## Skip a date
 
 Holiday week? Skip it:
@@ -22,6 +24,8 @@ If you want visitors to see that the date is **cancelled** instead of gone, do n
 ## Bring a skipped date back
 
 Under **Skipped dates**, click **Restore** next to the date, then save.
+
+![The Skipped dates list with a Restore link, and the Extra dates list with a Remove link](../../../assets/screens/panel-skipped-extra.png)
 
 ## Add an extra date
 

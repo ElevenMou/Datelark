@@ -11,6 +11,8 @@ In the **Event details** panel, under **Where and who**, paste the address in **
 
 On the event page it shows in an **Online** row as a **Join online** link. It is also given to calendar apps, so people can join from their calendar.
 
+![An event page with an Online row and its Join online link](../../../assets/screens/event-online.png)
+
 :::caution
 The link is public: every visitor of the event page can see it. For meetings that should stay private, put the link in the email you send to people who registered, and leave this field empty or use the registration page instead.
 :::

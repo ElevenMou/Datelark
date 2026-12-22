@@ -32,6 +32,8 @@ With Datelark Pro, [custom fields](/docs/pro/custom-fields/) marked **Show on ev
 
 On the page of one date of a repeating event, the block shows **that date**.
 
+![The page of a weekly event, with its repeat rule in words and its next dates](../../../assets/screens/event-repeating.png)
+
 ## Settings
 
 Under **Details settings**:

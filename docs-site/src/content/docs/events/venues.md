@@ -13,6 +13,8 @@ A venue is a place where events happen. You create it once and pick it for every
 2. Start typing the name. Matching venues appear as you type, so this works with 5 or 5,000 venues.
 3. Pick one, or, for a new place, choose **Add venue: …** with the name you typed. Datelark creates and publishes the venue straight away. If your role cannot publish venues (for example a Contributor), the venue is saved as a draft and the field says so; an editor must publish it in **Datelark > Venues** before it shows on the event page.
 
+![Typing in the Venue field: matching venues are listed first, then the Add venue choice](../../../assets/screens/panel-venue.png)
+
 After creating a venue this way, add its address: see below.
 
 To remove the venue from the event, choose **No venue**.
@@ -36,6 +38,8 @@ In the venue editor, open the sidebar's **Venue** tab and find the **Venue detai
 | **Website** | *https://citypark.example* (must start with `https://`) |
 
 Fill in what you know and click **Save**. The title is the venue's name. The content area and featured image are for your own notes; they are not shown on event pages.
+
+![The Venue details panel in the venue editor, with address, phone and website filled in](../../../assets/screens/venue-details.png)
 
 Fill in the address as fully as you can: it shows on event pages, goes into calendar files, and Google needs it to show your events in search results.
 
