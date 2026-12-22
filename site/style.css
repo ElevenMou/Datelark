@@ -1,4 +1,4 @@
-/* Datelark landing page, terms and privacy. No build step and no scripts. */
+/* Datelark landing page, terms and privacy. No build step. */
 
 @font-face {
 	font-family: Outfit;
@@ -288,22 +288,49 @@ p {
 }
 
 .hero .sheet {
-	padding: 1.25rem 1.25rem 0;
-	height: 440px;
+	position: relative;
 }
 
-@media (min-width: 600px) {
-	.hero .sheet {
-		height: clamp(420px, 48vw, 600px);
-		padding: 1.75rem 0 0 1.75rem;
-		border-radius: 16px 0 0;
-		margin-right: calc((100vw - min(1200px, 100vw - 2.5rem)) / -2);
-	}
+.hero .sheet img,
+.hero .sheet video {
+	display: block;
+	width: 100%;
+	height: auto;
+}
 
-	.hero .sheet img {
-		width: 900px;
-		max-width: none;
-	}
+.hero .sheet video {
+	position: absolute;
+	inset: 0;
+	height: 100%;
+	object-fit: cover;
+}
+
+.hero .sheet video[hidden],
+.pause[hidden] {
+	display: none;
+}
+
+.pause {
+	position: absolute;
+	right: 0.75rem;
+	bottom: 0.75rem;
+	min-width: 76px;
+	min-height: 44px;
+	border: 0;
+	border-radius: 10px;
+	background: var(--navy);
+	color: #fff;
+	font: 650 0.95rem/1 var(--text);
+	cursor: pointer;
+}
+
+.watch {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.7rem;
+	min-height: 44px;
+	color: var(--navy);
+	font-weight: 650;
 }
 
 @media (min-width: 960px) {
@@ -322,14 +349,21 @@ p {
 	}
 }
 
-/* Video */
+/* The full video, over the page */
 
 .film {
-	padding-bottom: 0;
+	width: min(1200px, 100vw - 2rem, (100vh - 9rem) * 16 / 9);
+	max-width: none;
+	max-height: none;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: #fff;
+	overflow: visible;
 }
 
-.film .wrap {
-	max-width: 1000px;
+.film::backdrop {
+	background: rgba(16, 19, 50, 0.92);
 }
 
 .film video {
@@ -337,9 +371,36 @@ p {
 	width: 100%;
 	height: auto;
 	aspect-ratio: 16 / 9;
-	margin-bottom: 1rem;
-	border-radius: 16px;
+	border-radius: 14px;
 	background: var(--orange);
+}
+
+.film p {
+	max-width: none;
+	margin: 0.75rem 0 0;
+	font-size: 0.95rem;
+}
+
+.film-close {
+	display: block;
+	min-height: 44px;
+	margin: 0 0 0.5rem auto;
+	padding: 0 1.1rem;
+	border: 2px solid #fff;
+	border-radius: 10px;
+	background: transparent;
+	color: #fff;
+	font: 650 1rem/1 var(--text);
+	cursor: pointer;
+}
+
+.film-close:hover {
+	background: #fff;
+	color: var(--navy);
+}
+
+.film :focus-visible {
+	outline-color: #fff;
 }
 
 /* Text beside a picture */
