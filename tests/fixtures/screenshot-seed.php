@@ -134,6 +134,8 @@ $datelark_venues = array(
 				'_datelark_city'     => 'Bristol',
 				'_datelark_postcode' => 'BS1 4DJ',
 				'_datelark_country'  => 'United Kingdom',
+				'_datelark_phone'    => '+44 117 496 0123',
+				'_datelark_website'  => 'https://example.org/riverside-hall',
 				'_datelark_shot'     => 1,
 			),
 		)
@@ -248,8 +250,8 @@ Occurrences::flush_cache();
 
 $datelark_pages = array();
 foreach ( array(
-	'events-calendar' => array( 'Events calendar', '<!-- wp:datelark/month-calendar {"calendarId":"shots","align":"wide"} /-->' ),
-	'upcoming-events' => array( 'Upcoming events', '<!-- wp:paragraph --><p>Concerts, workshops and family days by the river.</p><!-- /wp:paragraph --><!-- wp:datelark/upcoming-list {"count":3,"showImage":true,"showAllLink":true} /-->' ),
+	'events-calendar' => array( 'Events calendar', '<!-- wp:datelark/month-calendar {"calendarId":"shots","align":"wide","showSearch":true} /-->' ),
+	'upcoming-events' => array( 'Upcoming events', '<!-- wp:paragraph --><p>Concerts, workshops and family days by the river.</p><!-- /wp:paragraph --><!-- wp:datelark/upcoming-list {"count":3,"showImage":true,"showAllLink":true,"showSearch":true} /-->' ),
 ) as $datelark_slug => $datelark_page ) {
 	$datelark_pages[ $datelark_slug ] = (string) get_permalink(
 		wp_insert_post(

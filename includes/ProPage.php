@@ -140,10 +140,12 @@ final class ProPage {
 		return array(
 			__( 'Events, venues, organizers and categories', 'datelark' ),
 			__( 'Repeating events, with skipped and extra dates', 'datelark' ),
-			__( 'Event Calendar (Month) block with a list view', 'datelark' ),
+			__( 'Event Calendar (Month) block with list, day and summary views', 'datelark' ),
 			__( 'Upcoming Events block', 'datelark' ),
-			__( 'Event Details block and block bindings', 'datelark' ),
-			__( 'Add to Google Calendar, .ics files and subscribe feeds', 'datelark' ),
+			__( 'Search box for calendars and lists', 'datelark' ),
+			__( 'Event Details block, with a directions link, and block bindings', 'datelark' ),
+			__( 'Shortcodes for classic themes and page builders', 'datelark' ),
+			__( 'Google Calendar and Outlook links, .ics files and subscribe feeds', 'datelark' ),
 			__( 'Search engine event data', 'datelark' ),
 			__( 'Importer from The Events Calendar', 'datelark' ),
 		);
@@ -169,7 +171,7 @@ final class ProPage {
 			'filter' => array(
 				'icon'  => 'dashicons-filter',
 				'title' => __( 'Filter bar', 'datelark' ),
-				'text'  => __( 'Visitors narrow the calendar by category, venue, dates or a search word, and can share the result as a link.', 'datelark' ),
+				'text'  => __( 'Visitors combine category, venue, dates and your own fields, with or without a search, and can share the result as a link.', 'datelark' ),
 			),
 			'submit' => array(
 				'icon'  => 'dashicons-edit-page',

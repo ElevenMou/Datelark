@@ -7,7 +7,9 @@ sidebar:
 
 ## Datelark (free)
 
-### 1.3.0 (not released yet)
+<!-- RELEASE DAY: check that 1.3.0 is out, then delete this line. -->
+
+### 1.3.0
 
 - **New:** search box on the Event Calendar and Upcoming Events blocks. It finds events by title, description, venue name or city, in every view. New blocks and the Events page pattern have it on; on blocks you already use, turn on "Show search box".
 - The occurrences REST route's search also matches the venue's name and city.
@@ -18,6 +20,7 @@ sidebar:
 - **Please note:** these three also appear on event pages you already have, wherever the venue has them filled in. A venue's phone and website were not shown before. See [how to hide them](/docs/display/details-block/#hide-the-directions-link-phone-or-website).
 - **New:** `[datelark_calendar]` and `[datelark_events]` shortcodes, for classic themes, text widgets and page builders.
 - **Importer:** after an import, pages with The Events Calendar's `[tribe_events]` and `[tribe_events_list]` shortcodes keep working once that plugin is off. The importer lists which pages keep working and which need a change.
+- **Fixed:** "Add to calendar" links wrap on narrow phones instead of making the event page wider than the screen.
 
 ### 1.2.0
 

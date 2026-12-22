@@ -191,9 +191,7 @@ function datelark_docs_event( string $title, array $meta, int $category, string 
 	return $id;
 }
 
-update_post_meta( $datelark_venues['hall'], '_datelark_phone', '+44 117 496 0123' );
 update_post_meta( $datelark_venues['hall'], '_datelark_region', 'England' );
-update_post_meta( $datelark_venues['hall'], '_datelark_website', 'https://example.org/riverside-hall' );
 update_post_meta( $datelark_organizer, '_datelark_phone', '+44 117 496 0456' );
 $datelark_second = (int) wp_insert_post(
 	array(
