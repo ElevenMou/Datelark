@@ -61,7 +61,7 @@ Keys of `$args` (anything else is dropped):
 | ------------ | --------------------- | ------------------------------------------------------------ |
 | `categories` | int[]                 | Event category term IDs; an event in any of them matches.   |
 | `venue`      | int                   | Venue post ID.                                               |
-| `search`     | string                | Words the title or description contains (up to 100 chars).  |
+| `search`     | string                | Words the title or description, or the published venue's name or city, contains (up to 100 chars). Results of a search are kept in the object cache only, never in the options table. |
 | `meta`       | array<string, string> | Event meta key => exact value; every pair must match. Keys go through `sanitize_key()`, so use lowercase keys. |
 | `from_utc`   | string                | `Y-m-d H:i:s` UTC. Narrows the range: only occurrences that end at or after it. Never widens it. |
 | `to_utc`     | string                | `Y-m-d H:i:s` UTC. Narrows the range: only occurrences that start before it. Never widens it. |
@@ -81,6 +81,8 @@ add_filter( 'datelark_occurrence_query_args', function ( array $args ) {
 The month calendar also caches each rendered month. When your filter makes
 results depend on the request, return `false` from the existing
 `datelark_cache_month` filter on those requests.
+
+Months rendered with a `search` from the block's own search box are never cached.
 
 The REST route `GET /wp-json/datelark/v1/occurrences` also takes `search`
 (string, at most 100 characters): `?start=2027-01-01&end=2027-02-01&search=jazz`,
@@ -146,6 +148,34 @@ add_filter( 'datelark_calendar_views', function ( array $views, array $context )
 	return $views;
 }, 10, 2 );
 ```
+
+## Search box
+
+The Event Calendar and Upcoming Events blocks have a "Show search box" setting
+(`showSearch`, false when the attribute is missing; the default variation and
+the Events page pattern set it to true). The words are in the page address, in
+`datelark_search`. `Datelark\Search::term()` returns them cleaned, and `''` in the
+admin, REST requests, feeds, Ajax and cron.
+
+There is one search per page. Every block with `showSearch` on follows it and
+shows it in its own box; blocks with it off ignore it. A new search resets the
+page number of every Upcoming Events block and keeps all other arguments.
+
+### `datelark_show_search` (filter)
+
+Filters whether a block with `showSearch` on prints its search box. Return
+`false` when your add-on prints its own field for `datelark_search`, so the page
+has one search field. The block still follows the search.
+
+| Argument      | Type   | Notes                                                    |
+| ------------- | ------ | -------------------------------------------------------- |
+| `$show`       | bool   | Default `true`.                                          |
+| `$block`      | string | `datelark/month-calendar` or `datelark/upcoming-list`.   |
+| `$attributes` | array  | The block's attributes.                                  |
+
+The free box also hides itself with CSS when the page has a
+`.datelark-filter` with an `.is-search` field in it, as Datelark Pro's filter bar
+does.
 
 ## Event details
 

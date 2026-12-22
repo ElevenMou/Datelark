@@ -29,6 +29,7 @@ Documentation: [the Datelark user guide](https://datelark.moussasaidi.dev/docs/)
 
 * **Event Calendar (Month)**: a month grid that changes month without reloading the page, with List, Day and Summary views, a list for small screens and category colors. Choose which views visitors can switch between.
 * **Upcoming Events**: a list of the next events, with pages, in a list, compact or summary layout, or featured events only
+* A search box in both, which finds events by title, description, venue or city
 * **Event Details**: date, time, venue, organizers, cost and links
 * Event Date, Venue, Organizer and Cost blocks, plus "Add to calendar" buttons, built on block bindings
 * "Events page", "Single event" and "Event summary" patterns
@@ -49,7 +50,7 @@ Tools > Import has an importer that copies events, recurring series, venues, org
 
 = Light =
 
-No page builder, no notices outside Datelark's own screens, no tracking. The calendar loads about 1.4 KB of script.
+No page builder, no notices outside Datelark's own screens, no tracking. The calendar loads about 1.4 KB of script, and the search box about 1.2 KB.
 
 = Datelark Pro =
 
@@ -132,6 +133,13 @@ Datelark is developed on GitHub at [github.com/ElevenMou/Datelark](https://githu
 Datelark's code is free software under the GPL. The Datelark name and logo are trademarks of Moussa Saidi and are not covered by the GPL.
 
 == Changelog ==
+
+= 1.3.0 =
+Not released yet.
+
+* New: search box on the Event Calendar and Upcoming Events blocks. It finds events by title, description, venue name or city, in every view, without reloading the page, and also works without JavaScript. New blocks and the "Events page" pattern have it on; on blocks already on your site it is off until you turn on "Show search box".
+* The Occurrences REST route's `search` argument also matches the venue's name and city.
+* New: the `datelark_show_search` filter, for add-ons with their own search field.
 
 = 1.2.0 =
 * New: Outlook (Microsoft 365) and Outlook.com buttons next to Google Calendar and Download .ics on every upcoming event date, and an Outlook (Microsoft 365) entry in the Subscribe menu. Two new block-binding fields for them, and the `datelark_calendar_links` filter.

@@ -13,6 +13,6 @@ defined( 'ABSPATH' ) || exit;
 	<p><?php echo esc_html__( 'Here is what is coming up. Pick an event to see the details and add it to your calendar.', 'datelark' ); ?></p>
 	<!-- /wp:paragraph -->
 
-	<!-- wp:datelark/upcoming-list {"count":10,"showImage":true,"showAllLink":true} /-->
+	<!-- wp:datelark/upcoming-list {"count":10,"showImage":true,"showAllLink":true,"showSearch":true} /-->
 </div>
 <!-- /wp:group -->

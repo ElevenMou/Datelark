@@ -1,0 +1,10 @@
+// The search box of the calendar and the list. Its row looks like the feed
+// address row, so the two share their rules in _subscribe.scss.
+.datelark-search {
+	margin-block-end: 1em;
+}
+
+// The Pro filter bar has its own search field: show only that one.
+body:has(.datelark-filter .is-search) .datelark-search {
+	display: none;
+}

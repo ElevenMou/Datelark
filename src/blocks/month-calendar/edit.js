@@ -66,6 +66,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 		views,
 		showPast,
 		showColors,
+		showSearch,
 		showSubscribe,
 		calendarId,
 	} = attributes;
@@ -202,6 +203,18 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 						checked={ showColors }
 						onChange={ ( value ) =>
 							setAttributes( { showColors: value } )
+						}
+						__nextHasNoMarginBottom
+					/>
+					<ToggleControl
+						label={ __( 'Show search box', 'datelark' ) }
+						help={ __(
+							'Visitors can search events by title, description, venue or city.',
+							'datelark'
+						) }
+						checked={ !! showSearch }
+						onChange={ ( value ) =>
+							setAttributes( { showSearch: value } )
 						}
 						__nextHasNoMarginBottom
 					/>

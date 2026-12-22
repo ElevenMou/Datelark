@@ -1,5 +1,6 @@
 @use "../../shared/subscribe";
 @use "../../shared/featured";
+@use "../../shared/search";
 
 // Keep this small: colors, fonts and spacing come from the theme
 // through block supports. Logical properties keep right-to-left pages right.
@@ -222,12 +223,6 @@
 	}
 
 	// Day view.
-	.datelark-day__events {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-	}
-
 	.datelark-day__event {
 		display: flex;
 		gap: 0.75em;
@@ -291,7 +286,8 @@
 		font-size: 0.9em;
 	}
 
-	// Summary view.
+	// Summary view, and the day view's list.
+	.datelark-day__events,
 	.datelark-summary__days,
 	.datelark-summary__events {
 		list-style: none;

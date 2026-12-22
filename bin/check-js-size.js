@@ -23,18 +23,20 @@ for ( const block of fs.readdirSync( blocksDir ) ) {
 	}
 }
 
-// Shared modules that blocks load, such as the subscribe copy button.
-const sharedFile = path.join(
-	__dirname,
-	'..',
-	'build',
-	'shared',
-	'subscribe.js'
-);
-if ( fs.existsSync( sharedFile ) ) {
-	const size = fs.statSync( sharedFile ).size;
-	total += size;
-	lines.push( `  shared/subscribe: ${ size } bytes` );
+// Shared modules that blocks load: the subscribe copy button, the search box.
+for ( const name of [ 'subscribe', 'search' ] ) {
+	const file = path.join(
+		__dirname,
+		'..',
+		'build',
+		'shared',
+		`${ name }.js`
+	);
+	if ( fs.existsSync( file ) ) {
+		const size = fs.statSync( file ).size;
+		total += size;
+		lines.push( `  shared/${ name }: ${ size } bytes` );
+	}
 }
 
 process.stdout.write(

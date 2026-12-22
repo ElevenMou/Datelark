@@ -61,7 +61,8 @@ final class Month {
 		foreach ( array( 'created_', 'edited_', 'delete_' ) as $action ) {
 			add_action( $action . PostTypes::CATEGORY, array( Occurrences::class, 'flush_cache' ) );
 		}
-		add_action( 'save_post_' . PostTypes::VENUE, array( self::class, 'on_venue_change' ) );
+		// After its meta is saved too, REST saves included: searches read the venue's city.
+		add_action( 'wp_after_insert_post', array( self::class, 'on_venue_change' ) );
 		add_action( 'trashed_post', array( self::class, 'on_venue_change' ) );
 		add_action( 'untrashed_post', array( self::class, 'on_venue_change' ) );
 	}
@@ -469,8 +470,8 @@ final class Month {
 	}
 
 	/**
-	 * Keeps month and view addresses out of search results: the calendar
-	 * page itself stays indexed, its hundreds of other months do not.
+	 * Keeps month, view and search addresses out of search results: the
+	 * calendar page itself stays indexed, its hundreds of other months do not.
 	 *
 	 * @param array<string, bool|string> $robots Robots directives.
 	 * @return array<string, bool|string>
@@ -478,7 +479,7 @@ final class Month {
 	public static function robots( array $robots ): array {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only check of argument names.
 		foreach ( array_keys( $_GET ) as $name ) {
-			if ( is_string( $name ) && ( str_starts_with( $name, self::MONTH_ARG ) || str_starts_with( $name, self::VIEW_ARG ) || str_starts_with( $name, self::DAY_ARG ) ) ) {
+			if ( is_string( $name ) && ( str_starts_with( $name, self::MONTH_ARG ) || str_starts_with( $name, self::VIEW_ARG ) || str_starts_with( $name, self::DAY_ARG ) || Search::ARG === $name ) ) {
 				$robots['noindex'] = true;
 				$robots['follow']  = true;
 				unset( $robots['index'] );
@@ -491,10 +492,17 @@ final class Month {
 	/**
 	 * Returns cached markup for a key, or builds and caches it.
 	 *
+	 * Markup with a visitor's search in it (a non-empty `search` part) is
+	 * always built, and never stored.
+	 *
 	 * @param array<string, mixed> $parts Everything the markup depends on.
 	 * @param callable(): string   $build Builds the markup.
 	 */
 	public static function cached( array $parts, callable $build ): string {
+		if ( '' !== ( $parts['search'] ?? '' ) ) {
+			return $build();
+		}
+
 		/**
 		 * Filters whether rendered months are cached. Off while developing a theme, for example.
 		 *

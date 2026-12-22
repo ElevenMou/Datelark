@@ -16,7 +16,7 @@ Repeating events are included. Calendars take your theme's colors and fonts. Mov
 - **Calendar apps**: "Add to Google Calendar" and .ics links on each date, and subscribe feeds for all events or one category that Google Calendar, Apple Calendar and Outlook keep up to date.
 - **Search engines**: schema.org event data on every date, working with Yoast SEO and Rank Math.
 - **Time zones**: each event keeps its own, and calendar apps show it at the right local time.
-- **Light**: no page builder, no notices outside Datelark's own screens, no tracking. The month calendar loads about 1.3 KB of script.
+- **Light**: no page builder, no notices outside Datelark's own screens, no tracking. The month calendar loads about 1.4 KB of script, and the search box about 1.2 KB.
 
 ## Install
 

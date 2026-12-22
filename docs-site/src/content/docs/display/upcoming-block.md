@@ -28,6 +28,7 @@ Under **List settings** in the block sidebar:
 | **Show excerpt** | List layout only. | On |
 | **Only featured events** | Lists only events marked **Featured event**. Good for a highlights box. | Off |
 | **Show "See all events" link** | A link to `/events/` under the list. | Off |
+| **Show search box** | A search field above the list (from version 1.3). See [Search box](#search-box). | On for new blocks, off for blocks added before 1.3 |
 | **Show subscribe links** | A **Subscribe to calendar** menu under the list. | On |
 | **Categories** | Tick to list only these categories. | All |
 
@@ -50,6 +51,14 @@ The **List** layout is the one in the picture at the top of this page.
 - Up to two years ahead.
 - Cancelled events stay in the list, crossed out with a **Cancelled** label, so people know.
 
+## Search box
+
+With **Show search box** on, visitors can search events by title, description, venue name or city. Results change without reloading the page; without JavaScript, the **Search** button loads the page with the results. The search is part of the page address, so it can be shared, and searched addresses are kept out of search engines.
+
+The list says how many upcoming events match, and a new search starts on the first page. **Clear search** shows everything again.
+
+Everything on the page with a search box follows the same search. A list or calendar with its search box off always shows all its events.
+
 ## Pages
 
 Under the list, **Sooner events** and **Later events** links move through pages (up to 20 pages). They are plain links: they work everywhere, and each list on a page keeps its own page number.
@@ -59,6 +68,6 @@ Under the list, **Sooner events** and **Later events** links move through pages 
 | Goal | Set |
 | --- | --- |
 | Events page | List layout, 10 per page, featured image on, "See all events" on |
-| Sidebar "Coming up" | Compact layout, 3 to 5 per page, subscribe links off |
+| Sidebar "Coming up" | Compact layout, 3 to 5 per page, search box and subscribe links off |
 | Home page highlights | Only featured events, Compact, 3 per page |
 | A category page | Categories: tick one |
