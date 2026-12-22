@@ -46,7 +46,7 @@ function usePosts( postType, search, chosen ) {
 				status: 'publish,draft',
 				orderby: 'title',
 				order: 'asc',
-				_fields: 'id,title',
+				_fields: 'id,title,status',
 			};
 			const query = search ? { ...base, search } : base;
 			const ids = chosenKey ? chosenKey.split( ',' ).map( Number ) : [];
@@ -73,12 +73,14 @@ function usePosts( postType, search, chosen ) {
 }
 
 /**
- * Creates a draft venue or organizer with just a name.
+ * Creates a venue or organizer with just a name: published when the user may
+ * publish it, so it shows on the event page at once, a draft otherwise.
  *
- * @param {string} postType Post type.
+ * @param {string}  postType   Post type.
+ * @param {boolean} canPublish Whether the user may publish this post type.
  * @return {{create: (title: string) => Promise<number>, isSaving: boolean, error: string}} Helper.
  */
-function useCreate( postType ) {
+function useCreate( postType, canPublish ) {
 	const { saveEntityRecord } = useDispatch( coreStore );
 	const [ isSaving, setIsSaving ] = useState( false );
 	const [ error, setError ] = useState( '' );
@@ -90,7 +92,7 @@ function useCreate( postType ) {
 			const record = await saveEntityRecord(
 				'postType',
 				postType,
-				{ title, status: 'draft' },
+				{ title, status: canPublish ? 'publish' : 'draft' },
 				{ throwOnError: true }
 			);
 			return record?.id || 0;
@@ -104,6 +106,27 @@ function useCreate( postType ) {
 		}
 	};
 	return { create, isSaving, error };
+}
+
+/**
+ * Text under a picker: an error, a note when a chosen one is still a draft
+ * (drafts are left out of the event page), or how to use the field.
+ *
+ * @param {string}   error  Error from useCreate(), if any.
+ * @param {Object[]} picked Chosen records.
+ * @return {string} Help text.
+ */
+function helpFor( error, picked ) {
+	if ( error ) {
+		return error;
+	}
+	if ( picked.some( ( record ) => record.status === 'draft' ) ) {
+		return __(
+			'Saved as a draft. An editor needs to publish it before it shows on the event page.',
+			'datelark'
+		);
+	}
+	return __( 'Type to search, or type a new name to add it.', 'datelark' );
 }
 
 /**
@@ -151,7 +174,10 @@ function VenueField( { meta, setMeta } ) {
 		search,
 		venueId ? [ venueId ] : []
 	);
-	const { create, isSaving, error } = useCreate( VENUE );
+	const { create, isSaving, error } = useCreate(
+		VENUE,
+		!! window.datelarkEditor?.canPublishVenues
+	);
 
 	const options = [
 		{ value: NONE, label: __( 'No venue', 'datelark' ) },
@@ -185,13 +211,7 @@ function VenueField( { meta, setMeta } ) {
 			onFilterValueChange={ setSearch }
 			isLoading={ isLoading || isSaving }
 			allowReset={ false }
-			help={
-				error ||
-				__(
-					'Type to search, or type a new name to add it.',
-					'datelark'
-				)
-			}
+			help={ helpFor( error, picked ) }
 			__nextHasNoMarginBottom
 			__next40pxDefaultSize
 		/>
@@ -209,7 +229,10 @@ function OrganizersField( { meta, setMeta } ) {
 	const [ search, setSearch ] = useState( '' );
 	const chosen = ( meta._datelark_organizer_ids || [] ).map( Number );
 	const { found, picked, isLoading } = usePosts( ORGANIZER, search, chosen );
-	const { create, isSaving, error } = useCreate( ORGANIZER );
+	const { create, isSaving, error } = useCreate(
+		ORGANIZER,
+		!! window.datelarkEditor?.canPublishOrganizers
+	);
 
 	const byId = new Map( picked.map( ( record ) => [ record.id, record ] ) );
 	const options = optionsFor(
@@ -239,13 +262,7 @@ function OrganizersField( { meta, setMeta } ) {
 				onChange={ add }
 				onFilterValueChange={ setSearch }
 				isLoading={ isLoading || isSaving }
-				help={
-					error ||
-					__(
-						'Type to search, or type a new name to add it.',
-						'datelark'
-					)
-				}
+				help={ helpFor( error, picked ) }
 				__nextHasNoMarginBottom
 				__next40pxDefaultSize
 			/>

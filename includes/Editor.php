@@ -1,6 +1,6 @@
 <?php
 /**
- * Block editor assets for the event screen.
+ * Block editor assets for the event, venue and organizer screens.
  *
  * @package Datelark
  */
@@ -10,41 +10,23 @@ namespace Datelark;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Loads the event details sidebar panel.
+ * Loads the event, venue and organizer sidebar panels.
  */
 final class Editor {
 
 	/**
-	 * Enqueues the sidebar only when editing an event.
+	 * Enqueues the sidebar of the post type being edited.
 	 */
 	public static function enqueue(): void {
-		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
-		if ( ! $screen || PostTypes::EVENT !== $screen->post_type ) {
+		$screen    = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		$post_type = $screen ? $screen->post_type : '';
+
+		if ( PostTypes::VENUE === $post_type || PostTypes::ORGANIZER === $post_type ) {
+			self::enqueue_sidebar( 'contact-sidebar' );
 			return;
 		}
-
-		$asset_file = DATELARK_DIR . 'build/editor/event-sidebar.asset.php';
-		if ( ! file_exists( $asset_file ) ) {
-			return; // Not built yet: run `npm run build`.
-		}
-		$asset = require $asset_file;
-
-		wp_enqueue_script(
-			'datelark-event-sidebar',
-			DATELARK_URL . 'build/editor/event-sidebar.js',
-			$asset['dependencies'],
-			$asset['version'],
-			true
-		);
-		$style_file = DATELARK_DIR . 'build/editor/style-event-sidebar.css';
-		if ( file_exists( $style_file ) ) {
-			wp_enqueue_style(
-				'datelark-event-sidebar',
-				DATELARK_URL . 'build/editor/style-event-sidebar.css',
-				array( 'wp-components' ),
-				$asset['version']
-			);
-			wp_style_add_data( 'datelark-event-sidebar', 'rtl', 'replace' );
+		if ( PostTypes::EVENT !== $post_type || ! self::enqueue_sidebar( 'event-sidebar' ) ) {
+			return;
 		}
 
 		$post = get_post();
@@ -59,11 +41,58 @@ final class Editor {
 					// A raw offset such as UTC+1 ignores daylight saving, so the panel suggests a city.
 					'siteTimezoneIsOffset' => '' === (string) get_option( 'timezone_string' ),
 					'timezones'            => self::timezone_options(),
+					// Whether a venue or organizer added from the panel can be published at once.
+					'canPublishVenues'     => self::can_publish( PostTypes::VENUE ),
+					'canPublishOrganizers' => self::can_publish( PostTypes::ORGANIZER ),
 				)
 			) . ';',
 			'before'
 		);
-		wp_set_script_translations( 'datelark-event-sidebar', 'datelark' );
+	}
+
+	/**
+	 * Enqueues one built sidebar script with its styles and translations.
+	 *
+	 * @param string $name File name in build/editor, without extension.
+	 * @return bool False when it is not built.
+	 */
+	private static function enqueue_sidebar( string $name ): bool {
+		$asset_file = DATELARK_DIR . 'build/editor/' . $name . '.asset.php';
+		if ( ! file_exists( $asset_file ) ) {
+			return false; // Not built yet: run `npm run build`.
+		}
+		$asset  = require $asset_file;
+		$handle = 'datelark-' . $name;
+
+		wp_enqueue_script(
+			$handle,
+			DATELARK_URL . 'build/editor/' . $name . '.js',
+			$asset['dependencies'],
+			$asset['version'],
+			true
+		);
+		wp_set_script_translations( $handle, 'datelark' );
+
+		if ( file_exists( DATELARK_DIR . 'build/editor/style-' . $name . '.css' ) ) {
+			wp_enqueue_style(
+				$handle,
+				DATELARK_URL . 'build/editor/style-' . $name . '.css',
+				array( 'wp-components' ),
+				$asset['version']
+			);
+			wp_style_add_data( $handle, 'rtl', 'replace' );
+		}
+		return true;
+	}
+
+	/**
+	 * Whether the current user may publish posts of a type.
+	 *
+	 * @param string $post_type Post type.
+	 */
+	private static function can_publish( string $post_type ): bool {
+		$type = get_post_type_object( $post_type );
+		return $type && current_user_can( $type->cap->publish_posts );
 	}
 
 	/**

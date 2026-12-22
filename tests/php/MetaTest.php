@@ -251,6 +251,71 @@ class MetaTest extends TestCase {
 		$this->assertSame( 'https://example.com/meet', $meta['_datelark_online_url'] );
 	}
 
+	/**
+	 * @return array<string, array{string, string, string}>
+	 */
+	public function data_bad_contact_values(): array {
+		return array(
+			'venue website, no scheme'     => array( PostTypes::VENUE, '_datelark_website', 'example.com' ),
+			'venue website, no slashes'    => array( PostTypes::VENUE, '_datelark_website', 'https:example.com' ),
+			'venue website, no host'       => array( PostTypes::VENUE, '_datelark_website', 'https://' ),
+			'venue website, space in host' => array( PostTypes::VENUE, '_datelark_website', 'https://exa mple.com' ),
+			'venue website, script'        => array( PostTypes::VENUE, '_datelark_website', 'javascript:alert(1)' ),
+			'organizer website, ftp'       => array( PostTypes::ORGANIZER, '_datelark_website', 'ftp://example.com' ),
+			'organizer email, no domain'   => array( PostTypes::ORGANIZER, '_datelark_email', 'name' ),
+			'organizer email, no dot'      => array( PostTypes::ORGANIZER, '_datelark_email', 'name@example' ),
+			'organizer email, space'       => array( PostTypes::ORGANIZER, '_datelark_email', 'na me@example.com' ),
+		);
+	}
+
+	/**
+	 * @dataProvider data_bad_contact_values
+	 *
+	 * @param string $post_type Post type.
+	 * @param string $key       Meta key.
+	 * @param string $value     Bad value.
+	 */
+	public function test_rest_refuses_a_bad_website_or_email( string $post_type, string $key, string $value ): void {
+		wp_set_current_user( self::$editor_id );
+		$id = self::factory()->post->create( array( 'post_type' => $post_type ) );
+
+		// Both an update and a create are refused.
+		foreach ( array( '/' . $id, '' ) as $path ) {
+			$request = new \WP_REST_Request( 'POST', '/wp/v2/' . $post_type . $path );
+			$request->set_body_params(
+				array(
+					'title' => 'Bad contact',
+					'meta'  => array( $key => $value ),
+				)
+			);
+			$response = rest_get_server()->dispatch( $request );
+
+			$this->assertSame( 400, $response->get_status() );
+			$this->assertSame( '_datelark_email' === $key ? 'datelark_invalid_email' : 'datelark_invalid_website', $response->get_data()['code'] );
+		}
+		$this->assertSame( '', get_post_meta( $id, $key, true ) );
+	}
+
+	public function test_rest_saves_and_clears_contact_fields(): void {
+		wp_set_current_user( self::$editor_id );
+		$id = self::factory()->post->create( array( 'post_type' => PostTypes::ORGANIZER ) );
+
+		foreach ( array( array( 'https://example.com/a', 'name@example.com' ), array( '', '' ) ) as list( $website, $email ) ) {
+			$request = new \WP_REST_Request( 'POST', '/wp/v2/' . PostTypes::ORGANIZER . '/' . $id );
+			$request->set_body_params(
+				array(
+					'meta' => array(
+						'_datelark_website' => $website,
+						'_datelark_email'   => $email,
+					),
+				)
+			);
+			$this->assertSame( 200, rest_get_server()->dispatch( $request )->get_status() );
+			$this->assertSame( $website, get_post_meta( $id, '_datelark_website', true ) );
+			$this->assertSame( $email, get_post_meta( $id, '_datelark_email', true ) );
+		}
+	}
+
 	public function test_event_fields_are_kept_in_revisions(): void {
 		$keys = wp_post_revision_meta_keys( PostTypes::EVENT );
 		foreach ( array_keys( Meta::event_fields() ) as $key ) {

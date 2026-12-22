@@ -1,0 +1,10 @@
+// Venue details and Organizer details panels.
+.datelark-contact-details__fields {
+	display: grid;
+	gap: 16px;
+
+	// Same red as core's own field errors.
+	.datelark-has-error .components-base-control__help {
+		color: #cc1818;
+	}
+}
