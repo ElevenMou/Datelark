@@ -204,9 +204,9 @@ final class Search {
 	public static function none_html( string $when, string $term, string $url, string $next ): string {
 		$out = esc_html( self::calendar_text( $when, 0, $term ) );
 		if ( '' !== $url ) {
-			$out .= ' <a href="' . esc_url( $url ) . '" rel="nofollow" data-wp-on--click="actions.go">'
-				/* translators: %s: a month or day, such as "March 2027". */
-				. esc_html( sprintf( __( 'Next match: %s', 'datelark' ), $next ) ) . '</a>';
+			/* translators: %s: a month or day, such as "March 2027". */
+			$label = sprintf( __( 'Next match: %s', 'datelark' ), $next );
+			$out  .= ' <a href="' . esc_url( $url ) . '" rel="nofollow" data-wp-on--click="actions.go">' . esc_html( $label ) . '</a>';
 		}
 		return $out;
 	}
