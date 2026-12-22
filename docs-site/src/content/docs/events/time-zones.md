@@ -13,6 +13,8 @@ Change it when an event happens somewhere else. A site in Paris listing a confer
 
 Type a city name in the field to find a zone quickly.
 
+![The Time zone field with "york" typed in and "New York, America" offered](../../../assets/screens/panel-time-zone.png)
+
 ## What visitors see
 
 - **On your site**, times are shown in the event's own time zone, exactly as you typed them. When that zone is not your site's zone, its name follows the time, for example *9:00 am – 5:00 pm (America/New York)*, so nobody is confused. Datelark does not convert times to each visitor's clock on the page, because for an event in a place, local time is what matters.

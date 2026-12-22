@@ -16,6 +16,17 @@ npm run build    # writes dist/
 node bin/check-links.mjs dist
 ```
 
+## Retake the screenshots
+
+`bin/take-screens.mjs` fills the wp-env test site with sample events, takes every picture with Playwright and removes the samples again. From the repository's root folder, with the plugin built and `npm run test:env` running:
+
+```bash
+node docs-site/bin/take-screens.mjs                     # all of them
+node docs-site/bin/take-screens.mjs view-day panel-when # only these
+```
+
+While it runs, the site's name and time zone change; they are put back at the end. Look at each picture before you commit it. Contact details in the samples are made up: keep real names, emails and phone numbers out of the pictures.
+
 ## Writing rules
 
 - Use the exact labels the plugin shows (menu items, buttons, settings), in bold.

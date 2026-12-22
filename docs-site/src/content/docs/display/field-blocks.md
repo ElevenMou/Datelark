@@ -54,3 +54,5 @@ With Datelark Pro, your [custom fields](/docs/pro/custom-fields/) are in the lis
 ## The Event summary pattern
 
 The **Event summary** pattern is a ready-made group of these blocks: date and time, venue, cost and calendar buttons. Insert it and rearrange. See [Patterns](/docs/display/patterns/).
+
+![The Event summary pattern on an event page: date and time, venue, cost and two calendar buttons](../../../assets/screens/event-summary-pattern.png)

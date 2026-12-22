@@ -20,6 +20,8 @@ The event then gets a **Featured** label:
 
 For a repeating event, all dates are featured. To feature only one date, use [Edit only this date](/docs/events/edit-one-date/) on that date and turn on **Featured event** there.
 
+![An event page with the Featured label above its details](../../../assets/screens/event-featured.png)
+
 ## A highlights box
 
 To show only featured events, for example on your home page:
@@ -27,6 +29,8 @@ To show only featured events, for example on your home page:
 1. Add an **Upcoming Events** block.
 2. In its settings, turn on **Only featured events**.
 3. Choose the **Compact** layout and a small **Events per page**, like 3.
+
+![A Highlights list with three featured events in the Compact layout](../../../assets/screens/featured-list.png)
 
 See [Upcoming Events block](/docs/display/upcoming-block/).
 

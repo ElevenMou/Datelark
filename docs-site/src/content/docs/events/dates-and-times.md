@@ -15,6 +15,8 @@ In the **Event details** panel, under **When**:
 
 A new event starts at the next whole hour and lasts one hour.
 
+![The date picker open over the Event details panel, with boxes for the time and date above a month calendar](../../../assets/screens/panel-date-picker.png)
+
 When you move the start, the end moves with it and the event keeps its length. To change the length, change the end.
 
 Dates and times are shown in your site's formats from **Settings > General** (for example *21 December 2026 7:00 pm* or *December 21, 2026 19:00*). The picker uses a 12-hour or 24-hour clock to match.

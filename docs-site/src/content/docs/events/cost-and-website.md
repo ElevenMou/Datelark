@@ -18,6 +18,8 @@ Leave it empty to show no cost line.
 
 The cost shows on the event page in the **Cost** row and can be placed anywhere with the **Event Cost** block (see [Single-field blocks](/docs/display/field-blocks/)). Search engines get the price in the event data when Datelark can read one:
 
+![The Cost and Event website fields in the Status, tickets and links part of the panel](../../../assets/screens/panel-status.png)
+
 | You type | Google is told |
 | --- | --- |
 | *Free* | price 0 |

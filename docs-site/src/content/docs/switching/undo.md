@@ -14,6 +14,8 @@ Until you click **Keep the import**, you can undo it.
 
 Datelark deletes the copies it made: events, then venues, organizers and categories. When it is done it says *Import undone* and how many items were removed.
 
+![The import screen after an undo, saying how many copied items were removed](../../../assets/screens/import-undone.png)
+
 ## What is kept
 
 To protect your work, some copies are **not** removed. The screen lists them:

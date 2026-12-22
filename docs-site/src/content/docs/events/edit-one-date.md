@@ -17,6 +17,8 @@ Sometimes one date of a repeating event is different: it moves to another room, 
 
 While the copy is a draft, visitors still see the normal date. Once it is published, it replaces that date everywhere: calendars, lists and feeds. The date's old page address sends visitors to the new page.
 
+![The panel of a one-date copy, with the blue note that says which date and which event it belongs to](../../../assets/screens/panel-one-date.png)
+
 The one-date copy cannot repeat; the Repeat part of the panel is replaced by the note.
 
 ## Find and manage edited dates

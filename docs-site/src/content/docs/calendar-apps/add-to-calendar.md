@@ -21,6 +21,8 @@ The event arrives with its title, date and time (at the right moment in the visi
 - In the **Add to calendar** row of the [Event Details block](/docs/display/details-block/), on every event page.
 - Wherever you place the **Add to Calendar Buttons** block (see [Single-field blocks](/docs/display/field-blocks/)).
 
+![The Add to calendar row on an event page, with four links](../../../assets/screens/event-featured.png)
+
 They are only shown for dates that have not ended.
 
 On the page of one date of a repeating event, the buttons add **that date**. To get every date at once, visitors should [subscribe](/docs/calendar-apps/subscribe-feeds/) instead.
