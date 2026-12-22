@@ -18,6 +18,7 @@ use Datelark\Featured;
 use Datelark\Occurrences;
 use Datelark\Permalinks;
 use Datelark\PostTypes;
+use Datelark\Search;
 use Datelark\Subscribe;
 use Datelark\SummaryView;
 
@@ -34,16 +35,23 @@ $datelark_page     = Blocks::list_page( $datelark_page_var );
 $datelark_utc      = new DateTimeZone( 'UTC' );
 $datelark_now      = new DateTimeImmutable( 'now', $datelark_utc );
 
+$datelark_term = empty( $attributes['showSearch'] ) ? '' : Search::term();
+
 // Round "now" to the hour so the cached query is reused for a while. One row
 // more than a page tells whether there is a next page.
+$datelark_from     = $datelark_now->format( 'Y-m-d H:00:00' );
+$datelark_to       = $datelark_now->modify( '+2 years' )->format( 'Y-m-d 00:00:00' );
+$datelark_query    = array(
+	'categories' => Blocks::category_ids( $attributes['categories'] ?? array() ),
+	'meta'       => empty( $attributes['onlyFeatured'] ) ? array() : Featured::query_meta(),
+	'search'     => $datelark_term,
+);
 $datelark_rows     = Occurrences::between(
-	$datelark_now->format( 'Y-m-d H:00:00' ),
-	$datelark_now->modify( '+2 years' )->format( 'Y-m-d 00:00:00' ),
-	array(
-		'categories' => Blocks::category_ids( $attributes['categories'] ?? array() ),
-		'meta'       => empty( $attributes['onlyFeatured'] ) ? array() : Featured::query_meta(),
-		'limit'      => $datelark_count + 1,
-		'offset'     => ( $datelark_page - 1 ) * $datelark_count,
+	$datelark_from,
+	$datelark_to,
+	$datelark_query + array(
+		'limit'  => $datelark_count + 1,
+		'offset' => ( $datelark_page - 1 ) * $datelark_count,
 	)
 );
 $datelark_has_next = count( $datelark_rows ) > $datelark_count;
@@ -53,9 +61,27 @@ $datelark_rows     = array_slice( $datelark_rows, 0, $datelark_count );
 Blocks::prime_list_caches( $datelark_rows, $datelark_show_img );
 
 $datelark_wrapper = get_block_wrapper_attributes( array( 'class' => 'datelark-list is-layout-' . $datelark_layout ) );
+
+// With a search box, the router swaps the events and page links in place.
+$datelark_box    = Search::shows_form( $attributes, 'datelark/upcoming-list' );
+$datelark_result = '' === $datelark_term ? '' : Search::list_text( Occurrences::count_between( $datelark_from, $datelark_to, $datelark_query ), $datelark_term );
+if ( $datelark_box ) {
+	$datelark_key = substr( $datelark_page_var, strlen( 'datelark_list_' ) );
+	$datelark_key = '' !== $datelark_key ? $datelark_key : 'main';
+	wp_interactivity_state( 'datelark/search', array( 'lists' => array( $datelark_key => $datelark_result ) ) );
+}
 ?>
-<div <?php echo $datelark_wrapper; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
-	<?php if ( ! $datelark_rows ) : ?>
+<div <?php echo $datelark_wrapper; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php echo $datelark_box ? ' data-wp-interactive="datelark/search"' : ''; ?>>
+	<?php if ( $datelark_box ) : ?>
+		<?php echo Search::form( $datelark_term, __( 'Search upcoming events', 'datelark' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Search::form(). ?>
+		<p role="status" data-wp-text="<?php echo esc_attr( 'state.lists.' . $datelark_key ); ?>"><?php echo esc_html( $datelark_result ); ?></p>
+		<div data-wp-router-region="<?php echo esc_attr( 'datelark/list-' . $datelark_key ); ?>">
+	<?php elseif ( '' !== $datelark_result ) : ?>
+		<p><?php echo esc_html( $datelark_result ); ?></p>
+	<?php endif; ?>
+	<?php if ( ! $datelark_rows && '' !== $datelark_term ) : ?>
+		<?php // The line above says that nothing matches. ?>
+	<?php elseif ( ! $datelark_rows ) : ?>
 		<p class="datelark-list__empty"><?php esc_html_e( 'No upcoming events.', 'datelark' ); ?></p>
 	<?php elseif ( 'summary' === $datelark_layout ) : ?>
 		<?php
@@ -139,6 +165,7 @@ $datelark_wrapper = get_block_wrapper_attributes( array( 'class' => 'datelark-li
 			<?php endif; ?>
 		</nav>
 	<?php endif; ?>
+	<?php echo $datelark_box ? '</div>' : ''; ?>
 
 	<?php
 	$datelark_all = ! empty( $attributes['showAllLink'] ) ? get_post_type_archive_link( PostTypes::EVENT ) : '';

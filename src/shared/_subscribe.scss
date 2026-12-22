@@ -19,25 +19,27 @@
 		padding: 0;
 	}
 
-	&__address {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.5em;
-		margin: 0;
-
-		label {
-			flex-basis: 100%;
-		}
-
-		input {
-			flex: 1 1 16em;
-			min-width: 0;
-			font: inherit;
-		}
-	}
-
 	&__status {
 		margin: 0.5em 0 0;
+	}
+}
+
+// The feed address row, and the row of the search box (see _search.scss).
+.datelark-subscribe__address,
+.datelark-search {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5em;
+	margin: 0;
+
+	label {
+		flex-basis: 100%;
+	}
+
+	input {
+		flex: 1 1 16em;
+		min-width: 0;
+		font: inherit;
 	}
 }

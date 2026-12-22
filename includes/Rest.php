@@ -65,7 +65,7 @@ final class Rest {
 							'default' => 0,
 						),
 						'search'   => array(
-							'description' => __( 'Only events whose title or description contains these words.', 'datelark' ),
+							'description' => __( 'Only events whose title, description, venue name or venue city contains these words.', 'datelark' ),
 							'type'        => 'string',
 							'default'     => '',
 							'maxLength'   => 100,

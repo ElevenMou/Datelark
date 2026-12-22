@@ -7,6 +7,11 @@ sidebar:
 
 ## Datelark (free)
 
+### 1.3.0 (not released yet)
+
+- **New:** search box on the Event Calendar and Upcoming Events blocks. It finds events by title, description, venue name or city, in every view. New blocks and the Events page pattern have it on; on blocks you already use, turn on "Show search box".
+- The occurrences REST route's search also matches the venue's name and city.
+
 ### 1.2.0
 
 - **New:** Outlook (Microsoft 365) and Outlook.com buttons next to Google Calendar and Download .ics on every upcoming event date, and an Outlook (Microsoft 365) entry in the Subscribe menu.

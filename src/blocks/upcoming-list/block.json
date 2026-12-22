@@ -8,6 +8,14 @@
 	"icon": "list-view",
 	"description": "A list of the next upcoming events, with pages.",
 	"keywords": [ "events", "list", "upcoming" ],
+	"variations": [
+		{
+			"name": "with-search",
+			"title": "Upcoming Events",
+			"isDefault": true,
+			"attributes": { "showSearch": true }
+		}
+	],
 	"textdomain": "datelark",
 	"attributes": {
 		"count": {
@@ -41,6 +49,10 @@
 			"default": false
 		},
 		"onlyFeatured": {
+			"type": "boolean",
+			"default": false
+		},
+		"showSearch": {
 			"type": "boolean",
 			"default": false
 		},

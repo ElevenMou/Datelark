@@ -8,6 +8,14 @@
 	"icon": "calendar-alt",
 	"description": "A month grid of events, with list, day and summary views.",
 	"keywords": [ "events", "calendar", "month" ],
+	"variations": [
+		{
+			"name": "with-search",
+			"title": "Event Calendar (Month)",
+			"isDefault": true,
+			"attributes": { "showSearch": true }
+		}
+	],
 	"textdomain": "datelark",
 	"attributes": {
 		"categories": {
@@ -40,6 +48,10 @@
 		"showColors": {
 			"type": "boolean",
 			"default": true
+		},
+		"showSearch": {
+			"type": "boolean",
+			"default": false
 		},
 		"showSubscribe": {
 			"type": "boolean",

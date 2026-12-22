@@ -64,6 +64,7 @@ final class Plugin {
 		Schema::hooks();
 		Privacy::hooks();
 		Subscribe::hooks();
+		Search::hooks();
 		ImportScreen::hooks();
 		Redirects::hooks();
 		ProPage::hooks();

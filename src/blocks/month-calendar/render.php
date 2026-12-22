@@ -21,6 +21,7 @@ use Datelark\Meta;
 use Datelark\Month;
 use Datelark\MonthView;
 use Datelark\Occurrences;
+use Datelark\Search;
 use Datelark\Subscribe;
 use Datelark\SummaryView;
 
@@ -39,6 +40,7 @@ $datelark_max        = min( 10, max( 1, (int) ( $attributes['maxPerDay'] ?? 3 ) 
 $datelark_cats       = Blocks::category_ids( $attributes['categories'] ?? array() );
 $datelark_show_past  = (bool) ( $attributes['showPast'] ?? true );
 $datelark_colors     = (bool) ( $attributes['showColors'] ?? true );
+$datelark_term       = empty( $attributes['showSearch'] ) ? '' : Search::term();
 
 // Only months from the first to the last with events are shown, so odd
 // addresses cannot fill the cache with empty months or days.
@@ -99,7 +101,20 @@ if ( 'day' === $datelark_view ) {
 
 $datelark_list      = $datelark_url( $datelark_month, 'list' );
 $datelark_day_links = in_array( 'day', $datelark_enabled, true );
-$datelark_query     = array( 'categories' => $datelark_cats );
+$datelark_query     = array(
+	'categories' => $datelark_cats,
+	'search'     => $datelark_term,
+);
+$datelark_found     = 0; // Matches in the month or day shown; counted only for a search.
+
+// The first day from a day on (Y-m-d) that has events, up to the last month with events, or ''.
+$datelark_soonest = static function ( string $day ) use ( $datelark_tz, $datelark_utc, $datelark_query, $datelark_show_past, $datelark_last_day ): string {
+	$after = ( new DateTimeImmutable( $day, $datelark_tz ) )->setTimezone( $datelark_utc )->format( Meta::DATETIME_FORMAT );
+	$after = $datelark_show_past ? $after : max( $after, Clock::now()->format( Meta::DATETIME_FORMAT ) );
+	$soon  = Occurrences::between( $after, gmdate( Meta::DATETIME_FORMAT, (int) strtotime( $after . ' UTC +3 years' ) ), array( 'limit' => 1 ) + $datelark_query );
+	$first = $soon ? max( $day, substr( (string) $soon[0]->start_local, 0, 10 ) ) : '';
+	return $first <= $datelark_last_day ? $first : '';
+};
 
 if ( 'day' === $datelark_view ) {
 	$datelark_inner = Month::cached(
@@ -111,8 +126,9 @@ if ( 'day' === $datelark_view ) {
 			'past'   => $datelark_show_past ? 1 : Clock::now()->format( 'Y-m-d H' ),
 			'colors' => $datelark_colors,
 			'last'   => $datelark_last_day,
+			'search' => $datelark_term,
 		),
-		static function () use ( $datelark_day, $datelark_tz, $datelark_utc, $datelark_query, $datelark_show_past, $datelark_colors, $datelark_last_day ): string {
+		static function () use ( $datelark_day, $datelark_tz, $datelark_utc, $datelark_query, $datelark_show_past, $datelark_colors, $datelark_soonest, $datelark_term, &$datelark_found ): string {
 			// A day either side: events are placed on the days of their own time zone.
 			$from = new DateTimeImmutable( Month::previous_day( $datelark_day ), $datelark_tz );
 			$to   = new DateTimeImmutable( Month::next_day( Month::next_day( $datelark_day ) ), $datelark_tz );
@@ -126,15 +142,12 @@ if ( 'day' === $datelark_view ) {
 			$entries = Month::place( $rows, $datelark_day, Month::next_day( $datelark_day ) )[ $datelark_day ] ?? array();
 
 			// An empty day points to the next day that has events.
-			$next = '';
-			if ( ! $entries ) {
-				$after = ( new DateTimeImmutable( Month::next_day( $datelark_day ), $datelark_tz ) )->setTimezone( $datelark_utc )->format( Meta::DATETIME_FORMAT );
-				$after = $datelark_show_past ? $after : max( $after, $now );
-				$soon  = Occurrences::between( $after, gmdate( Meta::DATETIME_FORMAT, (int) strtotime( $after . ' UTC +3 years' ) ), array( 'limit' => 1 ) + $datelark_query );
-				if ( $soon ) {
-					$next = max( Month::next_day( $datelark_day ), substr( (string) $soon[0]->start_local, 0, 10 ) );
-					$next = $next <= $datelark_last_day ? $next : '';
-				}
+			$next           = $entries ? '' : $datelark_soonest( Month::next_day( $datelark_day ) );
+			$datelark_found = count( $entries );
+			if ( ! $entries && '' !== $datelark_term ) {
+				return '<div class="datelark-day"><p class="datelark-month__empty">'
+					. Search::none_html( MonthView::day_label( $datelark_day ), $datelark_term, '' !== $next ? DayView::token( $next ) : '', '' !== $next ? MonthView::day_label( $next ) : '' )
+					. '</p></div>';
 			}
 			return DayView::html( $datelark_day, $entries, $next, $datelark_colors );
 		}
@@ -153,8 +166,9 @@ if ( 'day' === $datelark_view ) {
 			'today'    => $datelark_today,
 			'title'    => $datelark_title,
 			'dayLinks' => $datelark_day_links,
+			'search'   => $datelark_term,
 		),
-		static function () use ( $datelark_grid, $datelark_month, $datelark_utc, $datelark_query, $datelark_show_past, $datelark_max, $datelark_colors, $datelark_today, $datelark_id, $datelark_title, $datelark_view, $datelark_day_links ): string {
+		static function () use ( $datelark_grid, $datelark_month, $datelark_utc, $datelark_query, $datelark_show_past, $datelark_max, $datelark_colors, $datelark_today, $datelark_id, $datelark_title, $datelark_view, $datelark_day_links, $datelark_soonest, $datelark_term, $datelark_url, $datelark_tz, $datelark_month_name, &$datelark_found ): string {
 			$rows = Occurrences::between(
 				$datelark_grid['start']->setTimezone( $datelark_utc )->format( Meta::DATETIME_FORMAT ),
 				$datelark_grid['end']->setTimezone( $datelark_utc )->format( Meta::DATETIME_FORMAT ),
@@ -166,10 +180,26 @@ if ( 'day' === $datelark_view ) {
 			}
 			MonthView::prime( $rows );
 
+			// The month itself, each event once on its first day.
+			$after   = $datelark_month->modify( 'first day of next month' )->format( 'Y-m-d' );
+			$summary = 'summary' === $datelark_view || '' !== $datelark_term ? SummaryView::group( $rows, $datelark_month->format( 'Y-m-d' ), $after ) : array();
+			$empty   = '';
+			if ( '' !== $datelark_term ) {
+				$datelark_found = array_sum( array_map( 'count', $summary ) );
+				if ( 0 === $datelark_found ) {
+					// A search that finds nothing here points to the month of the next match.
+					$next  = $datelark_soonest( $after );
+					$next  = '' !== $next ? new DateTimeImmutable( substr( $next, 0, 7 ) . '-01', $datelark_tz ) : null;
+					$empty = Search::none_html( $datelark_title, $datelark_term, $next ? $datelark_url( $next, $datelark_view ) : '', $next ? $datelark_month_name( $next ) : '' );
+				}
+			}
+
 			if ( 'summary' === $datelark_view ) {
-				// The month itself, each event once on its first day.
+				if ( '' !== $empty ) {
+					return '<div class="datelark-summary"><p class="datelark-month__empty">' . $empty . '</p></div>';
+				}
 				return SummaryView::html(
-					SummaryView::group( $rows, $datelark_month->format( 'Y-m-d' ), $datelark_month->modify( 'first day of next month' )->format( 'Y-m-d' ) ),
+					$summary,
 					$datelark_today,
 					/* translators: %s: a month and year, such as "February 2027". */
 					sprintf( __( 'No events in %s.', 'datelark' ), $datelark_title )
@@ -189,6 +219,7 @@ if ( 'day' === $datelark_view ) {
 					'id'        => $datelark_id,
 					'title'     => $datelark_title,
 					'day_links' => $datelark_day_links,
+					'empty'     => $empty,
 				)
 			);
 
@@ -215,6 +246,10 @@ if ( 'list' === $datelark_view ) {
 } else {
 	/* translators: %s: a month and year, such as "February 2027", or a day, such as "Wednesday 3 February". */
 	$datelark_announce = sprintf( __( 'Now showing %s', 'datelark' ), $datelark_title );
+}
+
+if ( '' !== $datelark_term ) {
+	$datelark_announce = Search::calendar_text( $datelark_title, $datelark_found, $datelark_term );
 }
 
 $datelark_calendar = array(
@@ -331,6 +366,12 @@ $datelark_view_link = static function ( string $view, string $href, string $labe
 		</nav>
 		<?php endif; ?>
 	</div>
+	<?php
+	// Outside the router region, so focus stays in the field.
+	if ( Search::shows_form( $attributes, 'datelark/month-calendar' ) ) {
+		echo Search::form( $datelark_term, __( 'Search the calendar', 'datelark' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Search::form().
+	}
+	?>
 	<p class="datelark-sr" role="status" data-wp-text="context.announcement"></p>
 	<div
 		class="datelark-month__body"

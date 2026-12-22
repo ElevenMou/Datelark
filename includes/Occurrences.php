@@ -365,7 +365,7 @@ final class Occurrences {
 	 *
 	 *     @type int[]                 $categories Category term IDs.
 	 *     @type int                   $venue      Venue post ID.
-	 *     @type string                $search     Words the event's title or description must contain.
+	 *     @type string                $search     Words the event's title or description, or its published venue's name or city, must contain.
 	 *     @type array<string, string> $meta       Event meta key => exact value, all of which must match.
 	 *     @type int                   $limit      Max rows, default 500.
 	 *     @type int                   $offset     Rows to skip.
@@ -376,10 +376,12 @@ final class Occurrences {
 		global $wpdb;
 
 		$args = self::query_args( $args, $start_utc, $end_utc, 'between' );
+		// Visitors can search for anything: their results never fill the options table.
+		$store = '' === $args['search'];
 
 		$cache_key = 'occ_' . md5( wp_json_encode( array( $start_utc, $end_utc, $args ) ) ) . '_' . self::cache_version();
 		$cached    = wp_cache_get( $cache_key, self::CACHE_GROUP );
-		if ( false === $cached ) {
+		if ( false === $cached && $store ) {
 			$cached = get_transient( 'datelark_' . $cache_key );
 		}
 		if ( is_array( $cached ) ) {
@@ -401,7 +403,9 @@ final class Occurrences {
 		$rows = (array) $wpdb->get_results( $sql );
 
 		wp_cache_set( $cache_key, $rows, self::CACHE_GROUP, HOUR_IN_SECONDS );
-		set_transient( 'datelark_' . $cache_key, $rows, HOUR_IN_SECONDS );
+		if ( $store ) {
+			set_transient( 'datelark_' . $cache_key, $rows, HOUR_IN_SECONDS );
+		}
 
 		return $rows;
 	}
@@ -418,10 +422,11 @@ final class Occurrences {
 		global $wpdb;
 		$args = self::query_args( $args, $start_utc, $end_utc, 'count' );
 		unset( $args['limit'], $args['offset'] );
+		$store = '' === $args['search']; // As in between().
 
 		$cache_key = 'cnt_' . md5( wp_json_encode( array( $start_utc, $end_utc, $args ) ) ) . '_' . self::cache_version();
 		$cached    = wp_cache_get( $cache_key, self::CACHE_GROUP );
-		if ( false === $cached ) {
+		if ( false === $cached && $store ) {
 			$cached = get_transient( 'datelark_' . $cache_key );
 		}
 		if ( false !== $cached ) {
@@ -436,7 +441,9 @@ final class Occurrences {
 		$count = (int) $wpdb->get_var( $sql );
 
 		wp_cache_set( $cache_key, $count, self::CACHE_GROUP, HOUR_IN_SECONDS );
-		set_transient( 'datelark_' . $cache_key, $count, HOUR_IN_SECONDS );
+		if ( $store ) {
+			set_transient( 'datelark_' . $cache_key, $count, HOUR_IN_SECONDS );
+		}
 		return $count;
 	}
 
@@ -544,8 +551,22 @@ final class Occurrences {
 
 		// Plain LIKE on the rows the indexed date range already picked out.
 		if ( '' !== $args['search'] ) {
-			$like    = '%' . $wpdb->esc_like( $args['search'] ) . '%';
-			$where[] = $wpdb->prepare( '( p.post_title LIKE %s OR p.post_content LIKE %s )', $like, $like );
+			$like = '%' . $wpdb->esc_like( $args['search'] ) . '%';
+			// EXISTS, not a join, so an event never comes back twice. The cast lets
+			// MySQL look the venue up by its key.
+			$where[] = $wpdb->prepare(
+				"( p.post_title LIKE %s OR p.post_content LIKE %s OR EXISTS (
+					SELECT 1 FROM {$wpdb->postmeta} sm
+					INNER JOIN {$wpdb->posts} sv ON sv.ID = CAST( sm.meta_value AS UNSIGNED ) AND sv.post_type = %s AND sv.post_status = 'publish'
+					LEFT JOIN {$wpdb->postmeta} sc ON sc.post_id = sv.ID AND sc.meta_key = '_datelark_city'
+					WHERE sm.post_id = p.ID AND sm.meta_key = '_datelark_venue_id' AND ( sv.post_title LIKE %s OR sc.meta_value LIKE %s )
+				) )",
+				$like,
+				$like,
+				PostTypes::VENUE,
+				$like,
+				$like
+			);
 		}
 
 		foreach ( array_keys( $args['meta'] ) as $i => $key ) {

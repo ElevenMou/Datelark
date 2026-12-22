@@ -17,6 +17,7 @@ sidebar:
 | Events shown per day | 1 to 10 | 3 |
 | Show events that have ended | On / Off | On |
 | Show category colors | On / Off | On |
+| Show search box (from 1.3) | On / Off | On for new blocks, off for older ones |
 | Show subscribe links | On / Off | On |
 | Categories | Any categories; none = all | All |
 
@@ -33,6 +34,7 @@ Details: [Event Calendar block](/docs/display/calendar-block/).
 | Show excerpt | On / Off (List layout) | On |
 | Only featured events | On / Off | Off |
 | Show "See all events" link | On / Off | Off |
+| Show search box (from 1.3) | On / Off | On for new blocks, off for older ones |
 | Show subscribe links | On / Off | On |
 | Categories | Any; none = all | All |
 

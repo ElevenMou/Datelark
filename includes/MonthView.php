@@ -43,7 +43,8 @@ final class MonthView {
 	private array $color_memo = array();
 
 	/**
-	 * Sets up the view.
+	 * Sets up the view. An optional `empty` key holds what to say, as escaped
+	 * HTML, when the month has no events.
 	 *
 	 * @param array{month: \DateTimeImmutable, start: \DateTimeImmutable, end: \DateTimeImmutable, days: array<string, array<int, array<string, mixed>>>, today: string, max: int, colors: bool, list_url: string, id: string, title: string} $c View data.
 	 */
@@ -118,7 +119,7 @@ final class MonthView {
 		$out   = '';
 
 		if ( ! $this->has_events_in_month() ) {
-			$out .= '<p class="datelark-month__empty datelark-month__grid-note">' . esc_html( $this->empty_text() ) . '</p>';
+			$out .= '<p class="datelark-month__empty datelark-month__grid-note">' . $this->empty_html() . '</p>';
 		}
 
 		$out .= '<table class="datelark-month__grid"><caption class="datelark-sr">' . esc_html( $this->c['title'] ) . '</caption><thead><tr>';
@@ -284,7 +285,7 @@ final class MonthView {
 		}
 
 		if ( '' === $out ) {
-			return '<div class="datelark-month__list"><p class="datelark-month__empty">' . esc_html( $this->empty_text() ) . '</p></div>';
+			return '<div class="datelark-month__list"><p class="datelark-month__empty">' . $this->empty_html() . '</p></div>';
 		}
 		return '<div class="datelark-month__list"><ul class="datelark-month__list-days">' . $out . '</ul></div>';
 	}
@@ -408,11 +409,16 @@ final class MonthView {
 	}
 
 	/**
-	 * "No events in February 2027."
+	 * "No events in February 2027.", or the `empty` text the view was given.
+	 *
+	 * @return string HTML, escaped.
 	 */
-	private function empty_text(): string {
+	private function empty_html(): string {
+		if ( '' !== ( $this->c['empty'] ?? '' ) ) {
+			return $this->c['empty'];
+		}
 		/* translators: %s: a month and year, such as "February 2027". */
-		return sprintf( __( 'No events in %s.', 'datelark' ), $this->c['title'] );
+		return esc_html( sprintf( __( 'No events in %s.', 'datelark' ), $this->c['title'] ) );
 	}
 
 	/**

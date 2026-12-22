@@ -17,7 +17,7 @@ GET /wp-json/datelark/v1/occurrences?start=2027-03-01&end=2027-04-01
 | `end` | `YYYY-MM-DD` | Required. Range end, in the site time zone, not included. At most 100 days after `start` |
 | `cat` | integer array | Event category IDs, e.g. `cat[]=3&cat[]=7` |
 | `venue` | integer | Venue ID |
-| `search` | string | Words in the title or description, up to 100 characters |
+| `search` | string | Words in the title or description, or (from 1.3) the venue's name or city, up to 100 characters |
 | `featured` | boolean | `1` for featured events only |
 | `per_page` | integer | 1 to 500, default 100 |
 | `page` | integer | Page number, default 1 |

@@ -17,11 +17,13 @@ The **Event Filter Bar** block puts a filter form above your calendars and lists
 
 | Filter | Lets visitors | Setting |
 | --- | --- | --- |
-| **Search events** | Type words found in the title or description | **Show search** |
+| **Search events** | Type words found in the title or description, or (from Datelark 1.3) the venue's name or city | **Show search** |
 | **Category** | Pick one category (**All categories** by default) | **Show category** |
 | **Venue** | Pick one venue (**All venues**) | **Show venue** |
 | **From** / **To** | Pick a date range | **Show dates** |
 | Your custom fields | Pick a value, for example *Any Audience* > *Kids* | **Show custom field filters** |
+
+When the filter bar shows its search field, the free [search box](/docs/display/calendar-block/#search-box) of the calendars and lists on that page is hidden, so there is only one.
 
 Only Dropdown and Checkboxes [custom fields](/docs/pro/custom-fields/) with **Offer in the filter bar** ticked appear as filters.
 

@@ -9,7 +9,7 @@ Patterns are ready-made groups of blocks you insert and then change as you like.
 
 | Pattern | Contains | Use it for |
 | --- | --- | --- |
-| **Events page** | An introduction paragraph and an Upcoming Events block (10 events, images, "See all events" link) | Your main events page |
+| **Events page** | An introduction paragraph and an Upcoming Events block (10 events, images, search box, "See all events" link) | Your main events page |
 | **Single event** | Title, Event Details block, featured image, content, categories and comments | Building or rebuilding an event template |
 | **Event summary** | Event Date and Time, Event Venue, Event Cost and Add to Calendar buttons | A compact info box in a template or inside an event |
 
