@@ -47,6 +47,9 @@ Details: [Upcoming Events block](/docs/display/upcoming-block/).
 | Setting | Values | Default |
 | --- | --- | --- |
 | Layout | Full, Date and venue only | Full |
+| Show directions link (from 1.3) | On / Off | On |
+| Show venue phone (from 1.3) | On / Off | On |
+| Show venue website (from 1.3) | On / Off | On |
 | Show "Add to calendar" links | On / Off | On |
 
 Details: [Event Details block](/docs/display/details-block/).

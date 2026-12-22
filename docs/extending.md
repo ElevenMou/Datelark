@@ -249,6 +249,40 @@ add_filter( 'datelark_event_details_rows', function ( array $items, int $event_i
 }, 10, 3 );
 ```
 
+The venue's phone and website are rows of their own, after the venue. To leave
+them out in a classic theme, where the block's settings are not available:
+
+```php
+add_filter( 'datelark_event_details_rows', function ( array $items ) {
+	$hide = array( __( 'Venue phone', 'datelark' ), __( 'Venue website', 'datelark' ) );
+	return array_filter( $items, fn( $item ) => ! in_array( $item[0], $hide, true ) );
+} );
+```
+
+### `datelark_directions_url` (filter)
+
+Filters the address of the "Get directions" link under a venue's address.
+Return `''` for no link. Only `http` and `https` addresses are used; anything
+else removes the link. It runs only for a published venue with a street, city
+or postcode, and not for an event that moved online.
+
+| Argument       | Type   | Notes                                                    |
+| -------------- | ------ | -------------------------------------------------------- |
+| `$url`         | string | Google Maps address, or `''` when the address is too long for it. |
+| `$destination` | string | The venue's name and address as plain text, not encoded. |
+| `$venue_id`    | int    | Venue post ID.                                           |
+| `$event_id`    | int    | Event post ID.                                           |
+
+```php
+// OpenStreetMap instead of Google Maps.
+add_filter( 'datelark_directions_url', function ( string $url, string $destination ) {
+	return 'https://www.openstreetmap.org/search?query=' . rawurlencode( $destination );
+}, 10, 2 );
+
+// No directions link anywhere.
+add_filter( 'datelark_directions_url', '__return_empty_string' );
+```
+
 ### `datelark_calendar_links` (filter)
 
 Filters the "Add to calendar" links of one event date, shown in the event
@@ -279,12 +313,13 @@ add_filter( 'datelark_calendar_links', function ( array $links ) {
 ### `Details::html()`
 
 ```php
-Datelark\Details::html( int $event_id, bool $compact = false, bool $calendar = true ): string
+Datelark\Details::html( int $event_id, bool $compact = false, bool $calendar = true, array $hide = array() ): string
 ```
 
 The details list of one event, escaped and ready to print, or `''` when the
 visitor may not see it (password-protected, private) or there is nothing to
-show. `$calendar` adds the "Add to calendar" links.
+show. `$calendar` adds the "Add to calendar" links. `$hide` leaves
+parts of the venue out: `'directions'`, `'phone'`, `'website'`.
 
 ## Block bindings
 

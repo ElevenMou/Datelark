@@ -39,12 +39,13 @@ final class Details {
 	/**
 	 * The details of an event.
 	 *
-	 * @param int  $event_id Event post ID.
-	 * @param bool $compact  Date, time and venue only (for lists).
-	 * @param bool $calendar Show the "Add to calendar" links (full layout only).
+	 * @param int      $event_id Event post ID.
+	 * @param bool     $compact  Date, time and venue only (for lists).
+	 * @param bool     $calendar Show the "Add to calendar" links (full layout only).
+	 * @param string[] $hide     Parts of the venue to leave out: "directions", "phone", "website".
 	 * @return string HTML, escaped.
 	 */
-	public static function html( int $event_id, bool $compact = false, bool $calendar = true ): string {
+	public static function html( int $event_id, bool $compact = false, bool $calendar = true, array $hide = array() ): string {
 		// A password-protected or hidden event keeps its details hidden too.
 		if ( ! Fields::can_show( $event_id ) ) {
 			return '';
@@ -69,7 +70,17 @@ final class Details {
 
 		$venue_id = (int) get_post_meta( $event_id, '_datelark_venue_id', true );
 		if ( $venue_id && 'publish' === get_post_status( $venue_id ) ) {
-			$items[] = array( __( 'Venue', 'datelark' ), self::venue_html( $venue_id, $compact ) );
+			$items[] = array( __( 'Venue', 'datelark' ), self::venue_html( $venue_id, $compact, $compact || in_array( 'directions', $hide, true ) ? '' : Directions::url( $venue_id, $event_id ) ) );
+			if ( ! $compact ) {
+				$phone = in_array( 'phone', $hide, true ) ? '' : trim( (string) get_post_meta( $venue_id, '_datelark_phone', true ) );
+				if ( '' !== $phone ) {
+					$items[] = array( __( 'Venue phone', 'datelark' ), self::phone_html( $phone ) );
+				}
+				$website = in_array( 'website', $hide, true ) ? '' : (string) get_post_meta( $venue_id, '_datelark_website', true );
+				if ( '' !== esc_url( $website, array( 'http', 'https' ) ) ) {
+					$items[] = array( __( 'Venue website', 'datelark' ), self::link( $website ) );
+				}
+			}
 		}
 
 		if ( ! $compact ) {
@@ -328,12 +339,13 @@ final class Details {
 	}
 
 	/**
-	 * Venue name, with its address unless compact.
+	 * Venue name, with its address and a directions link unless compact.
 	 *
-	 * @param int  $venue_id Venue post ID.
-	 * @param bool $compact  Name only.
+	 * @param int    $venue_id   Venue post ID.
+	 * @param bool   $compact    Name only.
+	 * @param string $directions Address of the directions link; '' for none.
 	 */
-	private static function venue_html( int $venue_id, bool $compact ): string {
+	private static function venue_html( int $venue_id, bool $compact, string $directions ): string {
 		$out = esc_html( get_the_title( $venue_id ) );
 		if ( $compact ) {
 			return $out;
@@ -348,7 +360,58 @@ final class Details {
 		if ( $parts ) {
 			$out .= '<br /><span class="datelark-details__address">' . implode( ', ', $parts ) . '</span>';
 		}
+		if ( '' !== $directions ) {
+			$name = Calendar::plain_title( $venue_id );
+			/* translators: Accessibility text, read after "Get directions". %s: venue name. */
+			$hidden = sprintf( __( 'to %s (opens in a new tab)', 'datelark' ), '' !== $name ? $name : Fields::venue_address( $venue_id ) );
+			$out   .= '<br /><a class="datelark-details__directions" href="' . esc_url( $directions ) . '" rel="nofollow noopener" target="_blank">' . esc_html__( 'Get directions', 'datelark' )
+				. '<span class="screen-reader-text"> ' . esc_html( $hidden ) . '</span></a>';
+		}
 		return $out;
+	}
+
+	/**
+	 * A phone number as typed, linked when it is one number a phone can call.
+	 *
+	 * @param string $phone Phone number.
+	 */
+	private static function phone_html( string $phone ): string {
+		$number = self::phone_number( $phone );
+		// Numbers read left to right in every language.
+		return '' === $number
+			? esc_html( $phone )
+			: '<a href="' . esc_url( 'tel:' . $number, array( 'tel' ) ) . '" dir="ltr">' . esc_html( $phone ) . '</a>';
+	}
+
+	/**
+	 * The number to call, or '' when the text is not one clear number: words,
+	 * or two numbers, would dial something wrong.
+	 *
+	 * @param string $phone Phone number as typed.
+	 */
+	private static function phone_number( string $phone ): string {
+		// Arabic and Persian digits.
+		$phone = strtr( $phone, array_combine( (array) preg_split( '//u', '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹', -1, PREG_SPLIT_NO_EMPTY ), str_split( '01234567890123456789' ) ) );
+		$ext   = '';
+		if ( preg_match( '/^(.*\d.*?)[\s,;]*(?:ext\.?|x)\s*(\d{1,7})$/iu', $phone, $match ) ) {
+			$phone = $match[1];
+			$ext   = ';ext=' . $match[2];
+		}
+		if ( ! preg_match( '#^\+?[\d\s().\-‐‑–/]+$#u', $phone ) || preg_match( '#\s/|/\s#', $phone ) ) {
+			return '';
+		}
+		// "030/1234567" is one number, "555-1234/555-5678" is two.
+		$halves = explode( '/', $phone );
+		if ( 2 === count( $halves ) && strlen( (string) preg_replace( '/\D/', '', $halves[0] ) ) > 6 ) {
+			return '';
+		}
+		$plus = '+' === $phone[0];
+		if ( $plus ) {
+			// "+44 (0)20…": the 0 is only for calls inside the country.
+			$phone = str_replace( '(0)', '', $phone );
+		}
+		$digits = (string) preg_replace( '/\D/', '', $phone );
+		return strlen( $digits ) >= 3 && strlen( $digits ) <= 15 ? ( $plus ? '+' : '' ) . $digits . $ext : '';
 	}
 
 	/**

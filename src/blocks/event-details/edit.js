@@ -63,20 +63,50 @@ export default function Edit( { attributes, setAttributes, context } ) {
 						onChange={ ( layout ) => setAttributes( { layout } ) }
 					/>
 					{ attributes.layout === 'full' && (
-						<ToggleControl
-							label={ __(
-								'Show "Add to calendar" links',
-								'datelark'
-							) }
-							help={ __(
-								'Shown for dates that have not ended yet.',
-								'datelark'
-							) }
-							checked={ attributes.showCalendarLinks }
-							onChange={ ( showCalendarLinks ) =>
-								setAttributes( { showCalendarLinks } )
-							}
-						/>
+						<>
+							<ToggleControl
+								label={ __(
+									'Show directions link',
+									'datelark'
+								) }
+								help={ __(
+									'Opens Google Maps in a new tab. Shown when the venue has an address.',
+									'datelark'
+								) }
+								checked={ attributes.showDirections }
+								onChange={ ( showDirections ) =>
+									setAttributes( { showDirections } )
+								}
+							/>
+							<ToggleControl
+								label={ __( 'Show venue phone', 'datelark' ) }
+								checked={ attributes.showVenuePhone }
+								onChange={ ( showVenuePhone ) =>
+									setAttributes( { showVenuePhone } )
+								}
+							/>
+							<ToggleControl
+								label={ __( 'Show venue website', 'datelark' ) }
+								checked={ attributes.showVenueWebsite }
+								onChange={ ( showVenueWebsite ) =>
+									setAttributes( { showVenueWebsite } )
+								}
+							/>
+							<ToggleControl
+								label={ __(
+									'Show "Add to calendar" links',
+									'datelark'
+								) }
+								help={ __(
+									'Shown for dates that have not ended yet.',
+									'datelark'
+								) }
+								checked={ attributes.showCalendarLinks }
+								onChange={ ( showCalendarLinks ) =>
+									setAttributes( { showCalendarLinks } )
+								}
+							/>
+						</>
 					) }
 				</PanelBody>
 			</InspectorControls>

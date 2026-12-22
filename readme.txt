@@ -30,7 +30,7 @@ Documentation: [the Datelark user guide](https://datelark.moussasaidi.dev/docs/)
 * **Event Calendar (Month)**: a month grid that changes month without reloading the page, with List, Day and Summary views, a list for small screens and category colors. Choose which views visitors can switch between.
 * **Upcoming Events**: a list of the next events, with pages, in a list, compact or summary layout, or featured events only
 * A search box in both, which finds events by title, description, venue or city
-* **Event Details**: date, time, venue, organizers, cost and links
+* **Event Details**: date, time, venue with directions, organizers, cost and links
 * Event Date, Venue, Organizer and Cost blocks, plus "Add to calendar" buttons, built on block bindings
 * "Events page", "Single event" and "Event summary" patterns
 
@@ -110,6 +110,7 @@ Datelark does not connect to any outside service from your server, and it loads 
 Some links send your visitors to an outside service, only when a visitor clicks one:
 
 * **Google Calendar** ("Add to Google Calendar" and "Google Calendar" subscribe link): the link carries the event's title, date, place and address, or the address of your calendar feed. [Terms](https://policies.google.com/terms), [Privacy policy](https://policies.google.com/privacy).
+* **Google Maps** ("Get directions" link on event pages, shown when the venue has an address): the link carries the venue's name and address. It opens in a new tab and needs no key or account. [Terms](https://www.google.com/help/terms_maps/), [Privacy policy](https://policies.google.com/privacy).
 * **Outlook.com** (subscribe link): the link carries the address of your calendar feed and its name. [Terms](https://www.microsoft.com/servicesagreement), [Privacy statement](https://privacy.microsoft.com/privacystatement).
 * **Apple Calendar** (subscribe link and .ics files): these open the calendar app on the visitor's own device. Nothing is sent to Apple.
 * **Freemius** (the "See plans and buy" button on Datelark > Get Pro, shown to administrators only): the button opens Freemius's checkout for Datelark Pro in a new tab. Nothing is sent from your site; the checkout only receives what the administrator types there. [Terms](https://freemius.com/terms/), [Privacy policy](https://freemius.com/privacy/).
@@ -146,6 +147,9 @@ Not released yet.
 * Old addresses of a date you edited on its own now lead to that date's page.
 * New: `[datelark_calendar]` and `[datelark_events]` shortcodes, for classic themes, text widgets and page builders. They show the same calendar and list as the blocks.
 * Importer: after an import, pages with The Events Calendar's `[tribe_events]` and `[tribe_events_list]` shortcodes keep working once that plugin is off. The import screen lists which pages keep working and which need a change, and why.
+* New: event details show a "Get directions" link (Google Maps) under a venue's address, and the venue's phone and website.
+* Please note: these three also appear on event pages you already have, wherever the venue has them filled in. A venue's phone and website were not shown before. To hide one, turn it off in the Event Details block, or empty the field in the venue. In classic themes, see "datelark_event_details_rows" in docs/extending.md.
+* New: the `datelark_directions_url` filter, to use another map service or remove the link.
 * New: the `datelark_old_shortcodes` and `datelark_old_shortcode_block` filters, and a `keyword` argument for occurrence queries.
 
 = 1.2.0 =

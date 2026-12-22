@@ -15,6 +15,8 @@ sidebar:
 
 The "Add to calendar" and "Subscribe" links are plain links. Nothing is sent to Google, Microsoft or Apple when a page loads. When a visitor **clicks** one, their browser opens that service, which receives the event or feed address. Apple Calendar links and .ics files open the visitor's own app and send nothing to Apple.
 
+The **Get directions** link on event pages works the same way: only when a visitor clicks does their browser open Google Maps, which receives the venue's name and address.
+
 The **Get Pro** page in the dashboard (administrators only) has a button that opens the Freemius checkout in a new tab. Nothing is sent from your site.
 
 ## Your privacy policy
@@ -24,6 +26,8 @@ Go to **Settings > Privacy** and open the **Policy Guide**. Datelark offers a su
 > Our events calendar does not store any information about you. Its calendar feed only lists events we have published.
 >
 > Next to our events you will find "Add to calendar" and "Subscribe" links for Google Calendar, Outlook.com and Apple Calendar. Nothing is sent to these services when you view a page. Only when you click one of these links does your browser open that service, which then receives the address of the event or calendar, along with the information your browser sends to any website. Their own privacy policies apply from then on.
+>
+> Event pages can have a "Get directions" link. Only when you click it does your browser open Google Maps, which then receives the name and address of the venue, along with the information your browser sends to any website. The privacy policy of Google applies from then on.
 
 Copy it into your policy and adjust it.
 
