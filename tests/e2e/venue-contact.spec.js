@@ -114,13 +114,17 @@ test.describe( 'Venue contact details', () => {
 				.include( '.datelark-details' )
 				.analyze();
 			expect( results.violations ).toEqual( [] );
-			// The venue's rows only.
-			const rows = page.locator( '.datelark-details__item dd', {
-				has: page.locator(
-					'.datelark-details__directions, a[href^="tel:"], a[href="https://salle.example/"]'
-				),
-			} );
-			await expect( rows ).toHaveCount( 3 );
+			// Nothing makes the page scroll sideways, "Add to calendar" included.
+			await expect(
+				page.locator( '.datelark-details__calendar a' )
+			).toHaveCount( 4 );
+			expect(
+				await page.evaluate( () => {
+					const root = document.documentElement;
+					return root.scrollWidth - root.clientWidth;
+				} )
+			).toBeLessThanOrEqual( 0 );
+			const rows = page.locator( '.datelark-details__item dd' );
 			for ( const row of await rows.all() ) {
 				expect(
 					await row.evaluate( ( e ) => e.scrollWidth - e.clientWidth )

@@ -80,7 +80,7 @@ test.describe( 'Store screenshots', () => {
 	test( '1: month calendar', async ( { browser } ) => {
 		const page = await visitorPage( browser, {
 			width: 1280,
-			height: 1040,
+			height: 1160,
 		} );
 		await page.goto(
 			`${ site.calendar }?datelark_month_shots=${ site.month }`
@@ -106,7 +106,7 @@ test.describe( 'Store screenshots', () => {
 	test( '2: upcoming events list', async ( { browser } ) => {
 		const page = await visitorPage( browser, {
 			width: 1280,
-			height: 1080,
+			height: 1160,
 		} );
 		await page.goto( site.upcoming );
 		// Open the subscribe links under the list.

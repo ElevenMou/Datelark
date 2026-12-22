@@ -11,7 +11,7 @@ Datelark is complete on its own, and everything in it stays free. **Datelark Pro
 | --- | --- | --- |
 | **Week view** | Seven days side by side, with times; a day-by-day list on phones | [Week Calendar](/docs/pro/week-view/) |
 | **Photo view** | A grid of event cards led by each featured image | [Event Photos](/docs/pro/photo-view/) |
-| **Filter bar** | Visitors narrow every calendar and list on a page by words, category, venue, dates and custom fields | [Filter bar](/docs/pro/filter-bar/) |
+| **Filter bar** | Visitors combine category, venue, dates, custom fields and a search across every calendar and list on a page | [Filter bar](/docs/pro/filter-bar/) |
 | **Custom fields** | Your own event fields, such as age range or dress code | [Custom fields](/docs/pro/custom-fields/) |
 | **Submit Event form** | Visitors send events that wait for your review | [Submit Event form](/docs/pro/submit-form/) |
 
@@ -30,4 +30,4 @@ Licenses are for 1 site, 5 sites or unlimited sites, paid yearly or monthly. See
 
 ## Is Pro right for me?
 
-Pro is worth it if you need one of the five features above. If you only need a month calendar, lists, repeating events and calendar links, the free plugin does all of that.
+Pro is worth it if you need one of the five features above. If you only need a month calendar, lists, a search box, repeating events and calendar links, the free plugin does all of that.
