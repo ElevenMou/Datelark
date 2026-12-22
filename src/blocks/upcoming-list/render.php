@@ -45,6 +45,7 @@ $datelark_query    = array(
 	'categories' => Blocks::category_ids( $attributes['categories'] ?? array() ),
 	'meta'       => empty( $attributes['onlyFeatured'] ) ? array() : Featured::query_meta(),
 	'search'     => $datelark_term,
+	'keyword'    => is_string( $attributes['keyword'] ?? null ) ? $attributes['keyword'] : '',
 );
 $datelark_rows     = Occurrences::between(
 	$datelark_from,
@@ -156,7 +157,7 @@ if ( $datelark_box ) {
 	<?php endif; ?>
 
 	<?php if ( $datelark_page > 1 || $datelark_has_next ) : ?>
-		<nav class="datelark-list__pages" aria-label="<?php esc_attr_e( 'More events', 'datelark' ); ?>">
+		<nav class="datelark-list__pages" aria-label="<?php echo esc_attr( Blocks::unique_name( __( 'More events', 'datelark' ) ) ); ?>">
 			<?php if ( $datelark_page > 1 ) : ?>
 				<a class="datelark-list__prev" rel="nofollow" href="<?php echo esc_url( 2 === $datelark_page ? remove_query_arg( $datelark_page_var ) : add_query_arg( $datelark_page_var, $datelark_page - 1 ) ); ?>"><?php esc_html_e( 'Sooner events', 'datelark' ); ?></a>
 			<?php endif; ?>

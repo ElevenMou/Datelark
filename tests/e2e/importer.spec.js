@@ -37,6 +37,7 @@ test.describe( 'Importer', () => {
 
 	test( 'scan, dry run, import with progress, report, then undo', async ( {
 		page,
+		requestUtils,
 	} ) => {
 		await page.goto( SCREEN );
 		await expect(
@@ -52,6 +53,19 @@ test.describe( 'Importer', () => {
 		).toBeVisible( { timeout: 60000 } );
 		await expect(
 			page.getByText( '1 venue', { exact: true } )
+		).toBeVisible();
+
+		// The pages: one that needs a change, with the reason, then one that keeps working.
+		const change = page
+			.getByRole( 'listitem' )
+			.filter( { hasText: 'E2E old tag page' } );
+		await expect( change ).toContainText(
+			'The filter tag="outdoor" has no match in Datelark'
+		);
+		await expect(
+			page.getByRole( 'listitem' ).filter( {
+				hasText: /^E2E old month page$/,
+			} )
 		).toBeVisible();
 
 		// 2. Dry run.
@@ -111,6 +125,13 @@ test.describe( 'Importer', () => {
 			.getByRole( 'link', { name: 'E2E summer fair' } )
 			.getAttribute( 'href' );
 		expect( href ).toContain( '/e2e-summer-fair' );
+
+		// The old shortcode now shows Datelark's calendar.
+		const [ old ] = await requestUtils.rest( {
+			path: '/wp/v2/pages',
+			params: { slug: 'e2e-old-month-page' },
+		} );
+		expect( old.content.rendered ).toContain( 'datelark-month__grid' );
 
 		// 5. Undo.
 		await page.getByRole( 'button', { name: 'Undo import' } ).click();

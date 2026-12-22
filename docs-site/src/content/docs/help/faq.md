@@ -15,7 +15,7 @@ Yes. Block themes get event templates you can edit in the Site Editor; classic t
 
 ## Does it work with page builders?
 
-Datelark's blocks work in the block editor. In page builders that can show blocks or pages made with the block editor, place the calendar on a block editor page. Datelark has no shortcodes.
+Yes, with a shortcode (from 1.3): put `[datelark_calendar]` or `[datelark_events]` in the builder's shortcode element. It is tested with Elementor. See [Shortcodes](/docs/display/shortcodes/).
 
 ## Can visitors buy tickets?
 

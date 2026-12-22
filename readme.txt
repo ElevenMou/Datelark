@@ -144,6 +144,9 @@ Not released yet.
 * Importer: running the import again gives series copied by an older version their repeat rule. Copies you edited stay as they are.
 * Importer: search and social titles and descriptions written in Yoast SEO or Rank Math are copied, and the choice to hide an event from search engines.
 * Old addresses of a date you edited on its own now lead to that date's page.
+* New: `[datelark_calendar]` and `[datelark_events]` shortcodes, for classic themes, text widgets and page builders. They show the same calendar and list as the blocks.
+* Importer: after an import, pages with The Events Calendar's `[tribe_events]` and `[tribe_events_list]` shortcodes keep working once that plugin is off. The import screen lists which pages keep working and which need a change, and why.
+* New: the `datelark_old_shortcodes` and `datelark_old_shortcode_block` filters, and a `keyword` argument for occurrence queries.
 
 = 1.2.0 =
 * New: Outlook (Microsoft 365) and Outlook.com buttons next to Google Calendar and Download .ics on every upcoming event date, and an Outlook (Microsoft 365) entry in the Subscribe menu. Two new block-binding fields for them, and the `datelark_calendar_links` filter.

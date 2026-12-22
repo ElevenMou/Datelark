@@ -33,7 +33,8 @@ Print this page or tick it off as you go.
 ## Build the new pages
 
 - [ ] Create your events page with the [Events page pattern](/docs/display/patterns/) or the [Event Calendar block](/docs/display/calendar-block/).
-- [ ] Replace the old blocks and shortcodes on each page listed by the importer.
+- [ ] Change the pages the importer lists as needing a change. Pages it lists as working by themselves can stay as they are.
+- [ ] Look through your widgets, theme files and page builder templates for old shortcodes: the importer checks pages and posts only.
 - [ ] Update menu links if they pointed to old calendar views like `/events/month/`.
 - [ ] Block theme: look at **Appearance > Editor > Templates > Single event** and adjust it if you like.
 

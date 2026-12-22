@@ -366,6 +366,7 @@ final class Occurrences {
 	 *     @type int[]                 $categories Category term IDs.
 	 *     @type int                   $venue      Venue post ID.
 	 *     @type string                $search     Words the event's title or description, or its published venue's name or city, must contain.
+	 *     @type string                $keyword    The same match, set by the calendar's owner; applies together with $search.
 	 *     @type array<string, string> $meta       Event meta key => exact value, all of which must match.
 	 *     @type int                   $limit      Max rows, default 500.
 	 *     @type int                   $offset     Rows to skip.
@@ -416,7 +417,7 @@ final class Occurrences {
 	 *
 	 * @param string               $start_utc Range start, Y-m-d H:i:s UTC.
 	 * @param string               $end_utc   Range end, Y-m-d H:i:s UTC.
-	 * @param array<string, mixed> $args      Filters: categories, venue, search, meta.
+	 * @param array<string, mixed> $args      Filters: categories, venue, search, keyword, meta.
 	 */
 	public static function count_between( string $start_utc, string $end_utc, array $args = array() ): int {
 		global $wpdb;
@@ -462,6 +463,7 @@ final class Occurrences {
 			'categories' => array(),
 			'venue'      => 0,
 			'search'     => '',
+			'keyword'    => '',
 			'meta'       => array(),
 			'from_utc'   => '',
 			'to_utc'     => '',
@@ -474,7 +476,7 @@ final class Occurrences {
 		 * before its cache key is made. Used by the calendar and list blocks
 		 * and by the datelark/v1/occurrences REST route.
 		 *
-		 * @param array<string, mixed> $args      Arguments: categories, venue, search, meta, from_utc, to_utc, limit, offset.
+		 * @param array<string, mixed> $args      Arguments: categories, venue, search, keyword, meta, from_utc, to_utc, limit, offset.
 		 * @param string               $start_utc Range start, Y-m-d H:i:s UTC.
 		 * @param string               $end_utc   Range end, Y-m-d H:i:s UTC.
 		 * @param string               $context   "between" for rows, "count" for a count.
@@ -496,10 +498,15 @@ final class Occurrences {
 			return is_string( $value ) && preg_match( '/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $value ) ? $value : '';
 		};
 
+		$words = static function ( $value ): string {
+			return is_scalar( $value ) ? trim( mb_substr( sanitize_text_field( (string) $value ), 0, 100 ) ) : '';
+		};
+
 		return array(
 			'categories' => array_values( array_filter( array_map( 'absint', (array) $args['categories'] ) ) ),
 			'venue'      => absint( $args['venue'] ),
-			'search'     => is_scalar( $args['search'] ) ? trim( mb_substr( sanitize_text_field( (string) $args['search'] ), 0, 100 ) ) : '',
+			'search'     => $words( $args['search'] ),
+			'keyword'    => $words( $args['keyword'] ),
 			'meta'       => $meta,
 			'from_utc'   => $bound( $args['from_utc'] ),
 			'to_utc'     => $bound( $args['to_utc'] ),
@@ -550,8 +557,8 @@ final class Occurrences {
 		}
 
 		// Plain LIKE on the rows the indexed date range already picked out.
-		if ( '' !== $args['search'] ) {
-			$like = '%' . $wpdb->esc_like( $args['search'] ) . '%';
+		foreach ( array_filter( array( $args['search'], $args['keyword'] ), 'strlen' ) as $words ) {
+			$like = '%' . $wpdb->esc_like( $words ) . '%';
 			// EXISTS, not a join, so an event never comes back twice. The cast lets
 			// MySQL look the venue up by its key.
 			$where[] = $wpdb->prepare(

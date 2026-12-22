@@ -14,6 +14,8 @@ sidebar:
 - **Importer:** repeating series from The Events Calendar Pro keep their repeat rule, with skipped and extra dates, when it matches the stored dates. Series with no end now go on. Run the import again to give series copied by an older version their rule.
 - **Importer:** search and social titles and descriptions from Yoast SEO and Rank Math are copied, and the noindex choice.
 - The dry run and the report say for each series whether its rule was kept, and why not.
+- **New:** `[datelark_calendar]` and `[datelark_events]` shortcodes, for classic themes, text widgets and page builders.
+- **Importer:** after an import, pages with The Events Calendar's `[tribe_events]` and `[tribe_events_list]` shortcodes keep working once that plugin is off. The importer lists which pages keep working and which need a change.
 
 ### 1.2.0
 

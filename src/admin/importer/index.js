@@ -209,6 +209,73 @@ function SeoTexts( { counts } ) {
 }
 
 /**
+ * Links to pages, each with what to check on it.
+ *
+ * @param {Object} props       Props.
+ * @param {Array}  props.pages Pages.
+ * @return {Element} List.
+ */
+function PageLinks( { pages } ) {
+	return (
+		<ul>
+			{ pages.map( ( page ) => (
+				<li key={ page.id }>
+					<a href={ page.edit }>
+						{ page.title || __( '(no title)', 'datelark' ) }
+					</a>
+					{ page.notes.length > 0 && ': ' + page.notes.join( ' ' ) }
+				</li>
+			) ) }
+		</ul>
+	);
+}
+
+/**
+ * Pages holding the old plugin's blocks or shortcodes: those that need a
+ * change, and those Datelark keeps working.
+ *
+ * @param {Object} props       Props.
+ * @param {Array}  props.pages Pages from the scan.
+ * @return {Element|null} Lists.
+ */
+function OldPages( { pages } ) {
+	if ( ! pages.length ) {
+		return null;
+	}
+	const change = pages.filter( ( page ) => ! page.works );
+	const works = pages.filter( ( page ) => page.works );
+	return (
+		<>
+			<h3>
+				{ __( 'Pages that still show the old calendar', 'datelark' ) }
+			</h3>
+			{ change.length > 0 && (
+				<>
+					<p>
+						{ __(
+							'These need a change before you turn the old plugin off. Swap the old block or shortcode for Datelark’s calendar or list.',
+							'datelark'
+						) }
+					</p>
+					<PageLinks pages={ change } />
+				</>
+			) }
+			{ works.length > 0 && (
+				<>
+					<p>
+						{ __(
+							'These keep working by themselves: after the import, Datelark shows its own calendar or list in place of the old shortcode once the old plugin is off.',
+							'datelark'
+						) }
+					</p>
+					<PageLinks pages={ works } />
+				</>
+			) }
+		</>
+	);
+}
+
+/**
  * The scan: what was found.
  *
  * @param {Object} props      Props.
@@ -295,32 +362,7 @@ function ScanSummary( { scan } ) {
 					) }
 				</Notice>
 			) }
-			{ pages.length > 0 && (
-				<>
-					<h3>
-						{ __(
-							'Pages that still show the old calendar',
-							'datelark'
-						) }
-					</h3>
-					<p>
-						{ __(
-							'These hold the old plugin’s blocks or shortcodes, which stop working once it is turned off. Swap them for Datelark’s calendar or list block.',
-							'datelark'
-						) }
-					</p>
-					<ul>
-						{ pages.map( ( page ) => (
-							<li key={ page.id }>
-								<a href={ page.edit }>
-									{ page.title ||
-										__( '(no title)', 'datelark' ) }
-								</a>
-							</li>
-						) ) }
-					</ul>
-				</>
-			) }
+			<OldPages pages={ pages } />
 		</>
 	);
 }

@@ -23,6 +23,7 @@ abstract class TestCase extends \WP_UnitTestCase {
 		// Cached query results (and the options cache) outlive each test's
 		// database rollback; start every test from a clean cache.
 		wp_cache_flush();
+		\Datelark\Blocks::reset_names();
 		if ( ! registered_meta_key_exists( 'post', '_datelark_start', PostTypes::EVENT ) ) {
 			Meta::register();
 		}

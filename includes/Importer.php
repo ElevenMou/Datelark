@@ -65,6 +65,12 @@ final class Importer {
 	public const LINKED_META = '_datelark_linked_source';
 
 	/**
+	 * Term meta: the old category's slug, so old shortcodes still find the
+	 * category after it is renamed and the old data is deleted.
+	 */
+	public const SLUG_META = '_datelark_source_slug';
+
+	/**
 	 * Items per batch.
 	 */
 	public const BATCH = 50;
@@ -108,10 +114,14 @@ final class Importer {
 		$pages = array_map(
 			static function ( array $page ) {
 				$page['edit'] = (string) get_edit_post_link( $page['id'], 'raw' );
+				$page        += OldShortcodes::check( $page['content'] );
+				unset( $page['content'] );
 				return $page;
 			},
 			TecSource::pages_with_old_content()
 		);
+		// A page that only prints a shortcode's name holds nothing old.
+		$pages = array_values( array_filter( $pages, static fn( $page ) => $page['found'] ) );
 		return array(
 			'has_data'   => TecSource::has_data(),
 			'counts'     => TecSource::counts(),
@@ -228,6 +238,7 @@ final class Importer {
 				$state['status']      = 'done';
 				$state['finished_at'] = gmdate( 'Y-m-d H:i:s' );
 				$state['processed']   = max( $state['processed'], $state['total'] );
+				OldShortcodes::set_answered( true );
 			}
 			update_option( self::STATE_OPTION, $state, false );
 			return self::public_state();
@@ -268,6 +279,7 @@ final class Importer {
 			}
 			// Undo turns the redirects off at once: the pages they point to are going.
 			self::set_redirects( false );
+			OldShortcodes::set_answered( false );
 
 			wp_defer_term_counting( true );
 			$undo = self::undo_step( $state['undo'], $also_edited );
@@ -453,6 +465,9 @@ final class Importer {
 			// Categories are not updated on a rerun: the site owner may have renamed them.
 			$item['action'] = 'unchanged';
 			$item['new_id'] = $copy;
+			if ( ! $dry_run ) {
+				update_term_meta( $copy, self::SLUG_META, wp_slash( (string) $term->slug ) );
+			}
 			return $item;
 		}
 
@@ -462,6 +477,7 @@ final class Importer {
 			$item['new_id'] = (int) ( is_array( $existing ) ? $existing['term_id'] : $existing );
 			if ( ! $dry_run ) {
 				update_term_meta( $item['new_id'], self::LINKED_META, $source );
+				update_term_meta( $item['new_id'], self::SLUG_META, wp_slash( (string) $term->slug ) );
 				self::$copies[ $source ] = $item['new_id'];
 			}
 			return $item;
@@ -490,6 +506,7 @@ final class Importer {
 				$item['action'] = 'linked';
 				$item['new_id'] = $term_id;
 				update_term_meta( $term_id, self::LINKED_META, $source );
+				update_term_meta( $term_id, self::SLUG_META, wp_slash( (string) $term->slug ) );
 				self::$copies[ $source ] = $term_id;
 				return $item;
 			}
@@ -502,6 +519,7 @@ final class Importer {
 		}
 		$item['new_id'] = (int) $made['term_id'];
 		update_term_meta( $item['new_id'], self::SOURCE_META, $source );
+		update_term_meta( $item['new_id'], self::SLUG_META, wp_slash( (string) $term->slug ) );
 		update_term_meta( $item['new_id'], self::RUN_META, $run );
 		self::$copies[ $source ] = $item['new_id'];
 		return $item;
@@ -1005,6 +1023,7 @@ final class Importer {
 		$ids = (array) $wpdb->get_col( $wpdb->prepare( "SELECT term_id FROM {$wpdb->termmeta} WHERE meta_key = %s", self::LINKED_META ) );
 		foreach ( $ids as $id ) {
 			delete_term_meta( (int) $id, self::LINKED_META );
+			delete_term_meta( (int) $id, self::SLUG_META );
 		}
 		self::$copies = array();
 	}

@@ -58,4 +58,5 @@ delete_option( 'datelark_db_version' );
 // kept import stays kept after a reinstall.
 delete_option( 'datelark_import_tec' );
 delete_option( 'datelark_tec_redirects' );
+delete_option( 'datelark_tec_shortcodes' );
 delete_option( 'datelark_remove_data_on_uninstall' );

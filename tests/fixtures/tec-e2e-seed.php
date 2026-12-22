@@ -32,6 +32,7 @@ foreach ( $datelark_copies as $datelark_id ) {
 }
 delete_option( 'datelark_import_tec' );
 delete_option( 'datelark_tec_redirects' );
+delete_option( 'datelark_tec_shortcodes' );
 
 $datelark_now = gmdate( 'Y-m-d H:i:s' );
 
@@ -148,6 +149,14 @@ for ( $datelark_week = 1; $datelark_week < 12; $datelark_week++ ) {
 	$wpdb->update( $wpdb->posts, array( 'post_parent' => $datelark_series ), array( 'ID' => $datelark_child ) );
 }
 
+// Two pages with old shortcodes: one Datelark can answer, one it cannot.
+foreach ( array(
+	'E2E old month page' => '[tribe_events view="month"]',
+	'E2E old tag page'   => '[tribe_events tag="outdoor"]',
+) as $datelark_title => $datelark_content ) {
+	$wpdb->update( $wpdb->posts, array( 'post_content' => $datelark_content ), array( 'ID' => $datelark_insert( 'page', $datelark_title, array() ) ) );
+}
+
 // phpcs:enable
 
-WP_CLI::success( 'Added 4 old events, 1 venue and 1 organizer.' );
+WP_CLI::success( 'Added 4 old events, 1 venue, 1 organizer and 2 pages.' );

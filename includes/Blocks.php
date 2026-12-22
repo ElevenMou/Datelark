@@ -15,6 +15,13 @@ defined( 'ABSPATH' ) || exit;
 final class Blocks {
 
 	/**
+	 * How often unique_name() gave out each name on this request.
+	 *
+	 * @var array<string, int>
+	 */
+	private static array $names = array();
+
+	/**
 	 * Most pages an upcoming list goes to, so deep offsets are never scanned.
 	 */
 	public const MAX_LIST_PAGES = 20;
@@ -29,6 +36,32 @@ final class Blocks {
 			return; // Not built yet: run `npm run build`.
 		}
 		wp_register_block_types_from_metadata_collection( DATELARK_DIR . 'build/blocks', $manifest );
+	}
+
+	/**
+	 * A name for a part of the page, such as "Calendar view", with a number
+	 * from the second one on, so screen reader users can tell several
+	 * calendars or lists on one page apart.
+	 *
+	 * @param string $name Name.
+	 */
+	public static function unique_name( string $name ): string {
+		// SEO plugins may render the content once more in the page's head.
+		if ( doing_action( 'wp_head' ) ) {
+			return $name;
+		}
+		$count = ( self::$names[ $name ] ?? 0 ) + 1;
+
+		self::$names[ $name ] = $count;
+		/* translators: 1: name of a part of the page, such as "Calendar view", 2: its number on the page. */
+		return 1 === $count ? $name : sprintf( __( '%1$s (%2$d)', 'datelark' ), $name, $count );
+	}
+
+	/**
+	 * Forgets the names given out, as a new request does.
+	 */
+	public static function reset_names(): void {
+		self::$names = array();
 	}
 
 	/**

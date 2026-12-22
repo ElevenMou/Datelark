@@ -62,6 +62,7 @@ Keys of `$args` (anything else is dropped):
 | `categories` | int[]                 | Event category term IDs; an event in any of them matches.   |
 | `venue`      | int                   | Venue post ID.                                               |
 | `search`     | string                | Words the title or description, or the published venue's name or city, contains (up to 100 chars). Results of a search are kept in the object cache only, never in the options table. |
+| `keyword`    | string                | The same match as `search`, set by the page's owner on a block or shortcode. Both apply together. |
 | `meta`       | array<string, string> | Event meta key => exact value; every pair must match. Keys go through `sanitize_key()`, so use lowercase keys. |
 | `from_utc`   | string                | `Y-m-d H:i:s` UTC. Narrows the range: only occurrences that end at or after it. Never widens it. |
 | `to_utc`     | string                | `Y-m-d H:i:s` UTC. Narrows the range: only occurrences that start before it. Never widens it. |
@@ -147,6 +148,51 @@ add_filter( 'datelark_calendar_views', function ( array $views, array $context )
 	);
 	return $views;
 }, 10, 2 );
+```
+
+## Shortcodes
+
+`[datelark_calendar]` and `[datelark_events]` turn their attributes into block
+attributes and render the block, so block filters and hooks apply to them too.
+WordPress's own `shortcode_atts_datelark_calendar` and
+`shortcode_atts_datelark_events` filters change the attributes.
+
+### `datelark_old_shortcodes` (filter)
+
+Datelark answers `[tribe_events]` and `[tribe_events_list]` when an import from
+The Events Calendar has finished and nothing else has registered them by the
+end of `init`. Return `false` to leave them alone. Hook it before then.
+
+```php
+add_filter( 'datelark_old_shortcodes', '__return_false' );
+```
+
+### `datelark_old_shortcode_block` (filter)
+
+The block shown in place of an old shortcode. An add-on with a view of its own
+can return its block.
+
+| Argument | Type   | Meaning                                                |
+| -------- | ------ | ------------------------------------------------------ |
+| `$block` | array  | `blockName` and `attrs`                                |
+| `$tag`   | string | `tribe_events` or `tribe_events_list`                  |
+| `$atts`  | array  | The old shortcode's attributes, with lowercase names   |
+
+```php
+add_filter(
+	'datelark_old_shortcode_block',
+	function ( $block, $tag, $atts ) {
+		if ( 'week' === ( $atts['view'] ?? '' ) ) {
+			$block = array(
+				'blockName' => 'my-addon/week',
+				'attrs'     => array( 'categories' => $block['attrs']['categories'] ),
+			);
+		}
+		return $block;
+	},
+	10,
+	3
+);
 ```
 
 ## Search box

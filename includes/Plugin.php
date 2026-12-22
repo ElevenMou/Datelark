@@ -65,6 +65,8 @@ final class Plugin {
 		Privacy::hooks();
 		Subscribe::hooks();
 		Search::hooks();
+		Shortcodes::hooks();
+		OldShortcodes::hooks();
 		ImportScreen::hooks();
 		Redirects::hooks();
 		ProPage::hooks();
