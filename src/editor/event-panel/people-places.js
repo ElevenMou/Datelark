@@ -6,7 +6,7 @@
  */
 import { __, sprintf } from '@wordpress/i18n';
 import { useState } from '@wordpress/element';
-import { useDispatch, useSelect } from '@wordpress/data';
+import { resolveSelect, useDispatch, useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { decodeEntities } from '@wordpress/html-entities';
 import { Button, ComboboxControl, TextControl } from '@wordpress/components';
@@ -29,6 +29,34 @@ function titleOf( record ) {
 }
 
 /**
+ * The request behind a picker's list.
+ *
+ * @param {string} search Typed text.
+ * @return {Object} Query.
+ */
+function queryFor( search ) {
+	const query = {
+		per_page: 20,
+		status: 'publish,draft',
+		orderby: 'title',
+		order: 'asc',
+		_fields: 'id,title,status',
+	};
+	return search ? { ...query, search } : query;
+}
+
+/**
+ * Whether two names are the same, ignoring case and spaces around them.
+ *
+ * @param {string} a Name.
+ * @param {string} b Name.
+ * @return {boolean} True when the same.
+ */
+function isSameName( a, b ) {
+	return a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
+/**
  * Searches venues or organizers, and loads the chosen ones by ID.
  *
  * @param {string}   postType Post type.
@@ -42,17 +70,10 @@ function usePosts( postType, search, chosen ) {
 		( select ) => {
 			const { getEntityRecords, hasFinishedResolution } =
 				select( coreStore );
-			const base = {
-				per_page: 20,
-				status: 'publish,draft',
-				orderby: 'title',
-				order: 'asc',
-				_fields: 'id,title,status',
-			};
-			const query = search ? { ...base, search } : base;
+			const query = queryFor( search );
 			const ids = chosenKey ? chosenKey.split( ',' ).map( Number ) : [];
 			const pickedQuery = {
-				...base,
+				...queryFor( '' ),
 				include: ids,
 				per_page: Math.max( ids.length, 1 ),
 			};
@@ -78,19 +99,38 @@ function usePosts( postType, search, chosen ) {
  * Creates a venue or organizer with just a name: published when the user may
  * publish it, so it shows on the event page at once, a draft otherwise.
  *
+ * Waits for the search first and uses one that already has the name. The
+ * picker keeps "Add" selected while the next search runs, so Enter can ask to
+ * add a name that the search is about to find.
+ *
  * @param {string}  postType   Post type.
  * @param {boolean} canPublish Whether the user may publish this post type.
- * @return {{create: (title: string) => Promise<number>, isSaving: boolean, error: string}} Helper.
+ * @return {{create: (search: string) => Promise<number>, isSaving: boolean, error: string}} Helper.
  */
 function useCreate( postType, canPublish ) {
 	const { saveEntityRecord } = useDispatch( coreStore );
 	const [ isSaving, setIsSaving ] = useState( false );
 	const [ error, setError ] = useState( '' );
 
-	const create = async ( title ) => {
+	const create = async ( search ) => {
+		const title = search.trim();
+		if ( ! title ) {
+			return 0;
+		}
 		setIsSaving( true );
 		setError( '' );
 		try {
+			const found = await resolveSelect( coreStore ).getEntityRecords(
+				'postType',
+				postType,
+				queryFor( search )
+			);
+			const existing = found?.find( ( item ) =>
+				isSameName( titleOf( item ), title )
+			);
+			if ( existing ) {
+				return existing.id;
+			}
 			const record = await saveEntityRecord(
 				'postType',
 				postType,
@@ -156,8 +196,8 @@ function optionsFor( records, search, addLabel, isLoading ) {
 		}
 	} );
 	const typed = search.trim();
-	const exists = options.some(
-		( option ) => option.label.toLowerCase() === typed.toLowerCase()
+	const exists = options.some( ( option ) =>
+		isSameName( option.label, typed )
 	);
 	if ( typed && ! exists && ! isLoading ) {
 		options.push( { value: ADD, label: sprintf( addLabel, typed ) } );
@@ -198,7 +238,7 @@ function VenueField( { meta, setMeta } ) {
 
 	const onChange = async ( value ) => {
 		if ( value === ADD ) {
-			const id = await create( search.trim() );
+			const id = await create( search );
 			if ( id ) {
 				setMeta( { _datelark_venue_id: id } );
 			}
@@ -254,8 +294,7 @@ function OrganizersField( { meta, setMeta } ) {
 		if ( ! value ) {
 			return;
 		}
-		const id =
-			value === ADD ? await create( search.trim() ) : Number( value );
+		const id = value === ADD ? await create( search ) : Number( value );
 		if ( id && ! chosen.includes( id ) ) {
 			setMeta( { _datelark_organizer_ids: [ ...chosen, id ] } );
 		}
