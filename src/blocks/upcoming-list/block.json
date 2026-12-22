@@ -60,6 +60,10 @@
 			"type": "boolean",
 			"default": true
 		},
+		"keyword": {
+			"type": "string",
+			"default": ""
+		},
 		"listId": {
 			"type": "string",
 			"default": ""

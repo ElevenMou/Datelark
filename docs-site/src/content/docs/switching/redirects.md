@@ -38,4 +38,28 @@ Redirects only step in for addresses that would otherwise be "Page not found", s
 
 ## Old calendar blocks and shortcodes
 
-Pages that showed The Events Calendar's views with its blocks or shortcodes (for example `[tribe_events]`) show nothing once the old plugin is off. The importer lists these pages under **Pages that still show the old calendar**. Edit each one and replace the old block or shortcode with Datelark's [Event Calendar](/docs/display/calendar-block/) or [Upcoming Events](/docs/display/upcoming-block/) block.
+Datelark answers two old shortcodes (from 1.3), so most pages with them keep working:
+
+- `[tribe_events]` shows Datelark's calendar or upcoming events list.
+- `[tribe_events_list]` shows the upcoming events list, in the Compact layout.
+
+This starts once an import has finished **and** The Events Calendar is off. While the old plugin, or any other plugin, provides these shortcodes itself, Datelark leaves them alone. Undoing the import stops it.
+
+| Old attribute | In Datelark |
+| --- | --- |
+| `view="month"`, `"day"`, `"summary"` | The calendar in that view |
+| `view="list"`, `"week"`, `"map"`, `"photo"` | The upcoming events list (with images for `photo`) |
+| no `view` | The old plugin's default view |
+| `category` | The copied categories and those below them, also after you rename them |
+| `featured="true"` | Only featured events |
+| `keyword` | The same words |
+| `date` | The calendar opens on that date; a list becomes the calendar's List view |
+| `tribe-bar="false"` | No search box |
+| `events_per_page`, `limit` | Events per page |
+| `month_events_per_day` | Events shown per day |
+
+These have no match: `exclude-category`, `tag`, `exclude-tag`, `venue`, `organizer`, `author`, `featured="false"`, `past` on a list, `filter-bar`, and `tax-operand="AND"` with several categories. The page then shows more events than before, so the importer lists it as needing a change, and logged-in editors see a note above the calendar. Visitors do not see the note.
+
+**Pages that need a change.** The old plugin's blocks, and its other shortcodes such as `[tribe_this_week]`, `[tribe_mini_calendar]` or `[tribe_event_countdown]`, stop working once it is off. Edit the page and put in Datelark's [Event Calendar](/docs/display/calendar-block/) or [Upcoming Events](/docs/display/upcoming-block/) block, or a [Datelark shortcode](/docs/display/shortcodes/).
+
+The importer checks pages and posts, not widgets, theme files or page builder templates.

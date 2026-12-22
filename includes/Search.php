@@ -136,7 +136,7 @@ final class Search {
 		}
 
 		$id = wp_unique_id( 'datelark-search-' );
-		return '<form class="datelark-search" role="search" method="get" action="' . esc_url( (string) strtok( $base, '?' ) ) . '" aria-label="' . esc_attr( $name ) . '"'
+		return '<form class="datelark-search" role="search" method="get" action="' . esc_url( (string) strtok( $base, '?' ) ) . '" aria-label="' . esc_attr( Blocks::unique_name( $name ) ) . '"'
 			// The editor's preview shows the form; it must not leave the editor.
 			. ( wp_is_serving_rest_request() ? ' inert' : '' )
 			. ' data-wp-interactive="datelark/search" ' . wp_interactivity_data_wp_context( array( 'term' => $term ) )

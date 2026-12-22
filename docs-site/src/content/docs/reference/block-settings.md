@@ -7,6 +7,8 @@ sidebar:
 
 ## Free blocks
 
+The two [shortcodes](/docs/display/shortcodes/) offer most of these settings too.
+
 ### Event Calendar (Month)
 
 | Setting | Values | Default |

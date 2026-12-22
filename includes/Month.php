@@ -141,12 +141,14 @@ final class Month {
 	}
 
 	/**
-	 * The day a visitor asked for in the day view (Y-m-d), or today.
+	 * The day a visitor asked for in the day view (Y-m-d), or the day the
+	 * calendar opens on.
 	 *
 	 * @param string             $calendar_id Calendar ID.
 	 * @param \DateTimeZone|null $tz          Time zone; the site's by default.
+	 * @param string             $start_day   Day the calendar opens on (Y-m-d); '' for today.
 	 */
-	public static function requested_day( string $calendar_id, ?\DateTimeZone $tz = null ): string {
+	public static function requested_day( string $calendar_id, ?\DateTimeZone $tz = null, string $start_day = '' ): string {
 		foreach ( array_unique( array( self::day_arg( $calendar_id ), self::DAY_ARG ) ) as $arg ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only navigation.
 			$raw = isset( $_GET[ $arg ] ) && is_string( $_GET[ $arg ] ) ? sanitize_text_field( wp_unslash( $_GET[ $arg ] ) ) : '';
@@ -154,7 +156,7 @@ final class Month {
 				return $raw;
 			}
 		}
-		return Clock::now()->setTimezone( $tz ?? wp_timezone() )->format( 'Y-m-d' );
+		return '' !== $start_day ? $start_day : Clock::now()->setTimezone( $tz ?? wp_timezone() )->format( 'Y-m-d' );
 	}
 
 	/**
@@ -191,12 +193,26 @@ final class Month {
 	}
 
 	/**
-	 * The first day of the month a visitor asked for, or of this month.
+	 * The day a calendar opens on, from its `startDate` attribute (Y-m-d, or
+	 * Y-m for the first of a month), or '' for today.
+	 *
+	 * @param mixed $value Attribute value.
+	 */
+	public static function start_day( $value ): string {
+		$value = is_string( $value ) ? $value : '';
+		$day   = 7 === strlen( $value ) ? $value . '-01' : $value;
+		return Permalinks::is_day( $day ) && $day >= '1970-01-01' && $day < '2201-01-01' ? $day : '';
+	}
+
+	/**
+	 * The first day of the month a visitor asked for, or of the month the
+	 * calendar opens on.
 	 *
 	 * @param string             $calendar_id Calendar ID.
 	 * @param \DateTimeZone|null $tz          Time zone; the site's by default.
+	 * @param string             $start_day   Day the calendar opens on (Y-m-d); '' for today.
 	 */
-	public static function requested_month( string $calendar_id, ?\DateTimeZone $tz = null ): \DateTimeImmutable {
+	public static function requested_month( string $calendar_id, ?\DateTimeZone $tz = null, string $start_day = '' ): \DateTimeImmutable {
 		$tz = $tz ?? wp_timezone();
 		foreach ( array_unique( array( self::month_arg( $calendar_id ), self::MONTH_ARG ) ) as $arg ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only navigation.
@@ -209,7 +225,7 @@ final class Month {
 				return $month;
 			}
 		}
-		return self::this_month( $tz );
+		return '' !== $start_day ? new \DateTimeImmutable( substr( $start_day, 0, 7 ) . '-01', $tz ) : self::this_month( $tz );
 	}
 
 	/**

@@ -15,7 +15,7 @@ The screen first shows what is on your site:
 
 - how many events (upcoming and past), repeating series, venues, organizers and categories;
 - how many tickets or RSVPs (these will not be copied);
-- **Pages that still show the old calendar**: pages and posts holding The Events Calendar's blocks or shortcodes. They stop working once the old plugin is off, so note them and swap them later for Datelark's blocks.
+- **Pages that still show the old calendar**: pages and posts holding The Events Calendar's blocks or shortcodes, in two lists. Some **keep working by themselves**, because Datelark answers the old shortcode. The others **need a change** before you turn the old plugin off, and the list says why. See [Old calendar blocks and shortcodes](/docs/switching/redirects/#old-calendar-blocks-and-shortcodes).
 
 ![The import screen listing the events, venues and organizers it found, with a Start a dry run button](../../../assets/screens/import-found.png)
 

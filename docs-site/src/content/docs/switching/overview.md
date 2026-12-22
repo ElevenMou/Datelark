@@ -18,7 +18,7 @@ Datelark has a built-in importer that copies your events from The Events Calenda
 1. **Back up your site.** Your host's backup tool or a backup plugin. (The importer changes nothing in the old data, but a backup is always wise.)
 2. **Install Datelark** next to The Events Calendar. Keep the old plugin active. See [Install Datelark](/docs/getting-started/install/).
 3. **Run the importer**: dry run, then import. See [Run the importer](/docs/switching/run-importer/).
-4. **Check and adjust**: look at a few events, swap the old calendar blocks or shortcodes on your pages for Datelark blocks, set up your events page. See the [switch-over checklist](/docs/switching/checklist/).
+4. **Check and adjust**: look at a few events, change the pages the importer lists as needing a change, set up your events page. See the [switch-over checklist](/docs/switching/checklist/).
 5. **Deactivate The Events Calendar** when you are happy. From then on, `/events/` and your old event addresses are served by Datelark. See [Old addresses and redirects](/docs/switching/redirects/).
 
 Keep The Events Calendar installed (deactivated) for a few weeks, so you can go back if needed.

@@ -57,6 +57,18 @@
 			"type": "boolean",
 			"default": true
 		},
+		"onlyFeatured": {
+			"type": "boolean",
+			"default": false
+		},
+		"keyword": {
+			"type": "string",
+			"default": ""
+		},
+		"startDate": {
+			"type": "string",
+			"default": ""
+		},
 		"calendarId": {
 			"type": "string",
 			"default": ""

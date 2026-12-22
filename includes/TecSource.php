@@ -436,32 +436,33 @@ final class TecSource {
 	 * Pages and posts that still hold the old calendar's blocks or shortcodes.
 	 *
 	 * @param int $limit Most items.
-	 * @return array<int, array{id: int, title: string, type: string}>
+	 * @return array<int, array{id: int, title: string, type: string, content: string}>
 	 */
 	public static function pages_with_old_content( int $limit = 100 ): array {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$rows = (array) $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT ID, post_title, post_type FROM {$wpdb->posts}
+				"SELECT ID, post_title, post_type, post_content FROM {$wpdb->posts}
 				WHERE post_type NOT IN (%s, %s, %s, 'revision', 'nav_menu_item')
 				AND post_status NOT IN ('trash', 'auto-draft', 'inherit')
-				AND (post_content LIKE %s OR post_content LIKE %s)
+				AND (post_content LIKE %s OR post_content REGEXP %s)
 				ORDER BY ID ASC LIMIT %d",
 				self::EVENT,
 				self::VENUE,
 				self::ORGANIZER,
 				'%' . $wpdb->esc_like( '<!-- wp:tribe/' ) . '%',
-				'%' . $wpdb->esc_like( '[tribe_events' ) . '%',
+				'\\[(' . implode( '|', OldShortcodes::known() ) . ')[^a-z_-]',
 				$limit
 			)
 		);
 		return array_map(
 			static function ( $row ) {
 				return array(
-					'id'    => (int) $row->ID,
-					'title' => (string) $row->post_title,
-					'type'  => (string) $row->post_type,
+					'id'      => (int) $row->ID,
+					'title'   => (string) $row->post_title,
+					'type'    => (string) $row->post_type,
+					'content' => (string) $row->post_content,
 				);
 			},
 			$rows

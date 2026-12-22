@@ -17,6 +17,7 @@
 use Datelark\Blocks;
 use Datelark\Clock;
 use Datelark\DayView;
+use Datelark\Featured;
 use Datelark\Meta;
 use Datelark\Month;
 use Datelark\MonthView;
@@ -30,7 +31,8 @@ defined( 'ABSPATH' ) || exit;
 $datelark_id         = Month::calendar_id( $attributes['calendarId'] ?? '' );
 $datelark_tz         = wp_timezone();
 $datelark_utc        = new DateTimeZone( 'UTC' );
-$datelark_month      = Month::requested_month( $datelark_id, $datelark_tz );
+$datelark_start      = Month::start_day( $attributes['startDate'] ?? '' );
+$datelark_month      = Month::requested_month( $datelark_id, $datelark_tz, $datelark_start );
 $datelark_this_month = Month::this_month( $datelark_tz );
 $datelark_enabled    = Month::enabled_views( $attributes['views'] ?? null );
 $datelark_default    = Month::default_view( $attributes['defaultView'] ?? 'month', $datelark_enabled );
@@ -40,6 +42,8 @@ $datelark_max        = min( 10, max( 1, (int) ( $attributes['maxPerDay'] ?? 3 ) 
 $datelark_cats       = Blocks::category_ids( $attributes['categories'] ?? array() );
 $datelark_show_past  = (bool) ( $attributes['showPast'] ?? true );
 $datelark_colors     = (bool) ( $attributes['showColors'] ?? true );
+$datelark_featured   = ! empty( $attributes['onlyFeatured'] );
+$datelark_keyword    = is_string( $attributes['keyword'] ?? null ) ? $attributes['keyword'] : '';
 $datelark_term       = empty( $attributes['showSearch'] ) ? '' : Search::term();
 
 // Only months from the first to the last with events are shown, so odd
@@ -49,27 +53,30 @@ $datelark_today                             = Clock::now()->setTimezone( $datela
 [ $datelark_first_day, $datelark_last_day ] = Month::day_bounds( $datelark_min, $datelark_max_month );
 if ( 'day' === $datelark_view ) {
 	// The day view shows one day; the month around it is the one the other views open on.
-	$datelark_day   = Month::clamp_day( Month::requested_day( $datelark_id, $datelark_tz ), $datelark_min, $datelark_max_month );
+	$datelark_day   = Month::clamp_day( Month::requested_day( $datelark_id, $datelark_tz, $datelark_start ), $datelark_min, $datelark_max_month );
 	$datelark_month = new DateTimeImmutable( substr( $datelark_day, 0, 7 ) . '-01', $datelark_tz );
 } else {
 	$datelark_month = Month::clamp( $datelark_month, $datelark_min, $datelark_max_month );
 	// The Day button opens today when it is in the month shown, else the month's first day.
 	$datelark_day = substr( $datelark_today, 0, 7 ) === $datelark_month->format( 'Y-m' ) ? $datelark_today : $datelark_month->format( 'Y-m-d' );
 }
-$datelark_grid  = Month::grid( $datelark_month, $datelark_week_start );
-$datelark_title = (string) wp_date( _x( 'F Y', 'calendar month heading', 'datelark' ), $datelark_month->getTimestamp(), $datelark_tz );
+// The month and day that need no address argument: where this calendar opens.
+$datelark_home_day   = '' !== $datelark_start ? Month::clamp_day( $datelark_start, $datelark_min, $datelark_max_month ) : $datelark_today;
+$datelark_home_month = substr( $datelark_home_day, 0, 7 );
+$datelark_grid       = Month::grid( $datelark_month, $datelark_week_start );
+$datelark_title      = (string) wp_date( _x( 'F Y', 'calendar month heading', 'datelark' ), $datelark_month->getTimestamp(), $datelark_tz );
 
 // Addresses keep the page's other arguments and drop this calendar's own.
 $datelark_month_arg = Month::month_arg( $datelark_id );
 $datelark_view_arg  = Month::view_arg( $datelark_id );
 $datelark_day_arg   = Month::day_arg( $datelark_id );
 $datelark_base      = remove_query_arg( array_unique( array( $datelark_month_arg, $datelark_view_arg, $datelark_day_arg, Month::MONTH_ARG, Month::VIEW_ARG, Month::DAY_ARG ) ) );
-$datelark_url       = static function ( DateTimeImmutable $month, string $view, string $day = '' ) use ( $datelark_base, $datelark_month_arg, $datelark_view_arg, $datelark_day_arg, $datelark_this_month, $datelark_default, $datelark_today ): string {
+$datelark_url       = static function ( DateTimeImmutable $month, string $view, string $day = '' ) use ( $datelark_base, $datelark_month_arg, $datelark_view_arg, $datelark_day_arg, $datelark_home_month, $datelark_default, $datelark_home_day ): string {
 	// The day view names its day; the other views name their month.
 	$args = array(
-		$datelark_month_arg => 'day' === $view || $month->format( 'Y-m' ) === $datelark_this_month->format( 'Y-m' ) ? false : $month->format( 'Y-m' ),
+		$datelark_month_arg => 'day' === $view || $month->format( 'Y-m' ) === $datelark_home_month ? false : $month->format( 'Y-m' ),
 		$datelark_view_arg  => $view === $datelark_default ? false : $view,
-		$datelark_day_arg   => 'day' === $view && '' !== $day && $day !== $datelark_today ? $day : false,
+		$datelark_day_arg   => 'day' === $view && '' !== $day && $day !== $datelark_home_day ? $day : false,
 	);
 	return add_query_arg( array_filter( $args ), $datelark_base );
 };
@@ -104,6 +111,8 @@ $datelark_day_links = in_array( 'day', $datelark_enabled, true );
 $datelark_query     = array(
 	'categories' => $datelark_cats,
 	'search'     => $datelark_term,
+	'keyword'    => $datelark_keyword,
+	'meta'       => $datelark_featured ? Featured::query_meta() : array(),
 );
 $datelark_found     = 0; // Matches in the month or day shown; counted only for a search.
 
@@ -126,6 +135,7 @@ if ( 'day' === $datelark_view ) {
 			'past'   => $datelark_show_past ? 1 : Clock::now()->format( 'Y-m-d H' ),
 			'colors' => $datelark_colors,
 			'last'   => $datelark_last_day,
+			'only'   => array( $datelark_featured, $datelark_keyword ),
 			'search' => $datelark_term,
 		),
 		static function () use ( $datelark_day, $datelark_tz, $datelark_utc, $datelark_query, $datelark_show_past, $datelark_colors, $datelark_soonest, $datelark_term, &$datelark_found ): string {
@@ -166,6 +176,7 @@ if ( 'day' === $datelark_view ) {
 			'today'    => $datelark_today,
 			'title'    => $datelark_title,
 			'dayLinks' => $datelark_day_links,
+			'only'     => array( $datelark_featured, $datelark_keyword ),
 			'search'   => $datelark_term,
 		),
 		static function () use ( $datelark_grid, $datelark_month, $datelark_utc, $datelark_query, $datelark_show_past, $datelark_max, $datelark_colors, $datelark_today, $datelark_id, $datelark_title, $datelark_view, $datelark_day_links, $datelark_soonest, $datelark_term, $datelark_url, $datelark_tz, $datelark_month_name, &$datelark_found ): string {
@@ -351,7 +362,7 @@ $datelark_view_link = static function ( string $view, string $href, string $labe
 		<h2 class="datelark-month__title" tabindex="-1" data-wp-text="<?php echo esc_attr( $datelark_path . 'title' ); ?>"><?php echo esc_html( $datelark_title ); ?></h2>
 		<?php echo $datelark_nav( 'next', $datelark_next, $datelark_calendar['nextLabel'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 		<?php if ( count( $datelark_views ) > 1 ) : ?>
-		<nav class="datelark-month__views" aria-label="<?php esc_attr_e( 'Calendar view', 'datelark' ); ?>">
+		<nav class="datelark-month__views" aria-label="<?php echo esc_attr( Blocks::unique_name( __( 'Calendar view', 'datelark' ) ) ); ?>">
 			<?php
 			foreach ( $datelark_views as $datelark_view_key => $datelark_view_item ) {
 				if ( in_array( $datelark_view_key, Month::VIEWS, true ) ) {
