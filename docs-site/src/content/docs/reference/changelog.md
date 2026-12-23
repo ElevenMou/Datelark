@@ -7,8 +7,6 @@ sidebar:
 
 ## Datelark (free)
 
-<!-- RELEASE DAY: check that 1.4.0 is out, then delete this line. -->
-
 ### 1.4.0
 
 - **New:** a [reason for a change of status](/docs/events/status/#say-why). The event page shows it after the status, for example *Cancelled: the teacher is ill*.
@@ -54,6 +52,17 @@ sidebar:
 First public release: events, venues, organizers and categories; repeating events; Event Calendar (Month), Upcoming Events and Event Details blocks; single-field blocks and patterns; Add to calendar and subscribe feeds; event data for Google; importer from The Events Calendar.
 
 ## Datelark Pro
+
+### 1.0.2
+
+- **Fixed:** words typed in the search box of one calendar or list no longer filter others on the page that have no search box. With a [filter bar](/docs/pro/filter-bar/) on the page, a search still filters all of them.
+- [Custom fields](/docs/pro/custom-fields/) are kept when you duplicate an event, edit one date of a series, or use **Change this and later dates**. Needs the free Datelark 1.4 or newer.
+
+### 1.0.1
+
+- Works with the [search box](/docs/display/calendar-block/#search-box) of the free Datelark 1.3: one search field on a page with a filter bar, and changing a filter keeps the words searched for.
+- The Week and Photo views of a calendar show its search box, and follow its settings for featured events, keyword and start date.
+- **Fixed:** in the Week and Photo views, the Month button now works on calendars that open on the Day or Summary view.
 
 ### 1.0.0
 
