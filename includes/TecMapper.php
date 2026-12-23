@@ -210,7 +210,7 @@ final class TecMapper {
 			$region = self::first( $meta, '_VenueProvince' );
 		}
 
-		$fields = array(
+		$fields   = array(
 			'_datelark_address'  => self::first( $meta, '_VenueAddress' ),
 			'_datelark_city'     => self::first( $meta, '_VenueCity' ),
 			'_datelark_region'   => $region,
@@ -219,14 +219,10 @@ final class TecMapper {
 			'_datelark_phone'    => self::first( $meta, '_VenuePhone' ),
 			'_datelark_website'  => esc_url_raw( self::first( $meta, '_VenueURL' ) ),
 		);
-		foreach ( array(
-			'_datelark_lat' => '_VenueLat',
-			'_datelark_lng' => '_VenueLng',
-		) as $key => $old ) {
-			$value = self::first( $meta, $old );
-			if ( is_numeric( $value ) ) {
-				$fields[ $key ] = (float) $value;
-			}
+		$position = VenueMap::pair( self::first( $meta, '_VenueLat' ), self::first( $meta, '_VenueLng' ) );
+		if ( $position ) {
+			$fields['_datelark_lat'] = $position['lat'];
+			$fields['_datelark_lng'] = $position['lng'];
 		}
 		$thumbnail = absint( self::first( $meta, '_thumbnail_id' ) );
 		if ( $thumbnail ) {

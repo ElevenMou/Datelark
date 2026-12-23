@@ -53,6 +53,7 @@ final class Plugin {
 		add_filter( 'rest_pre_insert_' . PostTypes::ORGANIZER, array( Meta::class, 'validate_rest_contact' ), 10, 2 );
 
 		AdminList::hooks();
+		VenueList::hooks();
 		Featured::hooks();
 		Hidden::hooks();
 		Permalinks::hooks();
@@ -67,6 +68,7 @@ final class Plugin {
 		Privacy::hooks();
 		Subscribe::hooks();
 		Search::hooks();
+		VenueMap::hooks();
 		Shortcodes::hooks();
 		OldShortcodes::hooks();
 		ImportScreen::hooks();

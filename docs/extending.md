@@ -293,15 +293,16 @@ add_filter( 'datelark_event_details_rows', function ( array $items ) {
 
 ### `datelark_directions_url` (filter)
 
-Filters the address of the "Get directions" link under a venue's address.
+Filters the address of the "Get directions" link of a venue.
 Return `''` for no link. Only `http` and `https` addresses are used; anything
 else removes the link. It runs only for a published venue with a street, city
-or postcode, and not for an event that moved online.
+or postcode, or (from 1.5) a map position, and not for an event that moved
+online.
 
 | Argument       | Type   | Notes                                                    |
 | -------------- | ------ | -------------------------------------------------------- |
 | `$url`         | string | Google Maps address, or `''` when the address is too long for it. |
-| `$destination` | string | The venue's name and address as plain text, not encoded. |
+| `$destination` | string | The venue's name and address as plain text, not encoded. From 1.5: `latitude,longitude` when the venue has a map position but no address. |
 | `$venue_id`    | int    | Venue post ID.                                           |
 | `$event_id`    | int    | Event post ID.                                           |
 
@@ -313,6 +314,45 @@ add_filter( 'datelark_directions_url', function ( string $url, string $destinati
 
 // No directions link anywhere.
 add_filter( 'datelark_directions_url', '__return_empty_string' );
+```
+
+### `datelark_venue_map` (filter, from 1.5)
+
+Filters the map of a venue on event pages: the "Show map" link and the map a
+click on it puts in the page. Use it for another map service, or return `''`
+for no map. It runs only for a published venue with a map position, and not
+for an event that moved online.
+
+| Argument    | Type  | Notes                                             |
+| ----------- | ----- | ------------------------------------------------- |
+| `$map`      | array | `link`, `embed` and `service`, see below.         |
+| `$position` | array | `lat` and `lng`, in degrees, as numbers.          |
+| `$venue_id` | int   | Venue post ID.                                    |
+| `$event_id` | int   | Event post ID.                                    |
+
+- `link`: the address opened in a new tab, also without JavaScript. Without
+  it there is no map.
+- `embed`: the address of the frame shown after a click. Leave it out to only
+  link to the map.
+- `service`: the name of the map service, shown under the link.
+
+Only full `http` and `https` addresses are used, and on an `https` page the
+frame must be `https` too. The page never contacts the map service before the
+visitor clicks. Update your privacy policy when you change the service.
+
+```php
+// Another map service.
+add_filter( 'datelark_venue_map', function ( $map, array $position ) {
+	$place = $position['lat'] . ',' . $position['lng'];
+	return array(
+		'link'    => 'https://maps.example.com/?at=' . $place,
+		'embed'   => 'https://maps.example.com/embed?at=' . $place,
+		'service' => 'Example Maps',
+	);
+}, 10, 2 );
+
+// No map anywhere.
+add_filter( 'datelark_venue_map', '__return_empty_string' );
 ```
 
 ### `datelark_calendar_links` (filter)
@@ -351,7 +391,8 @@ Datelark\Details::html( int $event_id, bool $compact = false, bool $calendar = t
 The details list of one event, escaped and ready to print, or `''` when the
 visitor may not see it (password-protected, private) or there is nothing to
 show. `$calendar` adds the "Add to calendar" links. `$hide` leaves
-parts of the venue out: `'directions'`, `'phone'`, `'website'`.
+parts of the venue out: `'directions'`, `'map'` (from 1.5), `'phone'`,
+`'website'`.
 
 ## Block bindings
 

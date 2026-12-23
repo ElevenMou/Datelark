@@ -37,6 +37,7 @@ $datelark_hide    = array_keys(
 	array_filter(
 		array(
 			'directions' => empty( $attributes['showDirections'] ),
+			'map'        => empty( $attributes['showMap'] ),
 			'phone'      => empty( $attributes['showVenuePhone'] ),
 			'website'    => empty( $attributes['showVenueWebsite'] ),
 		)

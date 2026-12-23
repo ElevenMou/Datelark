@@ -42,7 +42,7 @@ final class Details {
 	 * @param int      $event_id Event post ID.
 	 * @param bool     $compact  Date, time and venue only (for lists).
 	 * @param bool     $calendar Show the "Add to calendar" links (full layout only).
-	 * @param string[] $hide     Parts of the venue to leave out: "directions", "phone", "website".
+	 * @param string[] $hide     Parts of the venue to leave out: "directions", "map", "phone", "website".
 	 * @return string HTML, escaped.
 	 */
 	public static function html( int $event_id, bool $compact = false, bool $calendar = true, array $hide = array() ): string {
@@ -70,7 +70,15 @@ final class Details {
 
 		$venue_id = (int) get_post_meta( $event_id, '_datelark_venue_id', true );
 		if ( $venue_id && 'publish' === get_post_status( $venue_id ) ) {
-			$items[] = array( __( 'Venue', 'datelark' ), self::venue_html( $venue_id, $compact, $compact || in_array( 'directions', $hide, true ) ? '' : Directions::url( $venue_id, $event_id ) ) );
+			$items[] = array(
+				__( 'Venue', 'datelark' ),
+				self::venue_html(
+					$venue_id,
+					$compact,
+					$compact || in_array( 'directions', $hide, true ) ? '' : Directions::url( $venue_id, $event_id ),
+					$compact || in_array( 'map', $hide, true ) ? '' : VenueMap::html( $venue_id, $event_id )
+				),
+			);
 			if ( ! $compact ) {
 				$phone = in_array( 'phone', $hide, true ) ? '' : trim( (string) get_post_meta( $venue_id, '_datelark_phone', true ) );
 				if ( '' !== $phone ) {
@@ -376,13 +384,14 @@ final class Details {
 	}
 
 	/**
-	 * Venue name, with its address and a directions link unless compact.
+	 * Venue name, with its address, a directions link and a map unless compact.
 	 *
 	 * @param int    $venue_id   Venue post ID.
 	 * @param bool   $compact    Name only.
 	 * @param string $directions Address of the directions link; '' for none.
+	 * @param string $map        Map markup from VenueMap::html(); '' for none.
 	 */
-	private static function venue_html( int $venue_id, bool $compact, string $directions ): string {
+	private static function venue_html( int $venue_id, bool $compact, string $directions, string $map ): string {
 		$out = esc_html( get_the_title( $venue_id ) );
 		if ( $compact ) {
 			return $out;
@@ -399,10 +408,18 @@ final class Details {
 		}
 		if ( '' !== $directions ) {
 			$name = Calendar::plain_title( $venue_id );
+			$name = '' !== $name ? $name : Fields::venue_address( $venue_id );
+			if ( '' === $name ) {
+				$position = VenueMap::position( $venue_id );
+				$name     = $position ? VenueMap::text( $position ) : '';
+			}
 			/* translators: Accessibility text, read after "Get directions". %s: venue name. */
-			$hidden = sprintf( __( 'to %s (opens in a new tab)', 'datelark' ), '' !== $name ? $name : Fields::venue_address( $venue_id ) );
+			$hidden = sprintf( __( 'to %s (opens in a new tab)', 'datelark' ), $name );
 			$out   .= '<br /><a class="datelark-details__directions" href="' . esc_url( $directions ) . '" rel="nofollow noopener" target="_blank">' . esc_html__( 'Get directions', 'datelark' )
 				. '<span class="screen-reader-text"> ' . esc_html( $hidden ) . '</span></a>';
+		}
+		if ( '' !== $map ) {
+			$out .= '<br />' . $map;
 		}
 		return $out;
 	}

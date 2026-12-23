@@ -54,6 +54,7 @@ final class Privacy {
 		$text .= esc_html__( 'Our events calendar does not store any information about you. Its calendar feed only lists events we have published.', 'datelark' ) . '</p>';
 		$text .= '<p>' . esc_html__( 'Next to our events you will find "Add to calendar" and "Subscribe" links for Google Calendar, Outlook.com and Apple Calendar. Nothing is sent to these services when you view a page. Only when you click one of these links does your browser open that service, which then receives the address of the event or calendar, along with the information your browser sends to any website. Their own privacy policies apply from then on.', 'datelark' ) . '</p>';
 		$text .= '<p>' . esc_html__( 'Event pages can have a "Get directions" link. Only when you click it does your browser open Google Maps, which then receives the name and address of the venue, along with the information your browser sends to any website. The privacy policy of Google applies from then on.', 'datelark' ) . '</p>';
+		$text .= '<p>' . esc_html__( 'Event pages can have a "Show map" link. Only when you click it does your browser load a map from OpenStreetMap, which then receives your IP address, the position of the venue, the address of our website, and the other information your browser sends to any website, and may set a cookie. The privacy policy of the OpenStreetMap Foundation applies to it.', 'datelark' ) . '</p>';
 		return $text;
 	}
 

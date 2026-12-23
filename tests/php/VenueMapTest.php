@@ -1,0 +1,229 @@
+<?php
+/**
+ * The map of a venue: its position, its addresses, when there is none, and
+ * the column on the Venues screen.
+ *
+ * @package Datelark
+ */
+
+namespace Datelark\Tests;
+
+use Datelark\Details;
+use Datelark\PostTypes;
+use Datelark\VenueList;
+use Datelark\VenueMap;
+
+/**
+ * Renders events with venues on every side of the globe.
+ */
+class VenueMapTest extends TestCase {
+
+	private const FRAME = '<iframe';
+
+	public function tear_down(): void {
+		unset( $_SERVER['HTTPS'] );
+		wp_dequeue_script_module( VenueMap::MODULE );
+		parent::tear_down();
+	}
+
+	/**
+	 * Creates a venue.
+	 *
+	 * @param mixed  $lat    Latitude; null for none.
+	 * @param mixed  $lng    Longitude; null for none.
+	 * @param string $status Post status.
+	 * @param string $title  Name.
+	 */
+	private function venue( $lat = 33.5931, $lng = -7.6203, string $status = 'publish', string $title = 'City Hall' ): int {
+		return self::factory()->post->create(
+			array(
+				'post_type'   => PostTypes::VENUE,
+				'post_title'  => $title,
+				'post_status' => $status,
+				'meta_input'  => array_filter(
+					array(
+						'_datelark_lat' => $lat,
+						'_datelark_lng' => $lng,
+					),
+					static fn( $value ) => null !== $value
+				),
+			)
+		);
+	}
+
+	/**
+	 * Creates an event at a venue.
+	 *
+	 * @param int                   $venue Venue ID.
+	 * @param array<string, string> $meta  More meta, without the prefix.
+	 */
+	private function event( int $venue, array $meta = array() ): int {
+		$input = array();
+		foreach ( $meta + array(
+			'start'    => '2027-02-20 10:00:00',
+			'end'      => '2027-02-20 11:00:00',
+			'timezone' => 'UTC',
+			'venue_id' => $venue,
+		) as $key => $value ) {
+			$input[ '_datelark_' . $key ] = $value;
+		}
+		return self::factory()->post->create(
+			array(
+				'post_type'  => PostTypes::EVENT,
+				'post_title' => 'Town meeting',
+				'meta_input' => $input,
+			)
+		);
+	}
+
+	/**
+	 * Whether the map's script is enqueued.
+	 */
+	private function script_loads(): bool {
+		ob_start();
+		wp_script_modules()->print_enqueued_script_modules();
+		return str_contains( (string) ob_get_clean(), 'build/shared/map.js' );
+	}
+
+	public function test_link_and_frame_hold_the_position(): void {
+		foreach ( array(
+			array( 33.5931, -7.6203, '33.5931', '-7.6203' ),
+			array( '-33.8567844', '151.2152967', '-33.856784', '151.215297' ),
+			array( 0, 32.58, '0', '32.58' ),
+			array( -0.0000001, 100, '0', '100' ),
+			array( 90, -180, '90', '-180' ),
+			array( -90, 180, '-90', '180' ),
+		) as list( $lat, $lng, $shown_lat, $shown_lng ) ) {
+			$venue = $this->venue( $lat, $lng );
+			$map   = VenueMap::get( $venue, $this->event( $venue ) );
+			$this->assertIsArray( $map );
+			$this->assertSame( "https://www.openstreetmap.org/?mlat={$shown_lat}&mlon={$shown_lng}#map=16/{$shown_lat}/{$shown_lng}", $map['link'] );
+			$this->assertStringStartsWith( 'https://www.openstreetmap.org/export/embed.html?bbox=', $map['embed'] );
+			parse_str( (string) wp_parse_url( $map['embed'], PHP_URL_QUERY ), $query );
+			$this->assertSame( "{$shown_lat},{$shown_lng}", $query['marker'] );
+
+			// West, south, east, north, around the marker and on the globe.
+			list( $west, $south, $east, $north ) = array_map( 'floatval', explode( ',', $query['bbox'] ) );
+			$this->assertLessThan( $east, $west );
+			$this->assertLessThan( $north, $south );
+			$this->assertTrue( $west >= -180 && $east <= 180 && $south >= -90 && $north <= 90 );
+			$this->assertTrue( $west <= (float) $shown_lng && $east >= (float) $shown_lng );
+			$this->assertTrue( $south <= (float) $shown_lat && $north >= (float) $shown_lat );
+		}
+	}
+
+	public function test_page_holds_a_link_and_a_frame_without_an_address(): void {
+		$html = Details::html( $this->event( $this->venue() ) );
+		$this->assertStringContainsString( 'href="https://www.openstreetmap.org/?mlat=33.5931&#038;mlon=-7.6203#map=16/33.5931/-7.6203" rel="nofollow noopener" target="_blank"', $html );
+		$this->assertStringContainsString( 'The map comes from OpenStreetMap and loads when you click.', $html );
+		$this->assertStringContainsString( 'title="Map of City Hall" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" hidden', $html );
+		$this->assertDoesNotMatchRegularExpression( '/<iframe[^>]*\ssrc=/', $html );
+		$this->assertTrue( $this->script_loads() );
+
+		// Reads well on its own, and an awkward name breaks nothing.
+		$text = preg_replace( '/\s+/', ' ', wp_strip_all_tags( $html ) );
+		$this->assertStringContainsString( 'Show map of City Hall (opens in a new tab)', $text );
+		$html = Details::html( $this->event( $this->venue( 1, 2, 'publish', 'The "Old" \'Barn\' & <b>Co</b>' ) ) );
+		$this->assertStringContainsString( 'title="Map of The “Old” ‘Barn’ &amp; Co"', $html );
+		$this->assertStringNotContainsString( '<b>', $html );
+		$this->assertStringContainsString( 'title="Map of 1,2"', Details::html( $this->event( $this->venue( 1, 2, 'publish', '' ) ) ) );
+	}
+
+	public function test_no_map_and_no_script_when_there_is_nothing_to_show(): void {
+		foreach ( array(
+			array( null, null ),
+			array( 33.5, null ),
+			array( null, -7.6 ),
+			array( 0, 0 ),
+			array( '', '' ),
+			array( 90.1, 5 ),
+			array( 5, -180.1 ),
+			array( 'north', 'west' ),
+		) as list( $lat, $lng ) ) {
+			$venue = $this->venue( $lat, $lng );
+			$this->assertNull( VenueMap::position( $venue ) );
+			$this->assertStringNotContainsString( 'openstreetmap', Details::html( $this->event( $venue ) ) );
+		}
+		foreach ( array( 'draft', 'private', 'trash' ) as $status ) {
+			$this->assertStringNotContainsString( 'openstreetmap', Details::html( $this->event( $this->venue( 33.5, -7.6, $status ) ) ), $status );
+		}
+		$venue = $this->venue();
+		$this->assertStringNotContainsString( 'openstreetmap', Details::html( $this->event( $venue, array( 'status' => 'moved_online' ) ) ) );
+		$this->assertStringNotContainsString( 'openstreetmap', Details::html( $this->event( $venue ), true ) );
+		$this->assertStringNotContainsString( 'openstreetmap', Details::html( $this->event( $venue ), false, true, array( 'map' ) ) );
+		$this->assertFalse( $this->script_loads() );
+	}
+
+	public function test_filter_changes_or_removes_the_map(): void {
+		$venue = $this->venue();
+		$event = $this->event( $venue );
+		$seen  = array();
+		$value = '';
+		add_filter(
+			'datelark_venue_map',
+			static function ( ...$args ) use ( &$seen, &$value ) {
+				$seen = $args;
+				return $value;
+			},
+			10,
+			4
+		);
+		$this->assertStringNotContainsString( 'Show map', Details::html( $event ) );
+		$this->assertSame( array( 'link', 'embed', 'service' ), array_keys( $seen[0] ) );
+		$this->assertSame( array( array( 'lat' => 33.5931, 'lng' => -7.6203 ), $venue, $event ), array_slice( $seen, 1 ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+
+		foreach ( array( null, false, 'https://maps.example', array(), array( 'embed' => 'https://maps.example/e' ), array( 'link' => 'javascript:alert(1)' ), array( 'link' => array( 'x' ) ), array( 'link' => '//maps.example' ) ) as $value ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
+			$this->assertStringNotContainsString( 'Show map', Details::html( $event ) );
+		}
+
+		// Another service: named, and its frame is not locked down.
+		$value = array(
+			'link'    => 'https://maps.example/?at=1',
+			'embed'   => 'https://maps.example/embed',
+			'service' => 'Maps <b>&</b> Co',
+		);
+		$html  = Details::html( $event );
+		$this->assertStringContainsString( 'The map comes from Maps &amp; Co and loads', $html );
+		$this->assertStringContainsString( self::FRAME, $html );
+		$this->assertStringNotContainsString( 'sandbox=', $html );
+
+		// No usable frame: a plain link to the map.
+		foreach ( array( '', 'javascript:alert(1)', 'data:text/html,x', 'maps.example/embed' ) as $embed ) {
+			$value = array(
+				'link'  => 'https://maps.example/?at=1',
+				'embed' => $embed,
+			);
+			$html  = Details::html( $event );
+			$this->assertStringContainsString( 'href="https://maps.example/?at=1"', $html );
+			$this->assertStringNotContainsString( self::FRAME, $html );
+			$this->assertStringNotContainsString( 'The map comes from', $html );
+		}
+
+		// Browsers block an http frame in an https page.
+		$value = array(
+			'link'  => 'http://maps.example/',
+			'embed' => 'http://maps.example/embed',
+		);
+		$this->assertStringContainsString( self::FRAME, Details::html( $event ) );
+		$_SERVER['HTTPS'] = 'on';
+		$this->assertStringNotContainsString( self::FRAME, Details::html( $event ) );
+	}
+
+	public function test_venues_screen_shows_which_venues_have_a_position(): void {
+		$columns = VenueList::columns(
+			array(
+				'cb'    => '',
+				'title' => 'Title',
+				'date'  => 'Date',
+			)
+		);
+		$this->assertSame( array( 'cb', 'title', VenueList::COLUMN, 'date' ), array_keys( $columns ) );
+		$this->assertSame( $columns, apply_filters( 'manage_' . PostTypes::VENUE . '_posts_columns', array_diff_key( $columns, array( VenueList::COLUMN => 1 ) ) ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+
+		foreach ( array( 'Yes' => $this->venue(), 'No map position' => $this->venue( null, null ) ) as $text => $venue ) { // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+			ob_start();
+			do_action( 'manage_' . PostTypes::VENUE . '_posts_custom_column', VenueList::COLUMN, $venue ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+			$this->assertStringContainsString( $text, (string) ob_get_clean() );
+		}
+	}
+}

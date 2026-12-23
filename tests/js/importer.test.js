@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
 	actionLabel,
+	countNoPosition,
 	csvCell,
 	notes,
 	reportCsv,
@@ -38,6 +39,18 @@ describe( 'sumSeo', () => {
 				{},
 			] )
 		).toEqual( { yoast: 2, rank_math: 1 } );
+	} );
+} );
+
+describe( 'countNoPosition', () => {
+	it( 'counts venues with no map position', () => {
+		expect(
+			countNoPosition( [
+				{ no_position: true },
+				{ no_position: false },
+				{},
+			] )
+		).toBe( 1 );
 	} );
 } );
 

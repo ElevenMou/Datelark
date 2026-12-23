@@ -26,6 +26,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 
 import {
 	actionLabel,
+	countNoPosition,
 	reportCsv,
 	sumCounts,
 	sumSeo,
@@ -206,6 +207,30 @@ function SeoTexts( { counts } ) {
 			) ) }
 		</ul>
 	);
+}
+
+/**
+ * How many venues have no map position, and what to do about it.
+ *
+ * @param {Object} props       Props.
+ * @param {number} props.count Venues.
+ * @return {Element|null} Line.
+ */
+function NoPosition( { count } ) {
+	return count ? (
+		<p>
+			{ sprintf(
+				/* translators: %d: number of venues. */
+				_n(
+					'%d venue has no map position, so its event pages show no map. You can add one in the venue editor.',
+					'%d venues have no map position, so their event pages show no map. You can add one in the venue editor.',
+					count,
+					'datelark'
+				),
+				count
+			) }
+		</p>
+	) : null;
 }
 
 /**
@@ -681,6 +706,9 @@ function Importer() {
 					<CardBody>
 						<CountsTable counts={ preview.counts } />
 						<SeoTexts counts={ sumSeo( preview.items ) } />
+						<NoPosition
+							count={ countNoPosition( preview.items ) }
+						/>
 						<RepeatingSeries items={ preview.items } />
 						<ItemsToCheck items={ preview.items } />
 						<Button
@@ -702,6 +730,7 @@ function Importer() {
 					<CardBody>
 						<CountsTable counts={ state.counts } />
 						<SeoTexts counts={ state.seo } />
+						<NoPosition count={ state.no_position } />
 						<RepeatingSeries items={ state.items } />
 						<ItemsToCheck items={ state.items } />
 						{ report.length > 0 && (

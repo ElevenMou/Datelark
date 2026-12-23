@@ -390,6 +390,60 @@ final class Meta {
 				array( 'status' => 400 )
 			);
 		}
+		return self::check_position( $prepared_post, $request, $meta );
+	}
+
+	/**
+	 * Refuses half a map position or one that is not on the globe, and turns
+	 * an empty one into a delete of both numbers.
+	 *
+	 * @param \stdClass            $prepared_post Post about to be saved.
+	 * @param \WP_REST_Request     $request       Request; its meta is changed when the position is emptied.
+	 * @param array<string, mixed> $meta          Meta sent.
+	 * @return \stdClass|\WP_Error
+	 */
+	private static function check_position( \stdClass $prepared_post, \WP_REST_Request $request, array $meta ) {
+		$keys = array( '_datelark_lat', '_datelark_lng' );
+		if ( PostTypes::VENUE !== ( $prepared_post->post_type ?? '' ) || ! array_intersect( $keys, array_keys( $meta ) ) ) {
+			return $prepared_post;
+		}
+		$post_id = isset( $prepared_post->ID ) ? (int) $prepared_post->ID : 0;
+		$sent    = array();
+		$saved   = array();
+		foreach ( $keys as $key ) {
+			$saved[ $key ] = $post_id ? get_post_meta( $post_id, $key, true ) : '';
+			$sent[ $key ]  = array_key_exists( $key, $meta ) ? $meta[ $key ] : $saved[ $key ];
+		}
+		list( $lat, $lng ) = array_values( $sent );
+
+		// The REST API gives 0 for a number that was never saved, and the
+		// editor sends all meta back. Values as they were given are left as
+		// they are, so that a venue with no or a broken position still saves.
+		$is_same = static fn( string $key ): bool => is_numeric( $sent[ $key ] ) && (float) $sent[ $key ] === ( is_numeric( $saved[ $key ] ) ? (float) $saved[ $key ] : 0.0 );
+		if ( $is_same( $keys[0] ) && $is_same( $keys[1] ) ) {
+			$request->set_param( 'meta', array_diff_key( $meta, $sent ) );
+			return $prepared_post;
+		}
+
+		$is_empty = static fn( $value ): bool => null === $value || '' === $value || ( is_numeric( $value ) && 0.0 === (float) $value );
+		if ( $is_empty( $lat ) && $is_empty( $lng ) ) {
+			foreach ( $keys as $key ) {
+				unset( $meta[ $key ] );
+				// Null deletes, but WordPress refuses it when no number is saved.
+				if ( is_numeric( $saved[ $key ] ) ) {
+					$meta[ $key ] = null;
+				}
+			}
+			$request->set_param( 'meta', $meta );
+			return $prepared_post;
+		}
+		if ( ! VenueMap::pair( $lat, $lng ) ) {
+			return new \WP_Error(
+				'datelark_invalid_position',
+				__( 'A map position needs a latitude from -90 to 90 and a longitude from -180 to 180.', 'datelark' ),
+				array( 'status' => 400 )
+			);
+		}
 		return $prepared_post;
 	}
 
