@@ -23,6 +23,8 @@ Datelark has a built-in importer that copies your events from The Events Calenda
 
 Keep The Events Calendar installed (deactivated) for a few weeks, so you can go back if needed.
 
+No technical person at your club, school or charity? Datelark's maker can [move your calendar for free](https://datelark.moussasaidi.dev/free-calendar-move.html).
+
 ## What is copied
 
 | From The Events Calendar | Becomes in Datelark |

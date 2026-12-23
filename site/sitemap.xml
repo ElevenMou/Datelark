@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The docs have their own: docs/sitemap-index.xml. Change lastmod only when a page really changes. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+	<url><loc>https://datelark.moussasaidi.dev/</loc><lastmod>2026-12-23</lastmod></url>
+	<url><loc>https://datelark.moussasaidi.dev/the-events-calendar-alternative.html</loc><lastmod>2026-12-23</lastmod></url>
+	<url><loc>https://datelark.moussasaidi.dev/free-recurring-events-wordpress.html</loc><lastmod>2026-12-23</lastmod></url>
+	<url><loc>https://datelark.moussasaidi.dev/move-from-the-events-calendar.html</loc><lastmod>2026-12-23</lastmod></url>
+	<url><loc>https://datelark.moussasaidi.dev/free-calendar-move.html</loc><lastmod>2026-12-23</lastmod></url>
+	<url><loc>https://datelark.moussasaidi.dev/privacy.html</loc><lastmod>2026-12-23</lastmod></url>
+	<url><loc>https://datelark.moussasaidi.dev/terms.html</loc><lastmod>2026-12-21</lastmod></url>
+</urlset>

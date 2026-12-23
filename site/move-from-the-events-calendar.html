@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>How to move from The Events Calendar, with a way back</title>
+	<meta name="description" content="Move your WordPress events from The Events Calendar to another plugin: what to check first, the steps with Datelark, what is not copied, and how to go back.">
+	<link rel="canonical" href="https://datelark.moussasaidi.dev/move-from-the-events-calendar.html">
+	<link rel="icon" type="image/png" href="assets/favicon.png">
+	<meta name="theme-color" content="#ff6c1c">
+
+	<meta property="og:type" content="article">
+	<meta property="og:title" content="How to move from The Events Calendar, with a way back">
+	<meta property="og:description" content="Move your WordPress events from The Events Calendar to another plugin: what to check first, the steps with Datelark, what is not copied, and how to go back.">
+	<meta property="og:url" content="https://datelark.moussasaidi.dev/move-from-the-events-calendar.html">
+	<meta property="og:image" content="https://datelark.moussasaidi.dev/assets/social.png">
+	<meta property="og:image:width" content="1200">
+	<meta property="og:image:height" content="630">
+	<meta property="og:image:alt" content="Datelark: simple, reliable event calendars for WordPress">
+	<meta name="twitter:card" content="summary_large_image">
+
+	<link rel="preload" href="assets/fonts/outfit-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+	<link rel="stylesheet" href="style.css">
+
+	<script type="application/ld+json">
+	{
+		"@context": "https://schema.org",
+		"@type": "Article",
+		"headline": "How to move from The Events Calendar",
+		"description": "Move your WordPress events from The Events Calendar to another plugin: what to check first, the steps with Datelark, what is not copied, and how to go back.",
+		"image": "https://datelark.moussasaidi.dev/assets/social.png",
+		"datePublished": "2026-12-23",
+		"dateModified": "2026-12-23",
+		"mainEntityOfPage": "https://datelark.moussasaidi.dev/move-from-the-events-calendar.html",
+		"author": {
+			"@type": "Person",
+			"name": "Moussa Saidi",
+			"url": "https://github.com/ElevenMou"
+		}
+	}
+	</script>
+	<!-- Cloudflare Web Analytics: cookie-free visit counts, no personal data. -->
+	<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "24295453ea8a48cabe668f20ac566788"}'></script>
+</head>
+<body>
+	<a class="skip-link" href="#main">Skip to content</a>
+
+	<header class="site-header">
+		<div class="wrap header-inner">
+			<a class="brand" href="./">
+				<img src="assets/icon.png" alt="" width="40" height="40">
+				<span>Datelark</span>
+			</a>
+			<nav aria-label="Main">
+				<ul>
+					<li><a href="./#features">Features</a></li>
+					<li><a href="./#switch">Switching</a></li>
+					<li><a href="./#install">Install</a></li>
+					<li><a href="./#pro">Pro</a></li>
+					<li><a href="docs/">Docs</a></li>
+					<li><a href="https://github.com/ElevenMou/Datelark">GitHub</a></li>
+				</ul>
+			</nav>
+		</div>
+	</header>
+
+	<main id="main">
+		<div class="guide-top">
+			<div class="wrap guide-top-inner">
+				<div>
+					<h1>How to move from The Events Calendar</h1>
+					<p class="lead">You can keep your events, your old links and a way back. Here is what to ask of any new plugin, then the steps with Datelark.</p>
+					<p class="small">By Moussa Saidi, who makes Datelark. Last checked 23 December 2026, with Datelark 1.4.1.</p>
+				</div>
+				<img class="lark" src="assets/lark.svg" width="1430" height="1070" alt="">
+			</div>
+		</div>
+
+		<article class="wrap guide">
+			<h2>Six questions for any new plugin</h2>
+			<p>Most of the trouble in a move comes from things nobody asked about first. Ask these whichever plugin you choose:</p>
+			<ol>
+				<li><strong>What happens to repeating events?</strong> They should arrive as one event that repeats. If they arrive as loose dates, you'll edit each one by hand.</li>
+				<li><strong>Do old links still work?</strong> Your event pages are in Google, in newsletters and on posters. Each old address should lead to the matching new page.</li>
+				<li><strong>What about people who subscribed?</strong> Their phones keep asking the old address for updates.</li>
+				<li><strong>Which pages show the old calendar?</strong> Blocks and shortcodes from the old plugin stop working when you turn it off, unless the new one answers them.</li>
+				<li><strong>Do you sell tickets?</strong> Orders and attendees often don't move. Check this one before anything else.</li>
+				<li><strong>Can you go back?</strong> Look for a preview before the import and an undo after it.</li>
+			</ol>
+
+			<h2>Moving to Datelark, step by step</h2>
+			<ol>
+				<li><strong>Make a backup.</strong> The importer only reads your old events, but a backup is always wise. Check that you have WordPress 6.9 and PHP 8.1 or newer under <strong>Tools &gt; Site Health &gt; Info</strong>.</li>
+				<li><strong><a href="docs/getting-started/install/">Install Datelark</a> and leave The Events Calendar on.</strong> Visitors still see the old calendar.</li>
+				<li><strong>Do a dry run.</strong> Go to <strong>Datelark &gt; Import</strong>. You see every event that would be copied and anything worth a look. Nothing is written yet.</li>
+				<li><strong>Import.</strong> If the connection drops, you can continue where it stopped.</li>
+				<li><strong>Compare.</strong> Open a few events and one repeating series, and check their dates. If you add events to the old calendar in the meantime, run the import again.</li>
+				<li><strong>Change the pages on the importer's list.</strong> It tells you which pages keep working and which need a Datelark block.</li>
+				<li><strong>Turn The Events Calendar off.</strong> Datelark now answers at <code>/events/</code>. Try an old event link, and empty your page cache if you use one.</li>
+			</ol>
+			<figure class="wide">
+				<img src="assets/shots/dry-run.webp" width="1622" height="730" loading="lazy" alt="Result of a dry run: Nothing was written. One venue, one organizer and 48 events would be new copies, with an Import now button.">
+				<figcaption>A dry run on a test site with 48 events.</figcaption>
+			</figure>
+			<p>There's also a <a href="docs/switching/checklist/">checklist to tick off</a> in the user guide.</p>
+
+			<h2>What comes along</h2>
+			<div class="table-scroll" role="region" aria-labelledby="copied-caption" tabindex="0">
+				<table>
+					<caption id="copied-caption">Moving from The Events Calendar to Datelark</caption>
+					<thead>
+						<tr><th scope="col">In your old calendar</th><th scope="col">After the move</th></tr>
+					</thead>
+					<tbody>
+						<tr><th scope="row">Events, pictures, venues, organizers, categories, tags</th><td>Copied</td></tr>
+						<tr><th scope="row">Repeating series from the paid version</th><td>One repeating event if the pattern matches the stored dates. If not, all its dates are copied one by one, up to 1,000. The report says which</td></tr>
+						<tr><th scope="row">Search titles and descriptions from Yoast SEO or Rank Math</th><td>Copied</td></tr>
+						<tr><th scope="row">Links to old event pages</th><td>Lead to the new pages, with a permanent redirect</td></tr>
+						<tr><th scope="row">Calendar subscriptions</th><td>Continue with Datelark's feed</td></tr>
+						<tr><th scope="row">Main calendar and list shortcodes</th><td>Keep working, except for a few options</td></tr>
+						<tr><th scope="row">The old plugin's blocks and other shortcodes</th><td>Need replacing. The importer lists the pages, but doesn't look in widgets, theme files or page builder templates</td></tr>
+						<tr><th scope="row">Tickets and RSVPs</th><td>Not copied</td></tr>
+						<tr><th scope="row">Design settings</th><td>Not copied. Datelark uses your theme's fonts and colors</td></tr>
+					</tbody>
+				</table>
+			</div>
+			<p class="small">Links and subscriptions switch over once the old plugin is off. The details are under <a href="docs/switching/redirects/">Old addresses and redirects</a>.</p>
+
+			<h2>If you change your mind</h2>
+			<p>Turn The Events Calendar back on and your old calendar is there, because its events were never changed. In Datelark, <strong>Undo import</strong> removes the copies. Events you've edited since then are kept unless you say otherwise.</p>
+			<p>Undo is available until you click <strong>Keep the import</strong>. I'd wait a few weeks before clicking that or deleting the old plugin.</p>
+
+			<h2>When to wait</h2>
+			<p>Don't move while you're selling tickets through the old plugin, or in the week before your biggest event. Pick a quiet time.</p>
+
+			<h2>Would you rather not do it yourself?</h2>
+			<p>If you run a club, a school, a church or another small organization, <a href="free-calendar-move.html">I can move your calendar for free</a>.</p>
+			<nav class="more" aria-labelledby="more-title">
+				<h2 id="more-title">Read next</h2>
+				<ul>
+					<li><a href="the-events-calendar-alternative.html">Free alternatives to The Events Calendar</a></li>
+					<li><a href="free-recurring-events-wordpress.html">Free recurring events in WordPress</a></li>
+					<li><a href="free-calendar-move.html">Get your calendar moved for free</a></li>
+				</ul>
+			</nav>
+		</article>
+	</main>
+
+	<footer class="site-footer">
+		<div class="wrap">
+			<p class="footer-links"><a href="the-events-calendar-alternative.html">Free alternatives to The Events Calendar</a> &middot; <a href="free-recurring-events-wordpress.html">Free recurring events in WordPress</a> &middot; <a href="move-from-the-events-calendar.html">How to move from The Events Calendar</a> &middot; <a href="free-calendar-move.html">Get your calendar moved for free</a></p>
+			<p class="footer-links"><a href="docs/">Documentation</a> &middot; <a href="terms.html">Terms of sale</a> &middot; <a href="privacy.html">Privacy policy</a> &middot; <a href="https://customers.freemius.com/store/24028">Manage your Pro license</a></p>
+			<p>Datelark is made by Moussa Saidi and licensed GPL-2.0-or-later. The Datelark name and logo are trademarks of Moussa Saidi and are not covered by the code license.</p>
+			<p>Datelark is not affiliated with The Events Calendar or its makers. This page sets no cookies and counts visits anonymously with Cloudflare Web Analytics.</p>
+		</div>
+	</footer>
+</body>
+</html>

@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Free recurring events in WordPress: how to set them up</title>
+	<meta name="description" content="Set up weekly, monthly and yearly recurring events in WordPress for free. Settings for common schedules, how to skip or change one date, and the limits.">
+	<link rel="canonical" href="https://datelark.moussasaidi.dev/free-recurring-events-wordpress.html">
+	<link rel="icon" type="image/png" href="assets/favicon.png">
+	<meta name="theme-color" content="#ff6c1c">
+
+	<meta property="og:type" content="article">
+	<meta property="og:title" content="Free recurring events in WordPress: how to set them up">
+	<meta property="og:description" content="Set up weekly, monthly and yearly recurring events in WordPress for free. Settings for common schedules, how to skip or change one date, and the limits.">
+	<meta property="og:url" content="https://datelark.moussasaidi.dev/free-recurring-events-wordpress.html">
+	<meta property="og:image" content="https://datelark.moussasaidi.dev/assets/social.png">
+	<meta property="og:image:width" content="1200">
+	<meta property="og:image:height" content="630">
+	<meta property="og:image:alt" content="Datelark: simple, reliable event calendars for WordPress">
+	<meta name="twitter:card" content="summary_large_image">
+
+	<link rel="preload" href="assets/fonts/outfit-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+	<link rel="stylesheet" href="style.css">
+
+	<script type="application/ld+json">
+	{
+		"@context": "https://schema.org",
+		"@type": "Article",
+		"headline": "Free recurring events in WordPress",
+		"description": "Set up weekly, monthly and yearly recurring events in WordPress for free. Settings for common schedules, how to skip or change one date, and the limits.",
+		"image": "https://datelark.moussasaidi.dev/assets/social.png",
+		"datePublished": "2026-12-23",
+		"dateModified": "2026-12-23",
+		"mainEntityOfPage": "https://datelark.moussasaidi.dev/free-recurring-events-wordpress.html",
+		"author": {
+			"@type": "Person",
+			"name": "Moussa Saidi",
+			"url": "https://github.com/ElevenMou"
+		}
+	}
+	</script>
+	<!-- Cloudflare Web Analytics: cookie-free visit counts, no personal data. -->
+	<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "24295453ea8a48cabe668f20ac566788"}'></script>
+</head>
+<body>
+	<a class="skip-link" href="#main">Skip to content</a>
+
+	<header class="site-header">
+		<div class="wrap header-inner">
+			<a class="brand" href="./">
+				<img src="assets/icon.png" alt="" width="40" height="40">
+				<span>Datelark</span>
+			</a>
+			<nav aria-label="Main">
+				<ul>
+					<li><a href="./#features">Features</a></li>
+					<li><a href="./#switch">Switching</a></li>
+					<li><a href="./#install">Install</a></li>
+					<li><a href="./#pro">Pro</a></li>
+					<li><a href="docs/">Docs</a></li>
+					<li><a href="https://github.com/ElevenMou/Datelark">GitHub</a></li>
+				</ul>
+			</nav>
+		</div>
+	</header>
+
+	<main id="main">
+		<div class="guide-top">
+			<div class="wrap guide-top-inner">
+				<div>
+					<h1>Free recurring events in WordPress</h1>
+					<p class="lead">Add a weekly class or a monthly meeting once, and let the calendar fill in the dates. This is how it works in Datelark, a free plugin.</p>
+					<div class="actions">
+						<a class="button" href="https://github.com/ElevenMou/Datelark/releases/latest/download/datelark.zip">Download Datelark</a>
+						<a class="button button-line" href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/ElevenMou/Datelark/main/playground/blueprint.json">Try it in your browser</a>
+					</div>
+					<p class="small">By Moussa Saidi, who makes Datelark. Last checked 23 December 2026, with Datelark 1.4.1.</p>
+				</div>
+				<img class="lark" src="assets/lark.svg" width="1430" height="1070" alt="">
+			</div>
+		</div>
+
+		<article class="wrap guide">
+			<h2>Set one up</h2>
+			<ol>
+				<li><a href="docs/getting-started/install/">Install Datelark</a>, then go to <strong>Datelark &gt; Add New Event</strong>.</li>
+				<li>In the <strong>Event details</strong> panel, set when the first date starts and ends.</li>
+				<li>Under <strong>Repeats</strong>, choose Daily, Weekly, Monthly or Yearly. The next dates appear as you choose, so you can check them before anyone sees them.</li>
+				<li>Choose when it ends: never, on a date, or after a number of times. Then publish.</li>
+			</ol>
+			<p>You write the event once. Every date shows in the calendar and has its own page, so you can share a link to the 12th and people see the 12th.</p>
+
+			<h2>Settings for common schedules</h2>
+			<div class="table-scroll" role="region" aria-labelledby="recipes-caption" tabindex="0">
+				<table>
+					<caption id="recipes-caption">What to choose in the Repeat settings</caption>
+					<thead>
+						<tr><th scope="col">You have</th><th scope="col">Choose</th></tr>
+					</thead>
+					<tbody>
+						<tr><th scope="row">A class every Tuesday and Thursday</th><td>Weekly, every 1 week, Tue and Thu</td></tr>
+						<tr><th scope="row">A market every other Saturday</th><td>Weekly, every 2 weeks, Sat</td></tr>
+						<tr><th scope="row">A club meeting on the second Tuesday</th><td>Monthly, a week day of the month, Second, Tuesday</td></tr>
+						<tr><th scope="row">Drinks on the last Friday</th><td>Monthly, a week day of the month, Last, Friday</td></tr>
+						<tr><th scope="row">A newsletter deadline at the end of the month</th><td>Monthly, a day of the month, Last day</td></tr>
+						<tr><th scope="row">A committee that meets every three months</th><td>Monthly, every 3 months</td></tr>
+						<tr><th scope="row">A yearly supper on the fourth Thursday of November</th><td>Yearly, November, Fourth, Thursday</td></tr>
+						<tr><th scope="row">A school-year activity</th><td>Weekly, ends on the last day of school. Then skip the holiday dates</td></tr>
+					</tbody>
+				</table>
+			</div>
+
+			<h2>When one date is different</h2>
+			<div class="beside">
+				<div>
+					<p>This is where a repeating event earns its keep, because real calendars have exceptions.</p>
+					<dl>
+						<dt>There's no class on a holiday</dt>
+						<dd>Click <strong>Skip</strong> next to that date. It leaves the calendar, and you can restore it later.</dd>
+						<dt>One evening is cancelled</dt>
+						<dd>Choose <strong>Edit only this date</strong>, set it to Cancelled and give the reason. People who saved the link see why.</dd>
+						<dt>There's an extra session</dt>
+						<dd>Add an extra date outside the pattern.</dd>
+						<dt>The class moves rooms in March</dt>
+						<dd>Choose <strong>Change this and later dates</strong>. Earlier dates keep the old room.</dd>
+					</dl>
+				</div>
+				<figure>
+					<img src="assets/shots/next-dates.webp" width="278" height="437" loading="lazy" alt="The Next dates list of a Tuesday class. Each date has Skip and Edit only this date. January 19 is missing because it was skipped, and Saturday, January 23 is an extra date.">
+				</figure>
+			</div>
+
+			<h2>What visitors see</h2>
+			<p>The event page says how the event repeats in plain words and lists the next dates. Visitors can add a date to Google Calendar, Outlook or Apple Calendar. They can also subscribe to the whole calendar, and then later changes reach their calendar app too.</p>
+			<figure class="wide">
+				<img src="assets/shots/repeating-event.webp" width="720" height="665" loading="lazy" alt="Event page for Tuesday Yoga: every Tuesday, 8 times, with the next dates, the venue, the organizer, the cost and Add to calendar links.">
+				<figcaption>January 19 was skipped and January 23 was added, so the list goes from the 12th to the 23rd.</figcaption>
+			</figure>
+
+			<h2>The limits</h2>
+			<ul>
+				<li>An event has one pattern. For "the first and third Thursday", make two events.</li>
+				<li>All dates start at the same time and last equally long. If one differs, edit that date. If Tuesday's class is at 6 and Thursday's at 7, make two events.</li>
+				<li>A series can have up to 1,000 dates. One without an end always has its next two years ready.</li>
+			</ul>
+
+			<h2>Other free plugins that do this</h2>
+			<p>Datelark isn't the only one. Events Manager, My Calendar and Event Organiser also include repeating events for free. In The Events Calendar and Sugar Calendar they're part of the paid version. <a href="the-events-calendar-alternative.html">Compare the free versions</a>.</p>
+			<p>If your repeating events are in Events Calendar Pro today, Datelark can copy them, with their repeat pattern where possible. See <a href="move-from-the-events-calendar.html">how to move</a>.</p>
+			<nav class="more" aria-labelledby="more-title">
+				<h2 id="more-title">Read next</h2>
+				<ul>
+					<li><a href="the-events-calendar-alternative.html">Free alternatives to The Events Calendar</a></li>
+					<li><a href="move-from-the-events-calendar.html">How to move from The Events Calendar</a></li>
+					<li><a href="free-calendar-move.html">Get your calendar moved for free</a></li>
+				</ul>
+			</nav>
+		</article>
+	</main>
+
+	<footer class="site-footer">
+		<div class="wrap">
+			<p class="footer-links"><a href="the-events-calendar-alternative.html">Free alternatives to The Events Calendar</a> &middot; <a href="free-recurring-events-wordpress.html">Free recurring events in WordPress</a> &middot; <a href="move-from-the-events-calendar.html">How to move from The Events Calendar</a> &middot; <a href="free-calendar-move.html">Get your calendar moved for free</a></p>
+			<p class="footer-links"><a href="docs/">Documentation</a> &middot; <a href="terms.html">Terms of sale</a> &middot; <a href="privacy.html">Privacy policy</a> &middot; <a href="https://customers.freemius.com/store/24028">Manage your Pro license</a></p>
+			<p>Datelark is made by Moussa Saidi and licensed GPL-2.0-or-later. The Datelark name and logo are trademarks of Moussa Saidi and are not covered by the code license.</p>
+			<p>Datelark is not affiliated with The Events Calendar or its makers. This page sets no cookies and counts visits anonymously with Cloudflare Web Analytics.</p>
+		</div>
+	</footer>
+</body>
+</html>
