@@ -17,7 +17,7 @@ Type a city name in the field to find a zone quickly.
 
 ## What visitors see
 
-- **On your site**, times are shown in the event's own time zone, exactly as you typed them. When that zone is not your site's zone, its name follows the time, for example *9:00 am – 5:00 pm (America/New York)*, so nobody is confused. Datelark does not convert times to each visitor's clock on the page, because for an event in a place, local time is what matters.
+- **On your site**, times are shown in the event's own time zone, exactly as you typed them. When that zone is not your site's zone, its name follows the time, for example *9:00 am – 5:00 pm (America/New York)*, so nobody is confused. This is the case on event pages and, from version 1.4.1, in every calendar view and in the Upcoming Events list. All-day events have no time, so no zone is shown. Datelark does not convert times to each visitor's clock on the page, because for an event in a place, local time is what matters.
 - **In calendar apps**, the "Add to calendar" buttons, .ics files and the subscribe feed carry the exact moment. A visitor in Tokyo who adds your Paris 7 pm event sees it at 3 am Tokyo time, which is correct.
 - For **online events** with people everywhere, say the time zone in the description, for example *7 pm Paris time (CET)*.
 

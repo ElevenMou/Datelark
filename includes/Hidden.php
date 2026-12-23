@@ -83,7 +83,7 @@ final class Hidden {
 	 * @param string    $meta_key Meta key.
 	 */
 	public static function on_meta_change( $meta_id, $post_id, $meta_key ): void {
-		if ( self::META === $meta_key && PostTypes::EVENT === get_post_type( (int) $post_id ) ) {
+		if ( in_array( $meta_key, array( self::META, '_datelark_status' ), true ) && PostTypes::EVENT === get_post_type( (int) $post_id ) ) {
 			Occurrences::flush_cache();
 		}
 	}

@@ -2,7 +2,7 @@
 /**
  * Keeps old event addresses working after a switch from The Events Calendar.
  *
- * Only steps in when a request would otherwise be "not found", so while the
+ * Pages only step in when a request would otherwise be "not found", so while the
  * old plugin is active and serving its own pages nothing changes.
  *
  *   /{single}/{slug}/             ──► the copied event
@@ -12,6 +12,15 @@
  *   /{events}/tag/{slug}/         ──► the tag
  *   /{events}/list|month|…/       ──► the events list
  *   /venue/{slug}/, /organizer/…  ──► the events list
+ *
+ * With ?ical=1 or ?outlook-ical=1 the same addresses were calendar files that
+ * people subscribed to. They go to Datelark's files, also when the page exists,
+ * because a calendar app cannot read a page:
+ *
+ *   /{events}/, /{events}/list|month|…/, /?post_type=tribe_events
+ *                                 ──► the feed of all events
+ *   /{events}/category/{slug}/    ──► that category's feed
+ *   /{single}/{slug}/[{Y-m-d}/]   ──► the .ics file of that event or date
  *
  * The copy is found by its source mark and slug, so no list of addresses is stored.
  *
@@ -34,6 +43,12 @@ final class Redirects {
 	private const VIEWS = array( 'list', 'month', 'today', 'day', 'week', 'photo', 'map', 'upcoming', 'past', 'summary' );
 
 	/**
+	 * Query arguments that asked the old plugin for some of the events only.
+	 * Datelark has no feed for those, and all events would be the wrong answer.
+	 */
+	private const NARROWING = array( 'p', 'page_id', 'name', 'pagename', 's', 'tag', 'tag_id', 'featured', 'tribe-bar-search', 'tribe_venue', 'tribe_organizer' );
+
+	/**
 	 * Registers hooks.
 	 */
 	public static function hooks(): void {
@@ -42,19 +57,173 @@ final class Redirects {
 	}
 
 	/**
-	 * Sends a "not found" request for an old address to its new page.
+	 * Sends a request for an old address to its new page or calendar file.
 	 */
 	public static function maybe_redirect(): void {
-		if ( ! is_404() || ! Importer::redirects_enabled() ) {
+		if ( ! Importer::redirects_enabled() ) {
 			return;
 		}
 		$path   = (string) wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '', PHP_URL_PATH );
 		$status = 301;
-		$url    = self::target( $path, $status );
+		$url    = self::asks_for_old_feed() ? self::feed_target( $path, wp_unslash( $_GET ), $status ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only; values are sanitized where they are used.
+		if ( '' === $url && is_404() ) {
+			$status = 301;
+			$url    = self::target( $path, $status );
+		}
 		if ( '' !== $url ) {
 			wp_safe_redirect( $url, $status, 'Datelark' );
 			exit;
 		}
+	}
+
+	/**
+	 * Whether a request asks for a calendar file the way the old plugin's
+	 * addresses did, and nobody else answers it.
+	 */
+	private static function asks_for_old_feed(): bool {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only.
+		$method = isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_key( $_SERVER['REQUEST_METHOD'] ) : 'get';
+		return ( ! empty( $_GET['ical'] ) || ! empty( $_GET['outlook-ical'] ) )
+			&& in_array( $method, array( 'get', 'head' ), true )
+			&& ! isset( $_GET[ Calendar::QUERY_VAR ] )
+			&& ! is_feed()
+			&& ! post_type_exists( TecSource::EVENT );
+		// phpcs:enable
+	}
+
+	/**
+	 * The new address for an old calendar file, or '' when there is none.
+	 *
+	 * @param string               $path   Request path, such as /events/list/.
+	 * @param array<string, mixed> $query  Query arguments, unslashed.
+	 * @param int                  $status Redirect status; becomes 302 when the address may change back.
+	 */
+	public static function feed_target( string $path, array $query, int &$status = 301 ): string {
+		$slugs = self::slugs();
+		$parts = self::parts( $path );
+		$first = $parts[0] ?? '';
+		$word  = static fn( string $name ): string => is_string( $query[ $name ] ?? null ) ? $query[ $name ] : '';
+
+		$event = $first === $slugs['single'] ? ( $parts[1] ?? '' ) : '';
+		if ( ! $parts ) {
+			$event = sanitize_title( $word( TecSource::EVENT ) );
+		}
+		if ( '' !== $event ) {
+			$url = self::event_target( $event, $parts[2] ?? $word( 'eventDate' ), $status );
+			if ( '' !== $url ) {
+				return add_query_arg( Calendar::QUERY_VAR, '1', $url );
+			}
+			if ( ! $parts ) {
+				return '';
+			}
+		}
+
+		if ( $parts ? $first !== $slugs['events'] : TecSource::EVENT !== $word( 'post_type' ) ) {
+			return '';
+		}
+		foreach ( self::NARROWING as $name ) {
+			if ( ! empty( $query[ $name ] ) ) {
+				return '';
+			}
+		}
+
+		$rest = array_slice( $parts, 1 );
+		$cat  = 'category' === ( $rest[0] ?? '' ) ? array_slice( $rest, 1 ) : array();
+		if ( ! $cat && ! empty( $query[ TecSource::CATEGORY ] ) ) {
+			$cat = self::split( $word( TecSource::CATEGORY ) );
+			$cat = $cat ? $cat : array( '' );
+		}
+		if ( $cat ) {
+			// A category that is gone must not turn into a calendar full of everything.
+			$term = self::category( $cat );
+			return $term ? Feed::url( $term->term_id ) : '';
+		}
+		foreach ( $rest as $i => $part ) {
+			if ( ! self::is_view( $part, $rest[ $i - 1 ] ?? '' ) ) {
+				return '';
+			}
+		}
+		return Feed::url();
+	}
+
+	/**
+	 * The old plugin's words in addresses, as they were at the import.
+	 *
+	 * @return array{single: string, events: string, venue: string, organizer: string}
+	 */
+	private static function slugs(): array {
+		$option = get_option( Importer::REDIRECTS_OPTION, array() );
+		$slugs  = is_array( $option ) && isset( $option['slugs'] ) && is_array( $option['slugs'] ) ? $option['slugs'] : TecSource::slugs();
+		return array(
+			'single'    => (string) ( $slugs['single'] ?? 'event' ),
+			'events'    => (string) ( $slugs['events'] ?? 'events' ),
+			'venue'     => (string) ( $slugs['venue'] ?? 'venue' ),
+			'organizer' => (string) ( $slugs['organizer'] ?? 'organizer' ),
+		);
+	}
+
+	/**
+	 * The parts of a request path, without the site's own folder if WordPress lives in one.
+	 *
+	 * @param string $path Request path.
+	 * @return string[]
+	 */
+	private static function parts( string $path ): array {
+		$home = (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH );
+		if ( '' !== $home && '/' !== $home && str_starts_with( $path, $home ) ) {
+			$path = '/' . substr( $path, strlen( $home ) );
+		}
+		return self::split( rawurldecode( $path ) );
+	}
+
+	/**
+	 * A path as clean slugs.
+	 *
+	 * @param string $path Path, such as music/jazz.
+	 * @return string[]
+	 */
+	private static function split( string $path ): array {
+		return array_map( 'sanitize_title', array_values( array_filter( explode( '/', strtolower( $path ) ), 'strlen' ) ) );
+	}
+
+	/**
+	 * Whether a part of an old list address only says how the events were shown:
+	 * a view, a month, a day or a page number.
+	 *
+	 * @param string $part   Part.
+	 * @param string $before The part before it.
+	 */
+	private static function is_view( string $part, string $before ): bool {
+		return in_array( $part, self::VIEWS, true )
+			|| 'page' === $part
+			|| ( 'page' === $before && ctype_digit( $part ) )
+			|| 1 === preg_match( '/^\d{4}-\d{2}(-\d{2})?$/D', $part );
+	}
+
+	/**
+	 * The category of an old category address, or null.
+	 *
+	 * @param string[] $parts What followed "category": parents first, then the
+	 *                        category, then perhaps a view, date or page number.
+	 */
+	private static function category( array $parts ): ?\WP_Term {
+		while ( $parts ) {
+			$last   = (string) array_pop( $parts );
+			$before = (string) end( $parts );
+			$view   = self::is_view( $last, $before );
+			$term   = get_term_by( 'slug', $last, PostTypes::CATEGORY );
+			if ( $term instanceof \WP_Term ) {
+				$parent = $term->parent ? get_term( $term->parent, PostTypes::CATEGORY ) : null;
+				// A category may be called "list" too: it is one when it stands alone or under its own parent.
+				if ( ! $view || ! $parts || ( $parent instanceof \WP_Term && $parent->slug === $before ) ) {
+					return $term;
+				}
+			}
+			if ( ! $view ) {
+				return null;
+			}
+		}
+		return null;
 	}
 
 	/**
@@ -64,32 +233,21 @@ final class Redirects {
 	 * @param int    $status Redirect status; becomes 302 when the address may change back.
 	 */
 	public static function target( string $path, int &$status = 301 ): string {
-		$option = get_option( Importer::REDIRECTS_OPTION, array() );
-		$slugs  = is_array( $option ) && isset( $option['slugs'] ) && is_array( $option['slugs'] ) ? $option['slugs'] : TecSource::slugs();
-		$single = (string) ( $slugs['single'] ?? 'event' );
-		$events = (string) ( $slugs['events'] ?? 'events' );
-
-		// Drop the site's own folder, if WordPress lives in one.
-		$home = (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH );
-		if ( '' !== $home && '/' !== $home && str_starts_with( $path, $home ) ) {
-			$path = '/' . substr( $path, strlen( $home ) );
-		}
-		$parts = array_values( array_filter( explode( '/', strtolower( rawurldecode( $path ) ) ), 'strlen' ) );
+		$slugs = self::slugs();
+		$parts = self::parts( $path );
 		if ( ! $parts ) {
 			return '';
 		}
-		$parts = array_map( 'sanitize_title', $parts );
 
-		if ( $parts[0] === $single && isset( $parts[1] ) ) {
+		if ( $parts[0] === $slugs['single'] && isset( $parts[1] ) ) {
 			return self::event_target( $parts[1], $parts[2] ?? '', $status );
 		}
 
-		if ( $parts[0] === $events ) {
+		if ( $parts[0] === $slugs['events'] ) {
 			$second = $parts[1] ?? '';
 			if ( 'category' === $second && isset( $parts[2] ) ) {
-				// Nested categories put each parent in the path; the last part is the category.
-				$term = get_term_by( 'slug', end( $parts ), PostTypes::CATEGORY );
-				if ( $term instanceof \WP_Term ) {
+				$term = self::category( array_slice( $parts, 2 ) );
+				if ( $term ) {
 					$link = get_term_link( $term );
 					return is_string( $link ) ? $link : '';
 				}
@@ -103,7 +261,7 @@ final class Redirects {
 				}
 				return self::archive();
 			}
-			if ( in_array( $second, self::VIEWS, true ) || preg_match( '/^\d{4}-\d{2}(-\d{2})?$/', $second ) || 'page' === $second ) {
+			if ( self::is_view( $second, '' ) ) {
 				return self::archive();
 			}
 			return '';
@@ -113,7 +271,7 @@ final class Redirects {
 			return self::series_target( $parts[1] );
 		}
 
-		if ( in_array( $parts[0], array( (string) ( $slugs['venue'] ?? 'venue' ), (string) ( $slugs['organizer'] ?? 'organizer' ) ), true ) && isset( $parts[1] ) ) {
+		if ( in_array( $parts[0], array( $slugs['venue'], $slugs['organizer'] ), true ) && isset( $parts[1] ) ) {
 			return self::archive();
 		}
 		return '';

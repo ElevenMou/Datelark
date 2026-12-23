@@ -14,6 +14,7 @@
  */
 
 use Datelark\Blocks;
+use Datelark\Details;
 use Datelark\Featured;
 use Datelark\Occurrences;
 use Datelark\Permalinks;
@@ -108,18 +109,24 @@ if ( $datelark_box ) {
 				$datelark_date    = Blocks::format_local( $datelark_row->start_local, (string) get_option( 'date_format' ) );
 				$datelark_time    = $datelark_all_day
 					? __( 'All day', 'datelark' )
-					: sprintf(
-						/* translators: 1: start time, 2: end time. */
-						__( '%1$s – %2$s', 'datelark' ),
-						Blocks::format_local( $datelark_row->start_local ),
-						Blocks::format_local( $datelark_row->end_local )
+					: Details::with_zone(
+						sprintf(
+							/* translators: 1: start time, 2: end time. */
+							__( '%1$s – %2$s', 'datelark' ),
+							Blocks::format_local( $datelark_row->start_local ),
+							Blocks::format_local( $datelark_row->end_local )
+						),
+						$datelark_id
 					);
+				$datelark_span = Details::span( $datelark_row );
+				$datelark_days = $datelark_span['end_day'] > $datelark_span['start_day'];
 				// An event behind a password shows its title and date only.
 				$datelark_open  = ! post_password_required( $datelark_id );
 				$datelark_link  = Permalinks::occurrence_url( $datelark_id, $datelark_row->start_local );
 				$datelark_thumb = $datelark_show_img && $datelark_open ? (int) get_post_thumbnail_id( $datelark_id ) : 0;
 				$datelark_star  = Featured::is( $datelark_id );
 				$datelark_off   = 'cancelled' === get_post_meta( $datelark_id, '_datelark_status', true );
+				$datelark_label = Details::status_label( $datelark_id );
 				?>
 				<li class="datelark-list__item<?php echo $datelark_thumb ? ' has-image' : ''; ?><?php echo $datelark_star ? ' is-featured' : ''; ?><?php echo $datelark_off ? ' is-cancelled' : ''; ?>">
 					<?php if ( $datelark_thumb ) : ?>
@@ -127,13 +134,23 @@ if ( $datelark_box ) {
 							<?php echo wp_get_attachment_image( $datelark_thumb, 'medium', false, array( 'alt' => '' ) ); ?>
 						</a>
 					<?php endif; ?>
+					<?php if ( $datelark_days ) : ?>
+						<?php // Several days: the first and the last, each with its own time, as on the event's page. ?>
+						<span class="datelark-list__when">
+							<span class="datelark-list__date"><?php echo Details::when_items( $datelark_row, $datelark_id )[0][1]; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Details::when_items(). ?></span>
+							<?php if ( $datelark_all_day ) : ?>
+								<span class="datelark-list__time"><?php echo esc_html( $datelark_time ); ?></span>
+							<?php endif; ?>
+						</span>
+					<?php else : ?>
 					<time class="datelark-list__when" datetime="<?php echo esc_attr( str_replace( ' ', 'T', $datelark_row->start_local ) ); ?>">
 						<span class="datelark-list__date"><?php echo esc_html( $datelark_date ); ?></span>
 						<span class="datelark-list__time"><?php echo esc_html( $datelark_time ); ?></span>
 					</time>
+					<?php endif; ?>
 					<a class="datelark-list__title" href="<?php echo esc_url( $datelark_link ); ?>">
-						<?php if ( $datelark_off ) : ?>
-							<span class="datelark-month__flag"><?php esc_html_e( 'Cancelled', 'datelark' ); ?></span>
+						<?php if ( '' !== $datelark_label ) : ?>
+							<span class="datelark-month__flag"><?php echo esc_html( $datelark_label ); ?></span>
 						<?php endif; ?>
 						<span class="datelark-list__name"><?php echo esc_html( get_the_title( $datelark_id ) ); ?></span>
 					</a>

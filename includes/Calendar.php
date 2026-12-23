@@ -37,6 +37,14 @@ final class Calendar {
 	);
 
 	/**
+	 * The STATUS in calendar files of the event statuses that are not CONFIRMED.
+	 */
+	public const STATUSES = array(
+		'cancelled' => 'CANCELLED',
+		'postponed' => 'TENTATIVE',
+	);
+
+	/**
 	 * Registers hooks.
 	 */
 	public static function hooks(): void {
@@ -71,7 +79,7 @@ final class Calendar {
 		[ $start, $end ] = self::google_dates( $row );
 		$args            = array(
 			'action'   => 'TEMPLATE',
-			'text'     => self::plain_title( $event_id ),
+			'text'     => self::event_title( $event_id ),
 			'dates'    => $start . '/' . $end,
 			// Line breaks would be stripped from the link, so parts are joined on one line.
 			'details'  => str_replace( "\n\n", ' — ', self::description( $event_id, $row ) ),
@@ -105,7 +113,7 @@ final class Calendar {
 		$args = array(
 			'path'     => '/calendar/action/compose',
 			'rru'      => 'addevent',
-			'subject'  => self::plain_title( $event_id ),
+			'subject'  => self::event_title( $event_id ),
 			'startdt'  => $start,
 			'enddt'    => $end,
 			'allday'   => (int) $row->all_day ? 'true' : 'false',
@@ -283,7 +291,7 @@ final class Calendar {
 			$lines[] = 'DTEND:' . self::utc_stamp( $row->end_utc );
 		}
 
-		$lines[]     = 'SUMMARY:' . self::text( self::plain_title( $event_id ) );
+		$lines[]     = 'SUMMARY:' . self::text( self::event_title( $event_id ) );
 		$description = self::description( $event_id, $row );
 		if ( '' !== $description ) {
 			$lines[] = 'DESCRIPTION:' . self::text( $description );
@@ -293,7 +301,13 @@ final class Calendar {
 			$lines[] = 'LOCATION:' . self::text( $location );
 		}
 		$lines[] = 'URL:' . esc_url_raw( Permalinks::occurrence_url( $event_id, $row->start_local ) );
-		$lines[] = 'STATUS:' . ( 'cancelled' === get_post_meta( $event_id, '_datelark_status', true ) ? 'CANCELLED' : 'CONFIRMED' );
+		$status  = Meta::sanitize_status( get_post_meta( $event_id, '_datelark_status', true ) );
+		$lines[] = 'STATUS:' . ( self::STATUSES[ $status ] ?? 'CONFIRMED' );
+		if ( 'scheduled' !== $status ) {
+			// What the title and the status are without the words added for calendar apps, for importing this file.
+			$lines[] = 'X-DATELARK-STATUS:' . $status;
+			$lines[] = 'X-DATELARK-TITLE:' . self::text( self::plain_title( $event_id ) );
+		}
 		$lines[] = 'END:VEVENT';
 		return $lines;
 	}
@@ -411,6 +425,23 @@ final class Calendar {
 	public static function plain_title( int $event_id ): string {
 		// Decode first, then strip: "&lt;b&gt;" must not come back as a tag.
 		return wp_strip_all_tags( html_entity_decode( get_the_title( $event_id ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+	}
+
+	/**
+	 * The event title for calendar apps. Many do not show the status of an
+	 * event, so its label comes first: "Postponed: Summer fair".
+	 *
+	 * @param int $event_id Event post ID.
+	 */
+	public static function event_title( int $event_id ): string {
+		$title  = self::plain_title( $event_id );
+		$status = Details::status_label( $event_id );
+		return '' === $status ? $title : sprintf(
+			/* translators: 1: event status, such as "Postponed", 2: event title. */
+			_x( '%1$s: %2$s', 'event title in calendar apps', 'datelark' ),
+			$status,
+			$title
+		);
 	}
 
 	/**

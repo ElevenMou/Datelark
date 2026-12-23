@@ -178,6 +178,38 @@ class CalendarTest extends TestCase {
 		$this->assertFalse( Calendar::offers( $id, $row ) );
 	}
 
+	/**
+	 * Each status, its iCalendar value and its word before the title.
+	 *
+	 * @return array<string, array{0: string, 1: string, 2: string}>
+	 */
+	public static function statuses(): array {
+		return array(
+			'scheduled'    => array( 'scheduled', 'CONFIRMED', '' ),
+			'cancelled'    => array( 'cancelled', 'CANCELLED', 'Cancelled: ' ),
+			'postponed'    => array( 'postponed', 'TENTATIVE', 'Postponed: ' ),
+			'moved online' => array( 'moved_online', 'CONFIRMED', 'Moved online: ' ),
+			'sold out'     => array( 'sold_out', 'CONFIRMED', 'Sold out: ' ),
+		);
+	}
+
+	/**
+	 * @dataProvider statuses
+	 *
+	 * @param string $status Event status.
+	 * @param string $value  iCalendar STATUS.
+	 * @param string $prefix Words before the title.
+	 */
+	public function test_every_status_reaches_calendar_apps( string $status, string $value, string $prefix ): void {
+		$id    = $this->event( array( '_datelark_status' => $status ) );
+		$lines = $this->lines( Calendar::ics( $id, $this->row( $id ) ) );
+		$this->assertContains( 'STATUS:' . $value, $lines );
+		$this->assertContains( 'SUMMARY:' . $prefix . 'Bake sale', $lines );
+		$this->assertSame( $prefix . 'Bake sale', $this->query( Calendar::google_url( $id, $this->row( $id ) ) )['text'] );
+		$this->assertSame( $prefix . 'Bake sale', $this->query( Calendar::outlook_url( $id, $this->row( $id ) ) )['subject'] );
+		$this->assertSame( 'Bake sale', Calendar::plain_title( $id ) );
+	}
+
 	public function test_links_are_offered_only_for_public_dates_still_to_come(): void {
 		$id = $this->event();
 		$this->assertTrue( Calendar::offers( $id, $this->row( $id ) ) );

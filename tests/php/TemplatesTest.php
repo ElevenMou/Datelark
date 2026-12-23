@@ -115,6 +115,37 @@ class TemplatesTest extends TestCase {
 		$this->assertNotContains( $other, $this->listed( '/event-category/music/' ) );
 	}
 
+	public function test_protected_events_are_in_no_list_but_keep_their_pages(): void {
+		$open   = $this->event( 'Open', '2027-03-10 19:00:00', '', array( 'Music' ) );
+		$secret = $this->event( 'Secret', '2027-03-11 19:00:00', 'FREQ=WEEKLY;COUNT=3', array( 'Music' ) );
+		$old    = $this->event( 'Old secret', '2027-01-05 19:00:00', '', array( 'Music' ) );
+		foreach ( array( $secret, $old ) as $id ) {
+			wp_update_post(
+				array(
+					'ID'            => $id,
+					'post_password' => 'letmein',
+				)
+			);
+		}
+		$category = (string) wp_parse_url( get_term_link( get_the_terms( $open, PostTypes::CATEGORY )[0] ), PHP_URL_PATH );
+		$this->assertSame( array( $open ), $this->listed( '/events/' ) );
+		$this->assertSame( array(), $this->listed( '/events/past/' ) );
+		$this->assertSame( array( $open ), $this->listed( $category ) );
+		$this->assertSame( array( $open ), $this->listed( '/events/feed/' ) );
+		$this->assertSame( array( $open ), $this->listed( $category . 'feed/' ) );
+
+		add_filter( 'datelark_hide_past_events', '__return_false' );
+		$all = array( $this->listed( '/events/' ), $this->listed( $category ) );
+		remove_filter( 'datelark_hide_past_events', '__return_false' );
+		$this->assertSame( array( array( $open ), array( $open ) ), $all );
+
+		$this->go_to( get_permalink( $secret ) );
+		$this->assertSame( $secret, get_queried_object_id() );
+		$this->go_to( Permalinks::occurrence_url( $secret, '2027-03-18 19:00:00' ) );
+		$this->assertSame( $secret, get_queried_object_id() );
+		$this->assertFalse( is_404() );
+	}
+
 	public function test_feeds_are_not_filtered(): void {
 		$old = $this->event( 'Old', '2027-02-01 10:00:00' );
 		$this->assertContains( $old, $this->listed( '/?post_type=' . PostTypes::EVENT . '&feed=rss2' ) );

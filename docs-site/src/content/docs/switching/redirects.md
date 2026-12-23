@@ -21,7 +21,7 @@ The Events Calendar keeps serving its own pages, **including the events list at 
 | `/event/summer-fair/` | The copied event |
 | `/event/yoga/2027-03-14/` | That date of the copied series, or its own page if you used [Edit only this date](/docs/events/edit-one-date/) |
 | `/event/yoga/all/` | The copied event |
-| `/events/category/music/` | The Datelark category page |
+| `/events/category/music/`, also with `list/`, `month/` or a date after it | The Datelark category page |
 | `/events/tag/outdoor/` | The tag page |
 | `/events/list/`, `/events/month/`, `/events/today/`… | The events list |
 | `/venue/…/`, `/organizer/…/` | The events list |
@@ -30,11 +30,26 @@ If your old plugin used other words in its addresses (set in its settings), Date
 
 A permanent redirect tells Google to move its listing to the new page, so you keep your search ranking. Only a date you [edited on its own](/docs/events/edit-one-date/) or [changed with the later dates](/docs/events/change-later-dates/) gets a temporary redirect (302), because you can undo that change.
 
+## Old subscribe links
+
+Visitors may have subscribed to your calendar with The Events Calendar. Their app keeps asking for the old address, which ends in `?ical=1` or `?outlook-ical=1`. From version 1.4.1, Datelark sends those to its own calendar files, so the subscriptions go on by themselves:
+
+| Old address | Goes to |
+| --- | --- |
+| `/events/?ical=1`, `/events/list/?ical=1`, `/events/month/?ical=1`… | The [feed](/docs/calendar-apps/subscribe-feeds/) of all events |
+| `/events/category/music/?ical=1` | The feed of that category |
+| `/event/summer-fair/?ical=1` | The .ics file of that event |
+| `/event/yoga/2027-03-14/?ical=1` | The .ics file of that date |
+
+An app may show the events as new ones the first time, because the calendar file now comes from another plugin.
+
+There is no feed for one tag, venue, organizer or search, nor for a category that no longer exists. Datelark never sends those to the feed of all events, which would fill someone's calendar with events they did not ask for.
+
 ## Turning redirects off
 
 On the importer's report, untick **Send old event addresses to the new pages (permanent redirects)**. Undoing the import also turns them off, since the pages they point to are gone.
 
-Redirects only step in for addresses that would otherwise be "Page not found", so they never hide a real page of your site.
+Redirects of pages only step in for addresses that would otherwise be "Page not found", so they never hide a real page of your site. Old subscribe links are redirected only while The Events Calendar is off.
 
 ## Old calendar blocks and shortcodes
 

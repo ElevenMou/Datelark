@@ -894,14 +894,16 @@ final class IcsEvents {
 	 * @return array<string, mixed>|string Fields, or the reason to refuse it.
 	 */
 	private static function details( array $raw, string $title, array &$notes ) {
-		$own = sanitize_text_field( self::text( self::value( $raw, 'SUMMARY' ) ) );
+		$own = self::title( $raw );
 		if ( '' === $own && '' === $title ) {
 			return __( 'The title is missing.', 'datelark' );
 		}
 		$description = self::text( self::value( $raw, 'DESCRIPTION' ) );
 		$place       = self::text( self::value( $raw, 'LOCATION' ) );
 		$website     = trim( self::value( $raw, 'URL' ) );
-		$status      = strtoupper( trim( self::value( $raw, 'STATUS' ) ) );
+		$tentative   = 'TENTATIVE' === strtoupper( trim( self::value( $raw, 'STATUS' ) ) );
+		$status      = self::own_status( $raw );
+		$status      = '' === $status && self::is_cancelled( $raw ) ? 'cancelled' : $status;
 		$event       = array(
 			'title'       => '' !== $own ? $own : $title,
 			// Any value but PUBLIC, known or not, means private.
@@ -909,10 +911,10 @@ final class IcsEvents {
 			'description' => self::description( $description ),
 			'categories'  => self::categories( $raw ),
 			'url'         => self::address( $website ),
-			'status'      => 'CANCELLED' === $status ? 'cancelled' : 'scheduled',
+			'status'      => '' !== $status ? $status : 'scheduled',
 		) + self::place( $place, $notes );
 
-		if ( 'TENTATIVE' === $status ) {
+		if ( $tentative && '' === $status ) {
 			$notes[] = __( 'The calendar says it is not confirmed yet. It is shown as a normal event.', 'datelark' );
 		}
 		if ( '' === $event['url'] && '' !== $website ) {
@@ -1073,6 +1075,30 @@ final class IcsEvents {
 	}
 
 	/**
+	 * The status Datelark wrote in its own file, or '' in other files and
+	 * when another program changed the event's status since.
+	 *
+	 * @param array<string, mixed> $raw Event.
+	 */
+	private static function own_status( array $raw ): string {
+		$status = Meta::sanitize_status( trim( self::value( $raw, 'X-DATELARK-STATUS' ) ) );
+		$known  = strtoupper( trim( self::value( $raw, 'STATUS' ) ) );
+		return 'scheduled' !== $status && ( Calendar::STATUSES[ $status ] ?? 'CONFIRMED' ) === $known ? $status : '';
+	}
+
+	/**
+	 * The title of an event. In Datelark's own files without the status in
+	 * front of it, unless another program changed the title since.
+	 *
+	 * @param array<string, mixed> $raw Event.
+	 */
+	private static function title( array $raw ): string {
+		$title = sanitize_text_field( self::text( self::value( $raw, 'SUMMARY' ) ) );
+		$plain = sanitize_text_field( self::text( self::value( $raw, 'X-DATELARK-TITLE' ) ) );
+		return '' !== $plain && '' !== self::own_status( $raw ) && str_ends_with( $title, $plain ) ? $plain : $title;
+	}
+
+	/**
 	 * A result with nothing in it yet.
 	 *
 	 * @param array<string, mixed> $raw Event.
@@ -1082,7 +1108,7 @@ final class IcsEvents {
 		return array(
 			'row'      => $raw['line'],
 			'event'    => null,
-			'title'    => sanitize_text_field( self::text( self::value( $raw, 'SUMMARY' ) ) ),
+			'title'    => self::title( $raw ),
 			'notes'    => array(),
 			'error'    => '',
 			'changes'  => array(),

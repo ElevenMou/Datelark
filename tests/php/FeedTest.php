@@ -114,6 +114,16 @@ class FeedTest extends TestCase {
 		$this->assertStringContainsString( 'New name', Feed::build() );
 	}
 
+	public function test_a_new_status_alone_refreshes_the_cached_feed(): void {
+		$id = $this->event( 'Fair', '2027-03-10 19:00:00' );
+		$this->assertStringContainsString( 'SUMMARY:Fair', Feed::build() );
+		// Without saving the event, as WP-CLI and other plugins do.
+		update_post_meta( $id, '_datelark_status', 'postponed' );
+		$feed = Feed::build();
+		$this->assertStringContainsString( 'SUMMARY:Postponed: Fair', $feed );
+		$this->assertStringContainsString( 'STATUS:TENTATIVE', $feed );
+	}
+
 	public function test_feed_addresses_are_routed_to_the_feed(): void {
 		$this->assertSame( home_url( '/events/feed/datelark-ics/' ), Feed::url() );
 		$this->go_to( Feed::url() );

@@ -5,7 +5,7 @@ Tags: events, calendar, event calendar, recurring events, ical
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.4.0
+Stable tag: 1.4.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -139,17 +139,17 @@ Datelark's code is free software under the GPL. The Datelark name and logo are t
 
 == Changelog ==
 
-= 1.4.0 =
-* New: import events from a CSV file or a calendar file (.ics), under Datelark > Import > From a file, with a dry run and an undo for each import. An unknown time zone or unreadable date is refused with the reason.
-* New: "Change this and later dates" changes a repeating event from one date on.
-* New: a reason for a cancelled, postponed, moved or sold out event, shown on its page.
-* New: "Hide from lists" leaves an event out of calendars, lists and feeds. Its page still works by link.
-* Importer: reasons and hidden events from The Events Calendar are copied. Run the import again to add them to copies you have not edited.
-* Fixed: view buttons added by an add-on wrap on small phones.
+= 1.4.1 =
+* Fixed: calendar subscriptions made with The Events Calendar go on after the switch. Old addresses with ?ical=1 now lead to the matching Datelark feed or .ics file.
+* Fixed: postponed, moved online and sold out events are labelled in every calendar view and list, and in calendar apps, not only on their own page.
+* Fixed: the Upcoming Events list shows the last day of an event over several days.
+* Fixed: calendars and lists name the time zone of an event that is not in the site's own zone.
+* Fixed: password-protected events are left out of the events page, category pages and RSS feeds.
+* Fixed: the occurrences REST route gives every status.
 
 Older versions and changes for developers are in changelog.txt.
 
 == Upgrade Notice ==
 
-= 1.4.0 =
-Import events from CSV and .ics files, change a repeating event from one date on, say why an event is cancelled, and hide events from lists. Your events and their addresses stay as they are.
+= 1.4.1 =
+Calendar subscriptions made with The Events Calendar go on working. Postponed, moved and sold out events are labelled everywhere, lists show the last day of longer events, and password-protected events no longer show on the events page.

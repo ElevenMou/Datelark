@@ -39,7 +39,7 @@ You can share these addresses anywhere, for example in a newsletter.
 
 - Every **published** event date from **30 days ago to 12 months ahead**, up to 500 dates.
 - Each date with its title, time (exact moment, correct in every time zone), place, description and a link to its page.
-- Cancelled events marked as cancelled.
+- From version 1.4.1, the [status](/docs/events/status/) before the title when an event is cancelled, postponed, moved online or sold out, for example *Cancelled: Yoga class*.
 - Never drafts, private, scheduled or password-protected events.
 
 ## How often apps update
@@ -51,6 +51,10 @@ The feed asks apps to check again every **6 hours**. Each app decides for itself
 - **Google Calendar** checks on its own schedule, which can take **12 to 24 hours** or more. This is a Google limit; nothing on your site can speed it up.
 
 So a change you make now can take a while to show in a visitor's app. The event page on your site is always up to date.
+
+## People who subscribed with The Events Calendar
+
+If you [switched from The Events Calendar](/docs/switching/redirects/#old-subscribe-links), people who subscribed to your calendar back then keep getting your events. Their old address is sent to the matching Datelark feed.
 
 ## Testing your feed
 
