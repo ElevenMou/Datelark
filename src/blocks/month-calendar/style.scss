@@ -74,6 +74,26 @@
 		}
 	}
 
+	// The search box and the date field, side by side where there is room.
+	&__tools {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 1.5em;
+
+		form {
+			flex: 1 1 14em;
+			margin-block-end: 1em;
+		}
+
+		input {
+			flex-basis: 7em;
+		}
+
+		[type="date"] {
+			flex: 0 1 auto;
+		}
+	}
+
 	&__body[aria-busy="true"] {
 		opacity: 0.6;
 		transition: opacity 0.2s;

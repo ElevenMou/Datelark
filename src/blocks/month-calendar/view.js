@@ -32,6 +32,38 @@ const isSpecialClick = ( event ) =>
 	event.shiftKey ||
 	event.altKey;
 
+/**
+ * Shows an address in place through the router, or loads it if that fails.
+ *
+ * @param {string} href    Address.
+ * @param {Object} context The calendar's context.
+ * @return {boolean} True when the calendar changed in place.
+ */
+function* visit( href, context ) {
+	context.loading = true;
+	try {
+		const { actions } = yield import( '@wordpress/interactivity-router' );
+		// The calendar makes its own announcement ("Now showing …").
+		yield actions.navigate( href, { screenReaderAnnouncement: false } );
+		return true;
+	} catch {
+		window.location.assign( href );
+		return false;
+	} finally {
+		context.loading = false;
+	}
+}
+
+/**
+ * Waits until the router has put the new region on the page, a frame later.
+ *
+ * @return {Promise<void>} Resolves after the next frame.
+ */
+const nextFrame = () =>
+	new Promise( ( resolve ) =>
+		window.requestAnimationFrame( () => window.setTimeout( resolve ) )
+	);
+
 const { state } = store( 'datelark/month', {
 	actions: {
 		go: withSyncEvent( function* ( event ) {
@@ -55,37 +87,52 @@ const { state } = store( 'datelark/month', {
 						.closest( '.datelark-month' )
 						?.querySelector( '.datelark-month__title' )
 				: null;
-			context.loading = true;
-			try {
-				const { actions } =
-					yield import( '@wordpress/interactivity-router' );
-				// The calendar makes its own announcement ("Now showing …").
-				yield actions.navigate( url.href, {
-					screenReaderAnnouncement: false,
-				} );
-			} catch {
-				window.location.assign( url.href );
-				return;
-			} finally {
-				context.loading = false;
-			}
-
-			if ( ! url.hash && ! heading ) {
+			const changed = yield* visit( url.href, context );
+			if ( ! changed || ( ! url.hash && ! heading ) ) {
 				return;
 			}
-			// Move focus once the new region is on the page (the router
-			// renders it a frame later): "+2 more" leads to a day in the list.
-			yield new Promise( ( resolve ) =>
-				window.requestAnimationFrame( () =>
-					window.setTimeout( resolve )
-				)
-			);
+			// Move focus once the new region is on the page: "+2 more" leads
+			// to a day in the list.
+			yield nextFrame();
 			const target = url.hash
 				? document.getElementById(
 						decodeURIComponent( url.hash.slice( 1 ) )
 					)
 				: heading;
 			target?.focus();
+		} ),
+		/**
+		 * "Go to date": opens the date's month, or its day in the day view.
+		 * The browser checks the date before this runs, unless the page turned
+		 * that off or the browser shows a text field: then only a date counts.
+		 */
+		goToDate: withSyncEvent( function* ( event ) {
+			event.preventDefault();
+			const form = event.target;
+			const context = getContext();
+			// The newest page's: the view or month may have changed in place.
+			const { base, arg, home, now } = state.calendars[ context.id ].goto;
+			// The month of the date, or the whole date in the day view.
+			const target = form
+				.querySelector( '[type="date"]' )
+				.value.slice( 0, now.length );
+			if ( ! /^\d{4}-\d\d/.test( target ) ) {
+				return;
+			}
+			// Empty again, so it never disagrees with the calendar.
+			form.reset();
+			if ( target === now ) {
+				// Already there: say so again.
+				context.announcement = '';
+				yield nextFrame();
+				context.announcement = context.lastAnnounce;
+				return;
+			}
+			const url = new URL( base, window.location.href );
+			if ( target !== home ) {
+				url.searchParams.set( arg, target );
+			}
+			yield* visit( url.href, context );
 		} ),
 		*prefetch() {
 			const { ref } = getElement();

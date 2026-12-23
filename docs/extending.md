@@ -255,6 +255,20 @@ The free box also hides itself with CSS when the page has a
 `.datelark-filter` with an `.is-search` field in it, as Datelark Pro's filter bar
 does.
 
+## Go to date
+
+From 1.5, the Event Calendar block has a "Show date field" setting
+(`showDateField`, false when the attribute is missing; the default variation sets
+it to true). `[datelark_calendar]` has the field only with `jump="yes"`.
+
+The form sends the date in the calendar's own argument: `datelark_month_<id>`, or
+`datelark_day_<id>` in the day view. A month argument may hold a whole date, such
+as `datelark_month=2027-03-14`. Datelark then redirects (302) to the month's
+normal address, `datelark_month=2027-03`. Months outside the calendar's range go
+to its first or last month.
+
+An add-on's own view replaces the block, so it has no date field.
+
 ## Event details
 
 ### `datelark_event_details_rows` (filter)
