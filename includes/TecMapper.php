@@ -143,21 +143,7 @@ final class TecMapper {
 		}
 
 		$status = self::status( self::first( $meta, '_tribe_events_status' ) );
-		$reason = trim( wp_strip_all_tags( self::first( $meta, '_tribe_events_status_reason' ) ) );
-		if ( 'scheduled' !== $status && '' !== $reason ) {
-			$warnings[] = self::warning(
-				'status_reason',
-				sprintf(
-					/* translators: %s: the reason the site owner gave for cancelling or postponing the event. */
-					__( 'Reason given for the change of status: %s. Datelark has no field for it, so add it to the description if visitors need it.', 'datelark' ),
-					$reason
-				)
-			);
-		}
-
-		if ( self::is_yes( self::first( $meta, '_EventHideFromUpcoming' ) ) ) {
-			$warnings[] = self::warning( 'hidden', __( 'The event was hidden from event lists. Datelark has no such setting, so it shows in lists.', 'datelark' ) );
-		}
+		$reason = sanitize_text_field( self::first( $meta, '_tribe_events_status_reason' ) );
 
 		$thumbnail = absint( self::first( $meta, '_thumbnail_id' ) );
 
@@ -175,6 +161,13 @@ final class TecMapper {
 		) + $rule;
 		if ( self::is_yes( self::first( $meta, '_tribe_featured' ) ) ) {
 			$fields[ Featured::META ] = true;
+		}
+		// Like featured, only set when used, so every other copy keeps its fingerprint.
+		if ( 'scheduled' !== $status && '' !== $reason ) {
+			$fields['_datelark_status_reason'] = $reason;
+		}
+		if ( self::is_yes( self::first( $meta, '_EventHideFromUpcoming' ) ) ) {
+			$fields[ Hidden::META ] = true;
 		}
 		if ( $thumbnail ) {
 			$fields['_thumbnail_id'] = $thumbnail;

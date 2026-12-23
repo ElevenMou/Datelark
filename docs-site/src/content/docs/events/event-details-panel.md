@@ -61,11 +61,13 @@ Details: [Venues](/docs/events/venues/), [Organizers](/docs/events/organizers/),
 | Field | What it does |
 | --- | --- |
 | **Status** | Scheduled, Cancelled, Postponed, Moved online or Sold out |
+| **Reason** (from 1.4) | Why the status changed, shown after it on the event page. Only there when the status is not Scheduled |
 | **Featured event** | Adds a "Featured" label in lists and calendars |
+| **Hide from lists** (from 1.4) | Leaves the event out of calendars, lists and feeds; its page still works |
 | **Cost** | Free text, shown as typed: "Free", "€10", "$5 to $15" |
 | **Event website** | A link to tickets or the event's own site |
 
-Details: [Event status](/docs/events/status/), [Featured events](/docs/events/featured/), [Cost, tickets and the event website](/docs/events/cost-and-website/).
+Details: [Event status](/docs/events/status/), [Featured events](/docs/events/featured/), [Hide an event from lists](/docs/events/visibility/#hide-an-event-from-lists), [Cost, tickets and the event website](/docs/events/cost-and-website/).
 
 ![The Status, tickets and links part of the panel: status, Featured event, cost and event website](../../../assets/screens/panel-status.png)
 

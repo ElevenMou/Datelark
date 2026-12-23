@@ -23,9 +23,17 @@ Search engines get the same information in the event data (see [Event data for G
 
 ![An event page with the Cancelled label above its details](../../../assets/screens/event-cancelled.png)
 
+## Say why
+
+From version 1.4, a **Reason** field appears under **Status** as soon as you choose anything but **Scheduled**. It is optional. What you type is shown after the status on the event page, for example:
+
+> **Cancelled**: the teacher is ill
+
+If you set the status back to **Scheduled**, the reason disappears from the page. Datelark keeps the text, so it is there again if you need it. On a password-protected event, the reason stays hidden until the password is typed, like the other details.
+
 ## Status of a repeating event
 
-The status applies to **all** dates of the event. To change the status of one date only, for example cancel one session, use [Edit only this date](/docs/events/edit-one-date/) and set the status on that copy.
+The status applies to **all** dates of the event. To change the status of one date only, for example cancel one session, use [Edit only this date](/docs/events/edit-one-date/) and set the status, and the reason, on that copy.
 
 ## Postponed to a known date
 

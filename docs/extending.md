@@ -100,6 +100,19 @@ is featured, and `Datelark\Featured::label_html()` prints the label, with the
 class `datelark-featured`; lists and calendars also put `is-featured` on the
 event's item, so themes can restyle both.
 
+### Events hidden from lists
+
+An event with "Hide from lists" on has the boolean meta `_datelark_hidden`
+(stored as `"1"`, kept in revisions, in the REST API). Every occurrence query
+leaves it out, whatever the arguments, and so do the events archive, category
+pages and feeds. There is no argument to bring it back. Its own page, dated
+pages, `.ics` link and Google event data keep working.
+`Datelark\Hidden::is( int $event_id ): bool` tells whether one event is
+hidden. An add-on that lists events with a query of its own, instead of
+`Occurrences::between()`, has to leave hidden events out itself: call
+`Datelark\Hidden::leave_out( WP_Query $query )` before the query runs, for
+example on `pre_get_posts`.
+
 ### `Occurrences::between()` and `Occurrences::count_between()`
 
 ```php
@@ -108,7 +121,7 @@ Datelark\Occurrences::count_between( string $start_utc, string $end_utc, array $
 ```
 
 Published, public occurrences that overlap the UTC range, oldest first, with
-the `$args` above. Each row is an object with `id`, `event_id`, `start_utc`,
+the `$args` above, without events hidden from lists. Each row is an object with `id`, `event_id`, `start_utc`,
 `end_utc`, `start_local`, `end_local`, `all_day` and `post_title`. Results are
 cached and cleared whenever an event, category or venue changes.
 

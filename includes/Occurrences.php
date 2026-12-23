@@ -357,6 +357,7 @@ final class Occurrences {
 
 	/**
 	 * Published occurrences that overlap a UTC range, joined with their event.
+	 * Protected events and events hidden from lists are left out.
 	 *
 	 * @param string               $start_utc Range start, Y-m-d H:i:s UTC.
 	 * @param string               $end_utc   Range end, Y-m-d H:i:s UTC.
@@ -535,9 +536,11 @@ final class Occurrences {
 		$joins = '';
 		// Public events only: a password-protected event is left out of every
 		// calendar and feed, whoever is looking (see Visibility::is_public()).
+		// So is an event its owner hides from lists (see Hidden).
 		$where = array(
 			"p.post_status = 'publish'",
 			"p.post_password = ''",
+			$wpdb->prepare( "NOT EXISTS (SELECT 1 FROM %i h WHERE h.post_id = p.ID AND h.meta_key = %s AND h.meta_value = '1')", $wpdb->postmeta, Hidden::META ),
 			$wpdb->prepare( 'o.start_utc < %s', $end_utc ),
 			$wpdb->prepare( 'o.end_utc >= %s', $start_utc ),
 		);
@@ -650,7 +653,7 @@ final class Occurrences {
 	}
 
 	/**
-	 * Published event IDs for the events lists, in list order.
+	 * Published event IDs for the events lists, in list order, without events hidden from lists.
 	 *
 	 * Upcoming: events with a date that has not ended, soonest next date first.
 	 * Past: events whose dates have all ended, most recently ended first.
@@ -676,10 +679,10 @@ final class Occurrences {
 		$table = Installer::occurrences_table();
 		if ( $past ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- cached below; the table name is ours.
-			$ids = $wpdb->get_col( $wpdb->prepare( "SELECT o.event_id FROM %i o INNER JOIN %i p ON p.ID = o.event_id AND p.post_status = 'publish' GROUP BY o.event_id HAVING MAX(o.end_utc) < %s ORDER BY MAX(o.end_utc) DESC, o.event_id DESC", $table, $wpdb->posts, $now ) );
+			$ids = $wpdb->get_col( $wpdb->prepare( "SELECT o.event_id FROM %i o INNER JOIN %i p ON p.ID = o.event_id AND p.post_status = 'publish' AND NOT EXISTS (SELECT 1 FROM %i h WHERE h.post_id = p.ID AND h.meta_key = %s AND h.meta_value = '1') GROUP BY o.event_id HAVING MAX(o.end_utc) < %s ORDER BY MAX(o.end_utc) DESC, o.event_id DESC", $table, $wpdb->posts, $wpdb->postmeta, Hidden::META, $now ) );
 		} else {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- cached below; the table name is ours.
-			$ids = $wpdb->get_col( $wpdb->prepare( "SELECT o.event_id FROM %i o INNER JOIN %i p ON p.ID = o.event_id AND p.post_status = 'publish' WHERE o.end_utc >= %s GROUP BY o.event_id ORDER BY MIN(o.start_utc) ASC, o.event_id ASC", $table, $wpdb->posts, $now ) );
+			$ids = $wpdb->get_col( $wpdb->prepare( "SELECT o.event_id FROM %i o INNER JOIN %i p ON p.ID = o.event_id AND p.post_status = 'publish' AND NOT EXISTS (SELECT 1 FROM %i h WHERE h.post_id = p.ID AND h.meta_key = %s AND h.meta_value = '1') WHERE o.end_utc >= %s GROUP BY o.event_id ORDER BY MIN(o.start_utc) ASC, o.event_id ASC", $table, $wpdb->posts, $wpdb->postmeta, Hidden::META, $now ) );
 		}
 		$ids = array_map( 'intval', (array) $ids );
 

@@ -245,12 +245,14 @@ class TecMapperTest extends TestCase {
 		$mapped = $this->event(
 			array(
 				'_tribe_events_status'        => 'canceled',
-				'_tribe_events_status_reason' => 'The hall flooded',
+				'_tribe_events_status_reason' => ' The <b>hall</b> flooded ',
 			)
 		);
 		$this->assertSame( 'cancelled', $mapped['meta']['_datelark_status'] );
-		$this->assertContains( 'status_reason', $this->codes( $mapped ) );
-		$this->assertStringContainsString( 'The hall flooded', $mapped['warnings'][0]['message'] );
+		$this->assertSame( 'The hall flooded', $mapped['meta']['_datelark_status_reason'] );
+		$this->assertSame( array(), $this->codes( $mapped ) );
+		$this->assertArrayNotHasKey( '_datelark_status_reason', $this->event( array( '_tribe_events_status' => 'canceled' ) )['meta'], 'No reason: nothing written.' );
+		$this->assertArrayNotHasKey( '_datelark_status_reason', $this->event( array( '_tribe_events_status_reason' => 'Left over' ) )['meta'], 'Not for an event that goes ahead.' );
 	}
 
 	public function test_postponed_status(): void {
@@ -277,14 +279,16 @@ class TecMapperTest extends TestCase {
 		$this->assertContains( 'venue_missing', $this->codes( $mapped ) );
 	}
 
-	public function test_hidden_flag_is_reported_and_featured_is_copied(): void {
+	public function test_hidden_and_featured_flags_are_copied(): void {
 		$mapped = $this->event(
 			array(
 				'_EventHideFromUpcoming' => 'yes',
 				'_tribe_featured'        => '1',
 			)
 		);
-		$this->assertSame( array( 'hidden' ), $this->codes( $mapped ) );
+		$this->assertSame( array(), $this->codes( $mapped ) );
+		$this->assertTrue( $mapped['meta']['_datelark_hidden'] );
+		$this->assertArrayNotHasKey( '_datelark_hidden', $this->event()['meta'], 'Not hidden: nothing written.' );
 		$this->assertTrue( $mapped['meta']['_datelark_featured'] );
 		$this->assertArrayNotHasKey( '_datelark_featured', $this->event()['meta'], 'Not featured: nothing written.' );
 	}

@@ -33,7 +33,7 @@ Each tab shows how many events it holds.
 
 Click **When** or **Venue** at the top of the column to sort by event date or venue.
 
-Featured events show **— Featured** after their title.
+Featured events show **— Featured** after their title, and events [hidden from lists](/docs/events/visibility/#hide-an-event-from-lists) show **— Hidden from lists** (from 1.4).
 
 ## Row actions
 
