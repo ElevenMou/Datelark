@@ -161,7 +161,7 @@ final class ImportScreen {
 		if ( ! file_exists( $asset_file ) ) {
 			return;
 		}
-		$asset = require $asset_file;
+		$asset  = require $asset_file;
 		$handle = 'datelark-' . $name;
 		wp_enqueue_script( $handle, DATELARK_URL . 'build/admin/' . $name . '.js', $asset['dependencies'], $asset['version'], array( 'in_footer' => true ) );
 		wp_set_script_translations( $handle, 'datelark' );

@@ -369,11 +369,13 @@ final class FileImport {
 
 		$source = self::source( $event );
 		if ( isset( $seen[ $source ] ) ) {
-			$read['error'] = '' !== $event['id']
+			if ( '' !== $event['id'] ) {
 				/* translators: %d: row number. */
-				? sprintf( __( 'Row %d has the same ID. Only that row is imported.', 'datelark' ), $seen[ $source ] )
+				$read['error'] = sprintf( __( 'Row %d has the same ID. Only that row is imported.', 'datelark' ), $seen[ $source ] );
+			} else {
 				/* translators: %d: row number. */
-				: sprintf( __( 'Row %d has the same title and start. Only that row is imported.', 'datelark' ), $seen[ $source ] );
+				$read['error'] = sprintf( __( 'Row %d has the same title and start. Only that row is imported.', 'datelark' ), $seen[ $source ] );
+			}
 			return $read;
 		}
 		$seen[ $source ] = $row;
@@ -721,11 +723,11 @@ final class FileImport {
 	 *
 	 * @param string                $type   Post type.
 	 * @param array<string, string> $fields Name, and for a venue its address parts.
-	 * @param bool                  $public Whether the event that uses it is shown.
+	 * @param bool                  $shown  Whether the event that uses it is shown.
 	 * @param string                $run    Run ID.
 	 * @return int ID, or 0 without a name.
 	 */
-	private static function contact( string $type, array $fields, bool $public, string $run ): int {
+	private static function contact( string $type, array $fields, bool $shown, string $run ): int {
 		$name = $fields['name'];
 		unset( $fields['name'] );
 		if ( '' === $name ) {
@@ -747,7 +749,7 @@ final class FileImport {
 			wp_slash(
 				array(
 					'post_type'   => $type,
-					'post_status' => $public ? 'publish' : 'draft',
+					'post_status' => $shown ? 'publish' : 'draft',
 					'post_title'  => $name,
 					'post_author' => get_current_user_id(),
 					'meta_input'  => $meta,

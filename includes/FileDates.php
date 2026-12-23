@@ -30,7 +30,7 @@ final class FileDates {
 	/**
 	 * Works out from every date in the file whether the day or the month comes first.
 	 *
-	 * @param iterable<string> $cells Date cells.
+	 * @param iterable $cells Date cells, as text.
 	 * @return array{order: string, unclear: bool, example: string} Order "" when it does not matter or is unclear.
 	 */
 	public static function order( iterable $cells ): array {
@@ -170,7 +170,7 @@ final class FileDates {
 			return sprintf( __( 'The date "%s" has a year of two digits. Write all four.', 'datelark' ), $day );
 		}
 
-		// "30 May 2026", "30-May-2026", "Sat, May 30th, 2026".
+		// A month by name, such as 30 May 2026 or Sat, May 30th, 2026.
 		$plain = strtolower( (string) preg_replace( '/^(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?,?\s+/i', '', $day ) );
 		$found = array();
 		if ( preg_match( '/^(\d{1,2})(?:st|nd|rd|th)?[\s.\-]+([a-z]{3,9})\.?,?[\s\-]+(\d{4})$/', $plain, $found ) ) {

@@ -126,10 +126,11 @@ final class FileImportRest {
 		$file  = $request->get_file_params()['file'] ?? null;
 		$error = is_array( $file ) && is_int( $file['error'] ?? null ) ? $file['error'] : UPLOAD_ERR_NO_FILE;
 		if ( UPLOAD_ERR_OK !== $error ) {
-			$message = in_array( $error, array( UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE ), true )
+			$message = __( 'The file did not arrive. Choose it again.', 'datelark' );
+			if ( in_array( $error, array( UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE ), true ) ) {
 				/* translators: %s: size, such as "2 MB". */
-				? sprintf( __( 'This file is bigger than this site accepts (%s). Split it into smaller files.', 'datelark' ), size_format( wp_max_upload_size() ) )
-				: __( 'The file did not arrive. Choose it again.', 'datelark' );
+				$message = sprintf( __( 'This file is bigger than this site accepts (%s). Split it into smaller files.', 'datelark' ), size_format( wp_max_upload_size() ) );
+			}
 			return new \WP_Error( 'datelark_file_upload', $message, array( 'status' => 400 ) );
 		}
 		// Only a file PHP itself received in this request, never a path from the request.
