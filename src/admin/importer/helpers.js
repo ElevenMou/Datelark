@@ -70,6 +70,16 @@ export function sumSeo( items ) {
 }
 
 /**
+ * Counts the venues whose copy has no map position.
+ *
+ * @param {Array} items Report items.
+ * @return {number} Venues.
+ */
+export function countNoPosition( items ) {
+	return items.filter( ( item ) => item.no_position ).length;
+}
+
+/**
  * What the report says about one item: its repeat rule, then its warnings.
  *
  * @param {Object} row Report item or row.

@@ -29,14 +29,26 @@ final class Directions {
 	private const MAX_LENGTH = 2048;
 
 	/**
+	 * Whether visitors are led to the venue: it is published, and the event
+	 * has not moved online. The map follows the same rule.
+	 *
+	 * @param int $venue_id Venue post ID.
+	 * @param int $event_id Event post ID.
+	 */
+	public static function applies( int $venue_id, int $event_id ): bool {
+		return 'publish' === get_post_status( $venue_id ) && 'moved_online' !== get_post_meta( $event_id, '_datelark_status', true );
+	}
+
+	/**
 	 * The address of the directions link, or '' for no link: the venue is not
-	 * published or has no real address, or the event has moved online.
+	 * published or has neither a real address nor a map position, or the event
+	 * has moved online.
 	 *
 	 * @param int $venue_id Venue post ID.
 	 * @param int $event_id Event post ID.
 	 */
 	public static function url( int $venue_id, int $event_id ): string {
-		if ( 'publish' !== get_post_status( $venue_id ) || 'moved_online' === get_post_meta( $event_id, '_datelark_status', true ) ) {
+		if ( ! self::applies( $venue_id, $event_id ) ) {
 			return '';
 		}
 		// A region or a country alone is not a place to go to.
@@ -44,14 +56,18 @@ final class Directions {
 		foreach ( array( '_datelark_address', '_datelark_city', '_datelark_postcode' ) as $key ) {
 			$place .= trim( (string) get_post_meta( $venue_id, $key, true ) );
 		}
-		if ( '' === $place ) {
-			return '';
-		}
-
-		$address     = Fields::venue_address( $venue_id );
-		$destination = trim( Calendar::plain_title( $venue_id ) . ', ' . $address, ', ' );
-		if ( strlen( self::BASE . rawurlencode( $destination ) ) > self::MAX_LENGTH ) {
-			$destination = $address;
+		if ( '' !== $place ) {
+			$address     = Fields::venue_address( $venue_id );
+			$destination = trim( Calendar::plain_title( $venue_id ) . ', ' . $address, ', ' );
+			if ( strlen( self::BASE . rawurlencode( $destination ) ) > self::MAX_LENGTH ) {
+				$destination = $address;
+			}
+		} else {
+			$position = VenueMap::position( $venue_id );
+			if ( ! $position ) {
+				return '';
+			}
+			$destination = VenueMap::text( $position );
 		}
 		$url = self::BASE . rawurlencode( $destination );
 		if ( strlen( $url ) > self::MAX_LENGTH ) {
@@ -63,7 +79,7 @@ final class Directions {
 		 * another map service. Return '' for no link.
 		 *
 		 * @param string $url         Address on Google Maps; '' when the venue's address is too long for it.
-		 * @param string $destination Venue name and address, as plain text (not encoded).
+		 * @param string $destination Venue name and address, as plain text (not encoded); "latitude,longitude" when it has no address.
 		 * @param int    $venue_id    Venue post ID.
 		 * @param int    $event_id    Event post ID.
 		 */

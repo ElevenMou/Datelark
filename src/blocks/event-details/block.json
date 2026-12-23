@@ -24,6 +24,10 @@
 			"type": "boolean",
 			"default": true
 		},
+		"showMap": {
+			"type": "boolean",
+			"default": true
+		},
 		"showVenuePhone": {
 			"type": "boolean",
 			"default": true

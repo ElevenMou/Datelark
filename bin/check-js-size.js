@@ -1,6 +1,6 @@
 /**
- * Fails the build when the scripts visitors load for the calendar grow past
- * 10 KB. Counts the front-end view modules of the blocks; core's own
+ * Fails the build when the scripts visitors load grow past 10 KB together,
+ * though no page needs all of them. Counts the front-end view modules of the blocks; core's own
  * interactivity and router modules are not counted.
  */
 const fs = require( 'fs' );
@@ -23,8 +23,9 @@ for ( const block of fs.readdirSync( blocksDir ) ) {
 	}
 }
 
-// Shared modules that blocks load: the subscribe copy button, the search box.
-for ( const name of [ 'subscribe', 'search' ] ) {
+// Shared modules that blocks load: the subscribe copy button, the search
+// box, the venue map.
+for ( const name of [ 'subscribe', 'search', 'map' ] ) {
 	const file = path.join(
 		__dirname,
 		'..',

@@ -36,6 +36,7 @@ In the venue editor, open the sidebar's **Venue** tab and find the **Venue detai
 | **Country** | *Morocco* |
 | **Phone** | *+212 5 22 00 00 00* |
 | **Website** | *https://citypark.example* (must start with `https://`) |
+| **Map position** (from 1.5) | *33.5931, -7.6203*, or a map link, see below |
 
 Fill in what you know and click **Save**. The title is the venue's name. The content area and featured image are for your own notes; they are not shown on event pages.
 
@@ -43,9 +44,29 @@ Fill in what you know and click **Save**. The title is the venue's name. The con
 
 Fill in the address as fully as you can: it shows on event pages, goes into calendar files, and Google needs it to show your events in search results.
 
+## Add a map
+
+*New in Datelark 1.5.*
+
+Give a venue a map position once, and every event held there gets a **Show map** link. You need no key and no account.
+
+1. Find the place on [openstreetmap.org](https://www.openstreetmap.org) or in Google Maps.
+2. Copy the address from your browser's address bar. On OpenStreetMap, right-click the exact spot and choose **Show address** first, or zoom in until the spot is in the middle.
+3. Paste it in **Map position** in the venue editor. The link turns into two numbers, the latitude and the longitude.
+4. Click **Save**.
+
+You can also type the numbers yourself, latitude first, with a point for decimals: *33.5931, -7.6203*.
+
+- **Short links** (such as *maps.app.goo.gl*) do not hold the position. Open the short link in your browser, then copy the long address it leads to.
+- **Directions links** go from one place to another, so they are refused. Open the place itself.
+- Datelark only reads the text of the link. It never opens it.
+- To remove the map, empty the field.
+
+**Datelark > Venues** has a **Map position** column that shows which venues have one. Venues copied from The Events Calendar keep the position they had there.
+
 ## What visitors see
 
-On the event page, the **Venue** row shows the venue's name and, when the venue has one, its address on the next line, with a **Get directions** link that opens Google Maps (from 1.3). The venue's **phone** and **website** have rows of their own when they are filled in (from 1.3). You can hide each of these: see [Event Details block](/docs/display/details-block/#hide-the-directions-link-phone-or-website). The **Event Venue** and **Event Venue Address** blocks place them anywhere in your design.
+On the event page, the **Venue** row shows the venue's name and, when the venue has one, its address on the next line, with a **Get directions** link that opens Google Maps (from 1.3). A venue with a map position also has a **Show map** link (from 1.5): the map opens in the page when a visitor clicks it. The venue's **phone** and **website** have rows of their own when they are filled in (from 1.3). You can hide each of these: see [Event Details block](/docs/display/details-block/#hide-the-directions-link-phone-or-website). The **Event Venue** and **Event Venue Address** blocks place them anywhere in your design.
 
 Venues have no public page of their own: the place is shown on each event page.
 

@@ -316,6 +316,87 @@ class MetaTest extends TestCase {
 		}
 	}
 
+	/**
+	 * Saves venue meta over the REST API.
+	 *
+	 * @param int                  $id   Venue; 0 for a new one.
+	 * @param array<string, mixed> $meta Meta without the _datelark_ prefix.
+	 */
+	private function save_venue( int $id, array $meta ): \WP_REST_Response {
+		$request = new \WP_REST_Request( 'POST', '/wp/v2/' . PostTypes::VENUE . ( $id ? '/' . $id : '' ) );
+		$sent    = array();
+		foreach ( $meta as $key => $value ) {
+			$sent[ '_datelark_' . $key ] = $value;
+		}
+		$request->set_header( 'Content-Type', 'application/json' );
+		$request->set_body(
+			(string) wp_json_encode(
+				array(
+					'title' => 'City Hall',
+					'meta'  => $sent,
+				)
+			)
+		);
+		return rest_get_server()->dispatch( $request );
+	}
+
+	public function test_rest_saves_and_clears_a_map_position_as_a_pair(): void {
+		wp_set_current_user( self::$editor_id );
+		$id     = self::factory()->post->create( array( 'post_type' => PostTypes::VENUE ) );
+		$stored = static fn(): array => array( get_post_meta( $id, '_datelark_lat', true ), get_post_meta( $id, '_datelark_lng', true ) );
+
+		foreach ( array(
+			// Clearing what was never saved, in every way a client may say it.
+			array( array( 'lat' => null, 'lng' => null, 'city' => 'Fes' ), 200, array( '', '' ) ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+			array( array( 'lat' => 0, 'lng' => 0 ), 200, array( '', '' ) ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+			array( array( 'lat' => 33.5931 ), 400, array( '', '' ) ),
+			array( array( 'lat' => 33.5931, 'lng' => -7.6203 ), 200, array( '33.5931', '-7.6203' ) ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+			array( array( 'city' => 'Casablanca' ), 200, array( '33.5931', '-7.6203' ) ),
+			// Half a position, or one off the globe, changes nothing.
+			array( array( 'lng' => null ), 400, array( '33.5931', '-7.6203' ) ),
+			array( array( 'lat' => 90.1, 'lng' => 5 ), 400, array( '33.5931', '-7.6203' ) ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+			array( array( 'lat' => 5, 'lng' => -180.1 ), 400, array( '33.5931', '-7.6203' ) ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+			array( array( 'lat' => 'north', 'lng' => 5 ), 400, array( '33.5931', '-7.6203' ) ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+			// One new number goes with the saved one.
+			array( array( 'lat' => 0 ), 200, array( '0', '-7.6203' ) ),
+			array( array( 'lat' => null, 'lng' => null ), 200, array( '', '' ) ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		) as $step => list( $meta, $status, $expected ) ) {
+			$response = $this->save_venue( $id, $meta );
+			$this->assertSame( $status, $response->get_status(), "Step {$step}: " . wp_json_encode( $response->get_data() ) );
+			$this->assertSame( $expected, $stored(), "Step {$step}" );
+		}
+		$this->assertSame( 'Casablanca', get_post_meta( $id, '_datelark_city', true ) );
+		$this->assertFalse( metadata_exists( 'post', $id, '_datelark_lat' ) );
+	}
+
+	public function test_rest_saves_other_fields_of_a_venue_with_a_broken_position(): void {
+		wp_set_current_user( self::$editor_id );
+		foreach ( array( array( '95', '10' ), array( '33.5', null ), array( null, null ) ) as list( $lat, $lng ) ) {
+			$id = self::factory()->post->create( array( 'post_type' => PostTypes::VENUE ) );
+			if ( null !== $lat ) {
+				update_post_meta( $id, '_datelark_lat', $lat );
+			}
+			if ( null !== $lng ) {
+				update_post_meta( $id, '_datelark_lng', $lng );
+			}
+			$get = rest_get_server()->dispatch( new \WP_REST_Request( 'GET', '/wp/v2/' . PostTypes::VENUE . '/' . $id ) )->get_data()['meta'];
+
+			// The editor sends back all it was given.
+			$response = $this->save_venue(
+				$id,
+				array(
+					'lat'  => $get['_datelark_lat'],
+					'lng'  => $get['_datelark_lng'],
+					'city' => 'Fes',
+				)
+			);
+			$this->assertSame( 200, $response->get_status(), (string) wp_json_encode( $response->get_data() ) );
+			$this->assertSame( 'Fes', get_post_meta( $id, '_datelark_city', true ) );
+			$this->assertSame( (string) $lat, get_post_meta( $id, '_datelark_lat', true ) );
+			$this->assertSame( (string) $lng, get_post_meta( $id, '_datelark_lng', true ) );
+		}
+	}
+
 	public function test_event_fields_are_kept_in_revisions(): void {
 		$keys = wp_post_revision_meta_keys( PostTypes::EVENT );
 		foreach ( array_keys( Meta::event_fields() ) as $key ) {

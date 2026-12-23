@@ -93,12 +93,14 @@ final class Cli {
 			$cursor = array();
 			$totals = array();
 			$seo    = array();
+			$no_map = 0;
 			do {
 				$result = Importer::preview( $cursor );
 				foreach ( $result['items'] as $item ) {
 					foreach ( $item['seo'] as $plugin ) {
 						$seo[ $plugin ] = ( $seo[ $plugin ] ?? 0 ) + 1;
 					}
+					$no_map                                    += (int) $item['no_position'];
 					$totals[ $item['type'] ][ $item['action'] ] = ( $totals[ $item['type'] ][ $item['action'] ] ?? 0 ) + 1;
 					self::print_warnings( $item );
 				}
@@ -106,6 +108,7 @@ final class Cli {
 			} while ( ! $result['done'] );
 			self::print_totals( $totals );
 			self::print_seo( $seo );
+			self::print_no_position( $no_map );
 			\WP_CLI::success( 'Dry run done. Nothing was written.' );
 			return;
 		}
@@ -123,6 +126,7 @@ final class Cli {
 		}
 		self::print_totals( $state['counts'] );
 		self::print_seo( $state['seo'] );
+		self::print_no_position( (int) $state['no_position'] );
 		\WP_CLI::success( sprintf( 'Import done (run %s).', $state['run'] ) );
 	}
 
@@ -357,6 +361,17 @@ final class Cli {
 		);
 		foreach ( $seo as $plugin => $count ) {
 			\WP_CLI::log( sprintf( 'Events with search titles and descriptions from %s: %d.', $names[ $plugin ] ?? $plugin, $count ) );
+		}
+	}
+
+	/**
+	 * Prints how many venues have no map position, so no map on event pages.
+	 *
+	 * @param int $count Venues.
+	 */
+	private static function print_no_position( int $count ): void {
+		if ( $count ) {
+			\WP_CLI::log( sprintf( 'Venues without a map position: %d. You can add one in the venue editor.', $count ) );
 		}
 	}
 

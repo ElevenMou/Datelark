@@ -148,6 +148,7 @@ final class Importer {
 				'counts'      => array(),
 				'items'       => array(),
 				'seo'         => array(),
+				'no_position' => 0,
 				'undo'        => array(),
 			),
 			is_array( $state ) ? $state : array()
@@ -220,6 +221,9 @@ final class Importer {
 				$state['counts'][ $type ][ $act ] = ( $state['counts'][ $type ][ $act ] ?? 0 ) + 1;
 				foreach ( $item['seo'] as $plugin ) {
 					$state['seo'][ $plugin ] = ( $state['seo'][ $plugin ] ?? 0 ) + 1;
+				}
+				if ( $item['no_position'] ) {
+					++$state['no_position'];
 				}
 				if ( ( $item['warnings'] || $item['repeat'] || in_array( $act, array( 'kept', 'skip' ), true ) ) && count( $state['items'] ) < self::MAX_ITEMS ) {
 					$state['items'][] = $item;
@@ -555,6 +559,9 @@ final class Importer {
 			}
 			$item['warnings'] = $mapped['warnings'];
 			$item['repeat']   = $mapped['repeat'] ?? null;
+			if ( 'venues' === $phase ) {
+				$item['no_position'] = ! isset( $mapped['meta']['_datelark_lat'] );
+			}
 
 			$items[] = self::write( $item, $source, $mapped, $terms, $dry_run, $run );
 		}
@@ -583,9 +590,10 @@ final class Importer {
 			$item['new_id'] = $copy;
 			$current        = get_post( $copy );
 			if ( ! $current || 'trash' === $current->post_status ) {
-				$item['action']     = 'skip';
-				$item['repeat']     = null;
-				$item['warnings'][] = array(
+				$item['action']      = 'skip';
+				$item['repeat']      = null;
+				$item['no_position'] = false;
+				$item['warnings'][]  = array(
 					'code'    => 'trashed',
 					'message' => __( 'You moved the copy to the trash, so it was left there.', 'datelark' ),
 				);
@@ -594,6 +602,9 @@ final class Importer {
 			if ( self::is_edited( $copy ) ) {
 				$item['action'] = 'kept';
 				$item['repeat'] = null; // Nothing is written, so nothing to say about its rule.
+				if ( 'venue' === $item['type'] ) {
+					$item['no_position'] = ! VenueMap::position( $copy ); // The owner may have set one.
+				}
 				return $item;
 			}
 			if ( get_post_meta( $copy, self::HASH_META, true ) === $hash ) {
@@ -622,10 +633,11 @@ final class Importer {
 		);
 		$result                = ImportCopies::save( $copy, $postarr, $seo['clear'] );
 		if ( is_wp_error( $result ) || ! $result ) {
-			$item['action']     = 'skip';
-			$item['repeat']     = null;
-			$item['seo']        = array();
-			$item['warnings'][] = array(
+			$item['action']      = 'skip';
+			$item['repeat']      = null;
+			$item['seo']         = array();
+			$item['no_position'] = false;
+			$item['warnings'][]  = array(
 				'code'    => 'error',
 				'message' => is_wp_error( $result ) ? $result->get_error_message() : __( 'WordPress could not save the copy.', 'datelark' ),
 			);
@@ -851,6 +863,7 @@ final class Importer {
 				'counts'      => array(),
 				'items'       => array(),
 				'seo'         => array(),
+				'no_position' => 0,
 				'undo'        => array(),
 			)
 		);
@@ -917,14 +930,15 @@ final class Importer {
 	 */
 	private static function item( string $type, int $old_id, string $title ): array {
 		return array(
-			'type'     => $type,
-			'old_id'   => $old_id,
-			'title'    => html_entity_decode( $title, ENT_QUOTES, 'UTF-8' ),
-			'action'   => '',
-			'new_id'   => 0,
-			'warnings' => array(),
-			'repeat'   => null,
-			'seo'      => array(),
+			'type'        => $type,
+			'old_id'      => $old_id,
+			'title'       => html_entity_decode( $title, ENT_QUOTES, 'UTF-8' ),
+			'action'      => '',
+			'new_id'      => 0,
+			'warnings'    => array(),
+			'repeat'      => null,
+			'seo'         => array(),
+			'no_position' => false, // A venue whose copy has no map position.
 		);
 	}
 

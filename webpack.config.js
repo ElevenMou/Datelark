@@ -1,8 +1,8 @@
 /**
  * Extends the default @wordpress/scripts config with the event sidebar, the
  * venue and organizer sidebar, the admin scripts (category color, importer)
- * and the shared subscribe and search modules. Blocks under src/blocks/ are still found
- * automatically through their block.json.
+ * and the shared subscribe, search and map modules. Blocks under src/blocks/
+ * are still found automatically through their block.json.
  */
 const defaultConfig = require( '@wordpress/scripts/config/webpack.config' );
 
@@ -46,6 +46,7 @@ const modules = moduleConfig
 	? withEntries( moduleConfig, {
 			'shared/subscribe': './src/shared/subscribe-view.js',
 			'shared/search': './src/shared/search-view.js',
+			'shared/map': './src/shared/map-view.js',
 	  } )
 	: null;
 

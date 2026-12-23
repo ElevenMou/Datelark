@@ -34,7 +34,7 @@ When it says *Dry run done. Nothing was written.*, the table shows each item and
 | **Uses your existing category** | A Datelark category with the same name exists and will be used |
 | **Skipped** | Cannot be copied (the reason is shown) |
 
-Under the table, **Repeating series** says for each series whether its repeat rule is kept, or why only its dates are copied. See [Recurring events](/docs/switching/overview/#recurring-events). If you use Yoast SEO or Rank Math, a line says how many events get their search title and description copied.
+Under the table, **Repeating series** says for each series whether its repeat rule is kept, or why only its dates are copied. See [Recurring events](/docs/switching/overview/#recurring-events). If you use Yoast SEO or Rank Math, a line says how many events get their search title and description copied. From 1.5, another line says how many venues have no map position; you can [add one](/docs/events/venues/#add-a-map) to each.
 
 The **Worth a look** list flags items to check afterwards, such as a time zone that was not a named zone, a series with no end that keeps only its dates, or a deleted venue.
 
