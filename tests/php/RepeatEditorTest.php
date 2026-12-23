@@ -363,6 +363,31 @@ class RepeatEditorTest extends TestCase {
 		$this->assertSame( 0, Series::series_of( $copy ) );
 	}
 
+	public function test_every_kind_of_copy_tells_add_ons_once_it_is_complete(): void {
+		$id = $this->series();
+		wp_set_object_terms( $id, array( 'Classes' ), PostTypes::CATEGORY );
+		add_post_meta( $id, '_other_plugin', 'Mats provided' );
+
+		$seen = array();
+		$copy = static function ( $new_id, $source_id ) use ( &$seen ): void {
+			$seen[] = array( $new_id, $source_id, wp_get_object_terms( $new_id, PostTypes::CATEGORY, array( 'fields' => 'names' ) ) );
+			update_post_meta( $new_id, '_other_plugin', get_post_meta( $source_id, '_other_plugin', true ) );
+		};
+		add_action( 'datelark_copied_event', $copy, 10, 2 );
+		$made = array(
+			Series::copy( $id, array(), $this->editor ),
+			Series::detach( $id, '2027-01-12' ),
+			\Datelark\Continuation::start_part( $id, '2027-02-02' ),
+		);
+		remove_action( 'datelark_copied_event', $copy );
+
+		$this->assertCount( 3, $seen );
+		foreach ( $made as $at => $new_id ) {
+			$this->assertSame( array( $new_id, $id, array( 'Classes' ) ), $seen[ $at ] );
+			$this->assertSame( 'Mats provided', get_post_meta( $new_id, '_other_plugin', true ) );
+		}
+	}
+
 	public function test_duplicate_of_an_edited_date_is_a_normal_event(): void {
 		$id   = $this->series();
 		$edit = Series::detach( $id, '2027-01-12' );
