@@ -66,6 +66,7 @@ Keys of `$args` (anything else is dropped):
 | `meta`       | array<string, string> | Event meta key => exact value; every pair must match. Keys go through `sanitize_key()`, so use lowercase keys. |
 | `from_utc`   | string                | `Y-m-d H:i:s` UTC. Narrows the range: only occurrences that end at or after it. Never widens it. |
 | `to_utc`     | string                | `Y-m-d H:i:s` UTC. Narrows the range: only occurrences that start before it. Never widens it. |
+| `once`       | bool                  | From 1.5, default false. Only the first date of each event within the range, after `from_utc` and `to_utc` have narrowed it. A count then counts events, not dates. |
 | `limit`      | int                   | Most rows, default 500. Ignored for counts.                  |
 | `offset`     | int                   | Rows to skip. Ignored for counts.                            |
 
@@ -78,6 +79,15 @@ add_filter( 'datelark_occurrence_query_args', function ( array $args ) {
 	return $args;
 } );
 ```
+
+`once` is what the Upcoming Events block's "Show repeating events once" sets.
+Limits, offsets and counts follow it, so pages stay right. A filter that adds
+`from_utc` moves each event to its first date in the narrower range. A date
+edited on its own is an event of its own, and so is each part of a series
+changed from a date on. `Datelark\Repeats::text( int $event_id, int[] $listed = array() ): string`
+gives the repeat as plain text ("Every Tuesday", or "More dates" when there is
+no rule to put into words). Pass the IDs of the whole list, so that it needs one
+query at most.
 
 The month calendar also caches each rendered month. When your filter makes
 results depend on the request, return `false` from the existing
@@ -428,14 +438,15 @@ echo do_blocks( '<!-- wp:datelark/event-navigation /-->' );
 ### `Details::html()`
 
 ```php
-Datelark\Details::html( int $event_id, bool $compact = false, bool $calendar = true, array $hide = array() ): string
+Datelark\Details::html( int $event_id, bool $compact = false, bool $calendar = true, array $hide = array(), bool $repeats = false ): string
 ```
 
 The details list of one event, escaped and ready to print, or `''` when the
 visitor may not see it (password-protected, private) or there is nothing to
 show. `$calendar` adds the "Add to calendar" links. `$hide` leaves
 parts of the venue out: `'directions'`, `'map'` (from 1.5), `'phone'`,
-`'website'`.
+`'website'`. `$repeats` (from 1.5) adds how the event repeats to the compact
+details, as on /events/; the full ones always say it.
 
 ## Block bindings
 

@@ -11,7 +11,9 @@ There are two ways to give your site an events page. You can use both.
 
 As soon as Datelark is active, `yoursite.com/events/` lists your upcoming events, soonest first, with their date, venue and excerpt. At the top, a **Past events** link leads to `yoursite.com/events/past/`, which lists events whose dates have all ended, most recent first, with a link back.
 
-Each event shows once in this list, even if it repeats; it shows with its next date.
+Each event shows once in this list, even if it repeats; it shows with its next date. From 1.5, it also says how it repeats, such as *Every Tuesday*. Category pages do the same.
+
+If you changed the *Events list* or *Event category* template yourself, your version stays as it is. To add the text, open the template, select the **Event Details** block and turn on **Show how it repeats**.
 
 ![The built-in events list at /events/, with each event's title, date and venue](../../../assets/screens/events-archive.png)
 
@@ -31,7 +33,7 @@ A pattern is a ready-made group of blocks. The **Events page** pattern holds a s
 3. Click **Events page** to insert it.
 4. Change the introduction text, then publish.
 
-Unlike /events/, a page made this way shows **each date** of a repeating event, and you can add anything around it: a calendar, a map, a sign-up form.
+Unlike /events/, a page made this way shows **each date** of a repeating event (or, from 1.5, [each event once](/docs/display/upcoming-block/#repeating-events)), and you can add anything around it: a calendar, a map, a sign-up form.
 
 ## Which one to use
 

@@ -16,6 +16,10 @@
 			"enum": [ "full", "compact" ],
 			"default": "full"
 		},
+		"showRepeat": {
+			"type": "boolean",
+			"default": false
+		},
 		"showCalendarLinks": {
 			"type": "boolean",
 			"default": true

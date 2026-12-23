@@ -52,9 +52,10 @@ final class Details {
 	 * @param bool     $compact  Date, time and venue only (for lists).
 	 * @param bool     $calendar Show the "Add to calendar" links (full layout only).
 	 * @param string[] $hide     Parts of the venue to leave out: "directions", "map", "phone", "website".
+	 * @param bool     $repeats  In the compact details, say how the event repeats. The full ones always do.
 	 * @return string HTML, escaped.
 	 */
-	public static function html( int $event_id, bool $compact = false, bool $calendar = true, array $hide = array() ): string {
+	public static function html( int $event_id, bool $compact = false, bool $calendar = true, array $hide = array(), bool $repeats = false ): string {
 		// A password-protected or hidden event keeps its details hidden too.
 		if ( ! Fields::can_show( $event_id ) ) {
 			return '';
@@ -74,6 +75,13 @@ final class Details {
 			$next = self::next_dates_html( $event_id, $row );
 			if ( '' !== $next ) {
 				$items[] = array( __( 'Next dates', 'datelark' ), $next );
+			}
+		}
+
+		if ( $compact && $repeats ) {
+			$text = Repeats::text( $event_id, self::listed_events() );
+			if ( '' !== $text ) {
+				$items[] = array( __( 'Repeats', 'datelark' ), esc_html( $text ) );
 			}
 		}
 
@@ -183,6 +191,16 @@ final class Details {
 			$out .= '<div class="datelark-details__item"><dt>' . esc_html( $item[0] ) . '</dt><dd>' . $item[1] . '</dd></div>';
 		}
 		return $out . '</dl>';
+	}
+
+	/**
+	 * The events of the page's own list, such as /events/.
+	 *
+	 * @return int[]
+	 */
+	private static function listed_events(): array {
+		global $wp_query;
+		return $wp_query instanceof \WP_Query && $wp_query->is_archive() ? array_map( 'intval', wp_list_pluck( (array) $wp_query->posts, 'ID' ) ) : array();
 	}
 
 	/**

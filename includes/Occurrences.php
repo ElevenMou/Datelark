@@ -370,6 +370,7 @@ final class Occurrences {
 	 *     @type string                $search     Words the event's title or description, or its published venue's name or city, must contain.
 	 *     @type string                $keyword    The same match, set by the calendar's owner; applies together with $search.
 	 *     @type array<string, string> $meta       Event meta key => exact value, all of which must match.
+	 *     @type bool                  $once       Only the first date of each event within the range, default false.
 	 *     @type int                   $limit      Max rows, default 500.
 	 *     @type int                   $offset     Rows to skip.
 	 * }
@@ -393,6 +394,9 @@ final class Occurrences {
 
 		$table             = Installer::occurrences_table();
 		[ $joins, $where ] = self::range_clauses( $start_utc, $end_utc, $args );
+		if ( $args['once'] ) {
+			$joins .= self::first_dates_join( $start_utc, $end_utc, $args );
+		}
 
 		$sql = "SELECT DISTINCT o.id, o.event_id, o.start_utc, o.end_utc, o.start_local, o.end_local, o.all_day, p.post_title
 			FROM {$table} o
@@ -415,11 +419,11 @@ final class Occurrences {
 
 	/**
 	 * How many published occurrences overlap a UTC range, with the same
-	 * filters as between().
+	 * filters as between(); with "once", how many events have one.
 	 *
 	 * @param string               $start_utc Range start, Y-m-d H:i:s UTC.
 	 * @param string               $end_utc   Range end, Y-m-d H:i:s UTC.
-	 * @param array<string, mixed> $args      Filters: categories, venue, search, keyword, meta.
+	 * @param array<string, mixed> $args      Filters: categories, venue, search, keyword, meta, once.
 	 */
 	public static function count_between( string $start_utc, string $end_utc, array $args = array() ): int {
 		global $wpdb;
@@ -438,7 +442,8 @@ final class Occurrences {
 
 		$table             = Installer::occurrences_table();
 		[ $joins, $where ] = self::range_clauses( $start_utc, $end_utc, $args );
-		$sql               = "SELECT COUNT(DISTINCT o.id) FROM {$table} o INNER JOIN {$wpdb->posts} p ON p.ID = o.event_id {$joins} WHERE " . implode( ' AND ', $where );
+		$counted           = $args['once'] ? 'o.event_id' : 'o.id';
+		$sql               = "SELECT COUNT(DISTINCT {$counted}) FROM {$table} o INNER JOIN {$wpdb->posts} p ON p.ID = o.event_id {$joins} WHERE " . implode( ' AND ', $where );
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- every value is prepared or cast in range_clauses().
 		$count = (int) $wpdb->get_var( $sql );
@@ -469,6 +474,7 @@ final class Occurrences {
 			'meta'       => array(),
 			'from_utc'   => '',
 			'to_utc'     => '',
+			'once'       => false,
 			'limit'      => 500,
 			'offset'     => 0,
 		);
@@ -478,7 +484,7 @@ final class Occurrences {
 		 * before its cache key is made. Used by the calendar and list blocks
 		 * and by the datelark/v1/occurrences REST route.
 		 *
-		 * @param array<string, mixed> $args      Arguments: categories, venue, search, keyword, meta, from_utc, to_utc, limit, offset.
+		 * @param array<string, mixed> $args      Arguments: categories, venue, search, keyword, meta, from_utc, to_utc, once, limit, offset.
 		 * @param string               $start_utc Range start, Y-m-d H:i:s UTC.
 		 * @param string               $end_utc   Range end, Y-m-d H:i:s UTC.
 		 * @param string               $context   "between" for rows, "count" for a count.
@@ -512,6 +518,7 @@ final class Occurrences {
 			'meta'       => $meta,
 			'from_utc'   => $bound( $args['from_utc'] ),
 			'to_utc'     => $bound( $args['to_utc'] ),
+			'once'       => (bool) $args['once'],
 			'limit'      => absint( $args['limit'] ),
 			'offset'     => absint( $args['offset'] ),
 		);
@@ -535,6 +542,38 @@ final class Occurrences {
 	}
 
 	/**
+	 * The range after from_utc and to_utc, which only ever narrow it.
+	 *
+	 * @param string               $start_utc Range start.
+	 * @param string               $end_utc   Range end.
+	 * @param array<string, mixed> $args      Filters.
+	 * @return array{0: string, 1: string}
+	 */
+	private static function narrowed( string $start_utc, string $end_utc, array $args ): array {
+		return array(
+			max( $start_utc, $args['from_utc'] ?? '' ),
+			'' !== ( $args['to_utc'] ?? '' ) ? min( $end_utc, $args['to_utc'] ) : $end_utc,
+		);
+	}
+
+	/**
+	 * A join that keeps only the first date of each event in the range.
+	 *
+	 * The first dates are found in one pass over the range and then joined. A
+	 * lookup per row would read a long series over and over. Every other filter
+	 * is about the event, so none of them changes which date is its first.
+	 *
+	 * @param string               $start_utc Range start.
+	 * @param string               $end_utc   Range end.
+	 * @param array<string, mixed> $args      Filters.
+	 */
+	private static function first_dates_join( string $start_utc, string $end_utc, array $args ): string {
+		global $wpdb;
+		[ $start_utc, $end_utc ] = self::narrowed( $start_utc, $end_utc, $args );
+		return $wpdb->prepare( ' INNER JOIN ( SELECT event_id, MIN(start_utc) AS start_utc FROM %i WHERE start_utc < %s AND end_utc >= %s GROUP BY event_id ) f ON f.event_id = o.event_id AND f.start_utc = o.start_utc', Installer::occurrences_table(), $end_utc, $start_utc );
+	}
+
+	/**
 	 * Joins and conditions shared by between() and count_between().
 	 *
 	 * @param string               $start_utc Range start.
@@ -544,13 +583,8 @@ final class Occurrences {
 	 */
 	private static function range_clauses( string $start_utc, string $end_utc, array $args ): array {
 		global $wpdb;
-		// from_utc and to_utc only ever narrow the range.
-		if ( '' !== ( $args['from_utc'] ?? '' ) && $args['from_utc'] > $start_utc ) {
-			$start_utc = $args['from_utc'];
-		}
-		if ( '' !== ( $args['to_utc'] ?? '' ) && $args['to_utc'] < $end_utc ) {
-			$end_utc = $args['to_utc'];
-		}
+		[ $start_utc, $end_utc ] = self::narrowed( $start_utc, $end_utc, $args );
+
 		$joins = '';
 		$where = array_merge(
 			self::public_clauses(),

@@ -45,6 +45,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 		showSearch,
 		showSubscribe,
 		onlyFeatured,
+		repeatsOnce,
 		listId,
 	} = attributes;
 
@@ -149,6 +150,18 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 						checked={ !! onlyFeatured }
 						onChange={ ( value ) =>
 							setAttributes( { onlyFeatured: value } )
+						}
+						__nextHasNoMarginBottom
+					/>
+					<ToggleControl
+						label={ __( 'Show repeating events once', 'datelark' ) }
+						help={ __(
+							'Lists only the next date of an event that repeats, instead of every date.',
+							'datelark'
+						) }
+						checked={ !! repeatsOnce }
+						onChange={ ( value ) =>
+							setAttributes( { repeatsOnce: value } )
 						}
 						__nextHasNoMarginBottom
 					/>
