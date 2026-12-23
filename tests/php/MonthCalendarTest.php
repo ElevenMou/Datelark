@@ -185,7 +185,7 @@ class MonthCalendarTest extends TestCase {
 		$html = $this->render();
 
 		$this->assertStringContainsString( 'data-wp-interactive="datelark/month"', $html );
-		$this->assertStringContainsString( 'data-wp-router-region="datelark/month-cal"', $html );
+		$this->assertMatchesRegularExpression( '~data-wp-interactive="datelark/month"\s+data-wp-router-region="datelark/month-cal"~', $html, 'WordPress 6.9 needs both on one element.' );
 		$this->assertStringContainsString( '<span class="datelark-sr">Monday</span>', $html );
 		$this->assertStringContainsString( 'Tuesday 16 February', $html );
 		$this->assertStringContainsString( 'Choir', $html );

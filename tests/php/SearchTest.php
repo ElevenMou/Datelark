@@ -371,7 +371,7 @@ class SearchTest extends TestCase {
 		$this->assertStringNotContainsString( 'Jazz 5', $html );
 		$this->assertStringNotContainsString( 'Chess', $html );
 		$this->assertMatchesRegularExpression( '~datelark-list__next[^>]*' . Search::ARG . '=jazz~', $html );
-		$this->assertStringContainsString( 'data-wp-router-region="datelark/list-main"', $html );
+		$this->assertStringContainsString( 'data-wp-interactive="datelark/search" data-wp-router-region="datelark/list-main"', $html, 'WordPress 6.9 needs both on one element.' );
 
 		$this->visit( array( Search::ARG => 'opera' ) );
 		$html = $this->upcoming();
