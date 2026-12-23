@@ -139,7 +139,7 @@ final class ProPage {
 	public static function free_features(): array {
 		return array(
 			__( 'Events, venues, organizers and categories', 'datelark' ),
-			__( 'Repeating events, with skipped and extra dates', 'datelark' ),
+			__( 'Repeating events, with skipped, extra and changed dates', 'datelark' ),
 			__( 'Event Calendar (Month) block with list, day and summary views', 'datelark' ),
 			__( 'Upcoming Events block', 'datelark' ),
 			__( 'Search box for calendars and lists', 'datelark' ),
@@ -148,6 +148,7 @@ final class ProPage {
 			__( 'Google Calendar and Outlook links, .ics files and subscribe feeds', 'datelark' ),
 			__( 'Search engine event data', 'datelark' ),
 			__( 'Importer from The Events Calendar', 'datelark' ),
+			__( 'Import from CSV files and calendar files (.ics)', 'datelark' ),
 		);
 	}
 

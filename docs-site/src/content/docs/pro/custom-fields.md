@@ -41,6 +41,8 @@ Changing a field's type later hides values that do not fit the new type; they ar
 
 In the event editor, a **Custom fields** panel appears in the **Event** tab of the sidebar, below Event details. Fill in what applies; empty fields are not shown on the site.
 
+With Datelark Pro 1.0.1 or older, a [duplicate](/docs/events/duplicate/), a [date edited on its own](/docs/events/edit-one-date/) and the event made by [Change this and later dates](/docs/events/change-later-dates/) start without these values. Fill them in there.
+
 ## Show them
 
 - **Event pages:** fields with **Show on event pages** appear as rows in the Event Details block, after the standard rows.

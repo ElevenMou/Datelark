@@ -4,15 +4,14 @@ Datelark changelog
 Every version, newest first. readme.txt holds the current version only.
 
 = 1.4.0 =
-Not released yet.
-
 * New: a reason for a change of status. When an event is cancelled, postponed, moved online or sold out, type why in the event panel, and the event page shows it after the status, for example "Cancelled: the teacher is ill".
 * New: "Hide from lists" in the event panel leaves an event out of calendars, lists, archives, search boxes and feeds. Its own page still works for anyone with the link.
 * New: "Change this and later dates" changes the time, place, text or repeat of a repeating event from one date on. The earlier dates stay as they were. Moving the new event to the Trash brings the old dates back.
 * New: import events from a CSV file, under Datelark > Import > From a file. It knows the columns of its own template, Google Calendar and The Events Calendar, and you can change every match. A dry run lists every event and every refused row with the reason. Importing the file again updates events you have not edited, and each import can be undone on its own.
 * New: import events from a calendar file (.ics) of Google Calendar, Outlook or Apple Calendar, in the same place. Repeating events keep their rule, skipped dates and changed dates. An unknown time zone or a date that cannot be read is refused with its line in the file. Guests, the organizer's email address and separate meeting links are never imported, and private events arrive as drafts.
 * New: `wp datelark import-file` does the same from the command line, for both kinds of file.
-* New: the `datelark_file_import_event` filter and the `datelark_file_imported_event` action, for add-ons.
+* Fixed: the row of view buttons above the calendar wraps on narrow phones when an add-on such as Datelark Pro adds more views, instead of making the page wider than the screen.
+* New: the `datelark_file_import_event` filter and the `datelark_file_imported_event` and `datelark_copied_event` actions, for add-ons.
 * Importer: the reason for a cancelled or postponed event and the "hide from event listings" choice of The Events Calendar are now copied. Run the import again to add them to copies you have not edited.
 
 = 1.3.0 =
