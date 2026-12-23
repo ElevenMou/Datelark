@@ -419,7 +419,7 @@ final class Meta {
 		// The REST API gives 0 for a number that was never saved, and the
 		// editor sends all meta back. Values as they were given are left as
 		// they are, so that a venue with no or a broken position still saves.
-		$is_same = static fn( string $key ): bool => is_numeric( $sent[ $key ] ) && (float) $sent[ $key ] === ( is_numeric( $saved[ $key ] ) ? (float) $saved[ $key ] : 0.0 );
+		$is_same = static fn( string $key ): bool => is_numeric( $sent[ $key ] ) && ( is_numeric( $saved[ $key ] ) ? (float) $saved[ $key ] : 0.0 ) === (float) $sent[ $key ];
 		if ( $is_same( $keys[0] ) && $is_same( $keys[1] ) ) {
 			$request->set_param( 'meta', array_diff_key( $meta, $sent ) );
 			return $prepared_post;
