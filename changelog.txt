@@ -11,6 +11,7 @@ Every version, newest first. readme.txt holds the current version only.
 * New: import events from a calendar file (.ics) of Google Calendar, Outlook or Apple Calendar, in the same place. Repeating events keep their rule, skipped dates and changed dates. An unknown time zone or a date that cannot be read is refused with its line in the file. Guests, the organizer's email address and separate meeting links are never imported, and private events arrive as drafts.
 * New: `wp datelark import-file` does the same from the command line, for both kinds of file.
 * Fixed: the row of view buttons above the calendar wraps on narrow phones when an add-on such as Datelark Pro adds more views, instead of making the page wider than the screen.
+* Fixed: deleting Datelark with "remove all data" on now also removes events in the Trash and the event categories.
 * New: the `datelark_file_import_event` filter and the `datelark_file_imported_event` and `datelark_copied_event` actions, for add-ons.
 * Importer: the reason for a cancelled or postponed event and the "hide from event listings" choice of The Events Calendar are now copied. Run the import again to add them to copies you have not edited.
 

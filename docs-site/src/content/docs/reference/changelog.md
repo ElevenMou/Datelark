@@ -18,6 +18,7 @@ sidebar:
 - **New:** [**import events from a calendar file (.ics)**](/docs/events/import-ics/) of Google Calendar, Outlook or Apple Calendar, on the same screen and with the same command. Repeating events keep their rule, skipped dates and changed dates.
 - **Importer:** the reason for a cancelled or postponed event and the "hide from event listings" choice of The Events Calendar are copied. Run the import again to add them to copies you have not edited.
 - **Fixed:** the calendar's view buttons wrap on narrow phones when Datelark Pro adds Week and Photo, instead of making the page wider than the screen.
+- **Fixed:** deleting Datelark with [data removal](/docs/getting-started/install/) on now also removes events in the Trash and the event categories.
 
 ### 1.3.0
 
