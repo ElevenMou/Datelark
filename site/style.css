@@ -201,9 +201,90 @@ p {
 	text-decoration: none;
 }
 
-.site-header nav a:hover {
+.site-header nav a:hover,
+.site-header summary:hover {
 	text-decoration: underline;
 	text-decoration-thickness: 2px;
+}
+
+/* The "Use cases" menu opens without a script */
+
+.has-menu {
+	position: relative;
+}
+
+.site-header summary {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	min-height: 44px;
+	font-weight: 600;
+	cursor: pointer;
+	list-style: none;
+}
+
+.site-header summary::-webkit-details-marker {
+	display: none;
+}
+
+.site-header summary::after {
+	content: "";
+	width: 0.45rem;
+	height: 0.45rem;
+	border: solid currentColor;
+	border-width: 0 2px 2px 0;
+	transform: translateY(-0.12rem) rotate(45deg);
+}
+
+.site-header [open] summary::after {
+	transform: translateY(0.12rem) rotate(225deg);
+}
+
+.site-header details ul {
+	position: absolute;
+	z-index: 5;
+	top: 100%;
+	left: -1rem;
+	display: block;
+	width: 21.5rem;
+	padding: 0.5rem 1rem;
+	border-radius: 10px;
+	background: var(--navy);
+	font-size: 1rem;
+}
+
+.site-header details a {
+	display: flex;
+	padding-block: 0.5rem;
+	line-height: 1.35;
+	color: #fff;
+}
+
+.site-header details a[aria-current] {
+	color: #ffb48a;
+}
+
+.site-header details :focus-visible {
+	outline-color: #fff;
+}
+
+.site-header details summary:focus-visible {
+	outline-color: var(--navy);
+}
+
+@media (max-width: 760px) {
+	.header-inner {
+		position: relative;
+	}
+
+	.has-menu {
+		position: static;
+	}
+
+	.site-header details ul {
+		left: 0;
+		width: min(21.5rem, 100%);
+	}
 }
 
 @media (max-width: 480px) {
@@ -969,6 +1050,38 @@ p {
 .guide li::marker {
 	color: var(--orange-text);
 	font-weight: 700;
+}
+
+.guide .jump {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.6rem;
+	max-width: none;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.jump li {
+	padding: 0;
+}
+
+.jump a {
+	display: flex;
+	align-items: center;
+	min-height: 44px;
+	padding: 0 1.15rem;
+	border: 2px solid var(--navy);
+	border-radius: 999px;
+	color: var(--navy);
+	font-size: 1rem;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.jump a:hover {
+	background: var(--navy);
+	color: #fff;
 }
 
 .guide .wide {
