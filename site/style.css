@@ -415,7 +415,7 @@ p {
 	background: var(--orange);
 	border-radius: 20px;
 	padding: 2.5rem 1.25rem 0;
-	height: 680px;
+	height: 770px;
 	overflow: hidden;
 }
 
@@ -445,6 +445,30 @@ p {
 
 	.split-flip .split-text {
 		order: 2;
+	}
+}
+
+/* Importing a file. Two white sections in a row share one gap. */
+
+.changes,
+.files {
+	padding-top: 0;
+}
+
+.files-grid {
+	display: grid;
+	gap: 2.5rem;
+	align-items: center;
+}
+
+.files .event-shot img {
+	padding: 0;
+}
+
+@media (min-width: 860px) {
+	.files-grid {
+		grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+		gap: clamp(2.5rem, 5vw, 5rem);
 	}
 }
 
