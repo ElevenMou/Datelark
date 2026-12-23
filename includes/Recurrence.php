@@ -20,6 +20,7 @@ defined( 'ABSPATH' ) || exit;
  *   rule ──RuleParser──> parts ──php-rrule, from the first start, in the
  *          event's time zone, up to the rule's end or the window end──> local starts
  *   + rdates, - exdates (by day), duplicates merged, sorted
+ *   - every day from the stop day on, when another event took over (see Continuation)
  *   cap: at most MAX_ROWS, oldest past dates dropped first
  *   each start + length ──> local end; both converted to UTC ──> rows
  *
@@ -87,7 +88,7 @@ final class Recurrence {
 	 * An event's saved dates and repeat settings, as expand_fields() takes them.
 	 *
 	 * @param int $event_id Event post ID.
-	 * @return array{start: string, end: string, all_day: bool, timezone: \DateTimeZone, rrule: string, rdates: string[], exdates: string[], detached: string[]}
+	 * @return array{start: string, end: string, all_day: bool, timezone: \DateTimeZone, rrule: string, rdates: string[], exdates: string[], detached: string[], stop: string}
 	 */
 	public static function saved_fields( int $event_id ): array {
 		return array(
@@ -99,6 +100,7 @@ final class Recurrence {
 			'rdates'   => array_map( 'strval', (array) get_post_meta( $event_id, '_datelark_rdates', true ) ),
 			'exdates'  => array_map( 'strval', (array) get_post_meta( $event_id, '_datelark_exdates', true ) ),
 			'detached' => Series::detached_dates( $event_id ),
+			'stop'     => Continuation::stop_day( $event_id ),
 		);
 	}
 
@@ -110,6 +112,8 @@ final class Recurrence {
 	 *
 	 * Fields, as saved_fields() gives them. "detached" holds the days (Y-m-d)
 	 * that have their own published one-date edit; they are dropped like skipped days.
+	 * "stop" (optional) is the day (Y-m-d) from which another event took over; dates
+	 * on or after it are dropped, extra dates too.
 	 * "window_end" (optional) is a \DateTimeImmutable to stop at instead of the
 	 * rolling window, for checks over another period. Never pass it for rows that are stored.
 	 *
@@ -151,12 +155,21 @@ final class Recurrence {
 		// Local start times, keyed by Y-m-d H:i:s to drop duplicates.
 		$starts       = array( $first->format( Meta::DATETIME_FORMAT ) => $first );
 		$filled_until = null;
+		$stop         = (string) ( $fields['stop'] ?? '' );
 
 		$rrule = $fields['rrule'];
 		if ( '' !== $rrule ) {
 			$window_end = $fields['window_end'] ?? Clock::now()->setTimezone( $tz )->modify( self::WINDOW );
-			$parts      = RuleParser::parse( $rrule );
-			$dates      = array();
+			$stopped    = false;
+			if ( '' !== $stop ) {
+				// Walk no further than the stop day: the rest is dropped anyway, and a series
+				// that stopped long ago keeps its past dates as the window moves on.
+				$stop_start = new \DateTimeImmutable( $stop . ' 00:00:00', $tz );
+				$stopped    = $stop_start <= $window_end;
+				$window_end = min( $stop_start, $window_end );
+			}
+			$parts = RuleParser::parse( $rrule );
+			$dates = array();
 			if ( null !== $parts && (int) $first->format( 'Y' ) < self::MIN_YEAR ) {
 				$parts = null;
 			}
@@ -168,7 +181,7 @@ final class Recurrence {
 				if ( isset( $parts['COUNT'] ) && count( $dates ) >= (int) $parts['COUNT'] && ! self::contains( $dates, $first ) ) {
 					array_pop( $dates );
 				}
-				if ( $result['cut'] ) {
+				if ( $result['cut'] && ! $stopped ) {
 					$filled_until = $window_end->setTimezone( new \DateTimeZone( 'UTC' ) )->format( Meta::DATETIME_FORMAT );
 				}
 			} elseif ( null !== $parts ) {
@@ -207,7 +220,8 @@ final class Recurrence {
 		// Skipped days, and days that have their own published one-date edit, are dropped alike.
 		$exdates = array_flip( array_map( 'strval', array_merge( $fields['exdates'], $fields['detached'] ) ) );
 		foreach ( $starts as $key => $local_start ) {
-			if ( isset( $exdates[ $local_start->format( 'Y-m-d' ) ] ) ) {
+			$local_day = $local_start->format( 'Y-m-d' );
+			if ( isset( $exdates[ $local_day ] ) || ( '' !== $stop && $local_day >= $stop ) ) {
 				unset( $starts[ $key ] );
 			}
 		}

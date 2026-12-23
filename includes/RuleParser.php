@@ -123,6 +123,15 @@ final class RuleParser {
 		if ( null === $parts ) {
 			return '';
 		}
+		return self::join( $parts );
+	}
+
+	/**
+	 * Writes parts from parse() back as a rule.
+	 *
+	 * @param array<string, string> $parts Parts keyed by name.
+	 */
+	public static function join( array $parts ): string {
 		$pairs = array();
 		foreach ( $parts as $key => $value ) {
 			$pairs[] = $key . '=' . $value;

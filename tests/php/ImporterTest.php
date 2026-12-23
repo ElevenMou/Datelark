@@ -777,6 +777,35 @@ class ImporterTest extends TestCase {
 		$this->assertSame( 'cancelled', get_post_meta( $copy, '_datelark_status', true ) );
 	}
 
+	public function test_a_rerun_leaves_a_split_series_alone(): void {
+		$old = $this->weekly();
+		$this->import();
+		$copy   = $this->copy_of( 'event', $old );
+		$before = $this->rows( $copy );
+		$days   = \Datelark\Recurrence::expand( $copy );
+		$from   = substr( $days[4]['start_local'], 0, 10 );
+		$part   = \Datelark\Continuation::start_part( $copy, $from );
+		$this->assertIsInt( $part );
+		wp_publish_post( $part );
+		$this->edit( $part );
+		$this->assertSame( array( 4, $before - 4 ), array( $this->rows( $copy ), $this->rows( $part ) ) );
+
+		$this->import();
+		$this->assertSame( array( 4, $before - 4 ), array( $this->rows( $copy ), $this->rows( $part ) ), 'Nothing changed at the source.' );
+
+		// The first event is still an untouched copy, so a change at the source reaches it, up to its last day.
+		wp_update_post(
+			array(
+				'ID'         => $old,
+				'post_title' => 'New title',
+			)
+		);
+		$this->import();
+		$this->assertSame( 'New title', get_the_title( $copy ) );
+		$this->assertSame( array( 4, $before - 4 ), array( $this->rows( $copy ), $this->rows( $part ) ) );
+		$this->assertNotSame( 'New title', get_the_title( $part ) );
+	}
+
 	public function test_undo_keeps_venue_used_by_hand_made_event_and_edited_events(): void {
 		$venue = TecData::add_place( 'tribe_venue', 'Main Hall' );
 		$old   = TecData::add_event( array(), array( '_EventVenueID' => $venue ) );

@@ -130,7 +130,7 @@ final class Fields {
 		}
 
 		if ( Permalinks::is_series( $event_id ) ) {
-			$values['repeat'] = Summary::describe( (string) get_post_meta( $event_id, '_datelark_rrule', true ), (string) get_post_meta( $event_id, '_datelark_start', true ) );
+			$values['repeat'] = Summary::describe( Continuation::shown_rule( $event_id ), (string) get_post_meta( $event_id, '_datelark_start', true ) );
 		}
 
 		$venue_id = (int) get_post_meta( $event_id, '_datelark_venue_id', true );

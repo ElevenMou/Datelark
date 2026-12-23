@@ -275,12 +275,10 @@ final class Permalinks {
 		if ( $row ) {
 			return array( self::SHOW, $row );
 		}
-		// A published one-date edit takes its day out of the series rows, so it is
-		// looked up only when the day has no row.
-		foreach ( Series::edits( $event_id, Series::LIVE_STATUSES ) as $edit_id ) {
-			if ( get_post_meta( $edit_id, Series::SERIES_DATE_META, true ) === $day ) {
-				return array( self::REDIRECT, (string) get_permalink( $edit_id ) );
-			}
+		// The day has no row: a one-date edit or a later part may have it instead.
+		$moved = self::moved_url( $event_id, $day );
+		if ( '' !== $moved ) {
+			return array( self::REDIRECT, $moved );
 		}
 		// The engine keeps a window of rows: the oldest past dates of a long series
 		// and dates beyond the window have no row, but may well be real dates.
@@ -294,6 +292,26 @@ final class Permalinks {
 			}
 		}
 		return array( self::NOT_FOUND, null );
+	}
+
+	/**
+	 * Where a day went that an event no longer has: to its published one-date
+	 * edit, or to the event that took over from an earlier day on (see Continuation).
+	 *
+	 * @param int    $event_id Event post ID.
+	 * @param string $day      Day, Y-m-d.
+	 * @return string Address, or '' when the day did not move.
+	 */
+	public static function moved_url( int $event_id, string $day ): string {
+		$edit_id = Series::edit_on( $event_id, $day, Series::LIVE_STATUSES );
+		if ( $edit_id ) {
+			return (string) get_permalink( $edit_id );
+		}
+		$part_id = Continuation::taken_over_by( $event_id, $day );
+		if ( ! $part_id ) {
+			return '';
+		}
+		return Occurrences::on_day( $part_id, $day ) ? self::occurrence_url( $part_id, $day ) : (string) get_permalink( $part_id );
 	}
 
 	/**

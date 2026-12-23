@@ -1,6 +1,7 @@
 /**
  * The coming dates of a repeating event, before it is saved, with Skip,
- * "Edit only this date", skipped dates, extra dates and one-date edits.
+ * "Edit only this date", "Change this and later dates", skipped dates, extra
+ * dates and one-date edits.
  *
  * The dates come from POST /datelark/v1/preview, which runs the same server
  * code as a save, so this list always matches the calendar.
@@ -139,8 +140,9 @@ export default function DatesList( {
 	hasRule,
 } ) {
 	const [ limit, setLimit ] = useState( PAGE );
-	const [ detaching, setDetaching ] = useState( '' );
-	const [ detachError, setDetachError ] = useState( '' );
+	// Which button is working, as "route day", and what went wrong.
+	const [ opening, setOpening ] = useState( '' );
+	const [ openError, setOpenError ] = useState( '' );
 	const allDay = !! meta._datelark_all_day;
 	const exdates = meta._datelark_exdates || [];
 	const rdates = meta._datelark_rdates || [];
@@ -182,11 +184,12 @@ export default function DatesList( {
 	const removeExtra = ( date ) =>
 		setMeta( { _datelark_rdates: rdates.filter( ( d ) => d !== date ) } );
 
-	const detach = ( day ) => {
-		setDetaching( day );
-		setDetachError( '' );
+	// Creates the draft for one date ("detach") or for this and later dates ("split"), and opens it.
+	const openDraft = ( route, day ) => {
+		setOpening( `${ route } ${ day }` );
+		setOpenError( '' );
 		apiFetch( {
-			path: `/datelark/v1/events/${ postId }/detach`,
+			path: `/datelark/v1/events/${ postId }/${ route }`,
 			method: 'POST',
 			data: { date: day },
 		} )
@@ -194,10 +197,15 @@ export default function DatesList( {
 				window.location.href = response.edit_link;
 			} )
 			.catch( ( error ) => {
-				setDetaching( '' );
-				setDetachError(
+				setOpening( '' );
+				setOpenError(
 					error?.message ||
-						__( 'Could not create the one-date edit.', 'datelark' )
+						( route === 'split'
+							? __( 'Could not prepare the change.', 'datelark' )
+							: __(
+									'Could not create the one-date edit.',
+									'datelark'
+								) )
 				);
 			} );
 	};
@@ -216,9 +224,9 @@ export default function DatesList( {
 					</Button>
 				</Notice>
 			) }
-			{ detachError && (
+			{ openError && (
 				<Notice status="error" isDismissible={ false }>
-					{ detachError }
+					{ openError }
 				</Notice>
 			) }
 			{ ! preview.isLoading &&
@@ -262,10 +270,12 @@ export default function DatesList( {
 								{ ! date.extra && hasRule && postId > 0 && (
 									<Button
 										variant="link"
-										onClick={ () => detach( day ) }
-										disabled={ ! isSaved || !! detaching }
+										onClick={ () =>
+											openDraft( 'detach', day )
+										}
+										disabled={ ! isSaved || !! opening }
 										accessibleWhenDisabled
-										isBusy={ detaching === day }
+										isBusy={ opening === `detach ${ day }` }
 										label={ sprintf(
 											/* translators: %s: a date, such as "Tuesday, 9 March 2027". */
 											__( 'Edit only %s', 'datelark' ),
@@ -279,6 +289,31 @@ export default function DatesList( {
 										) }
 									</Button>
 								) }
+								{ date.can_split && hasRule && postId > 0 && (
+									<Button
+										variant="link"
+										onClick={ () =>
+											openDraft( 'split', day )
+										}
+										disabled={ ! isSaved || !! opening }
+										accessibleWhenDisabled
+										isBusy={ opening === `split ${ day }` }
+										label={ sprintf(
+											/* translators: %s: a date, such as "Tuesday, 9 March 2027". */
+											__(
+												'Change this and later dates, from %s',
+												'datelark'
+											),
+											text
+										) }
+										showTooltip={ false }
+									>
+										{ __(
+											'Change this and later dates',
+											'datelark'
+										) }
+									</Button>
+								) }
 							</span>
 						</li>
 					);
@@ -287,7 +322,7 @@ export default function DatesList( {
 			{ hasRule && postId > 0 && ! isSaved && (
 				<p className="datelark-repeat__note">
 					{ __(
-						'Save the event first to edit a single date.',
+						'Save the event first to edit a single date or to change later dates.',
 						'datelark'
 					) }
 				</p>
@@ -408,6 +443,15 @@ export default function DatesList( {
 											{ ' ' }
 											{ __(
 												'(draft, not shown yet)',
+												'datelark'
+											) }
+										</span>
+									) }
+									{ edit.fits === false && (
+										<span className="datelark-dates__tag">
+											{ ' ' }
+											{ __(
+												'(this event has no date on that day, so it stays as an event of its own)',
 												'datelark'
 											) }
 										</span>

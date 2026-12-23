@@ -13,7 +13,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * The public occurrences endpoint for the blocks and other developers, and
- * two editor endpoints: the dates preview and "Edit only this date".
+ * three editor endpoints: the dates preview, "Edit only this date" and
+ * "Change this and later dates".
  */
 final class Rest {
 
@@ -164,6 +165,27 @@ final class Rest {
 				),
 			)
 		);
+
+		register_rest_route(
+			self::ROUTE_NAMESPACE,
+			'/events/(?P<id>\d+)/split',
+			array(
+				'methods'             => \WP_REST_Server::CREATABLE,
+				'callback'            => array( self::class, 'split_event' ),
+				'permission_callback' => array( self::class, 'can_detach' ), // The same rights: edit this event, create events.
+				'args'                => array(
+					'id'   => array(
+						'type'     => 'integer',
+						'required' => true,
+					),
+					'date' => array(
+						'type'              => 'string',
+						'required'          => true,
+						'validate_callback' => array( self::class, 'validate_date' ),
+					),
+				),
+			)
+		);
 	}
 
 	/**
@@ -203,19 +225,20 @@ final class Rest {
 		}
 
 		$rdates = Meta::sanitize_rdates( $request['rdates'] );
-		$series = Recurrence::expand_fields(
-			array(
-				'start'    => $start,
-				'end'      => Meta::sanitize_datetime( $request['end'] ),
-				'all_day'  => (bool) $request['all_day'],
-				'timezone' => $timezone,
-				'rrule'    => $rrule,
-				'rdates'   => $rdates,
-				'exdates'  => Meta::sanitize_exdates( $request['exdates'] ),
-				'detached' => $post_id ? Series::detached_dates( $post_id ) : array(),
-			),
-			$post_id
+		$fields = array(
+			'start'    => $start,
+			'end'      => Meta::sanitize_datetime( $request['end'] ),
+			'all_day'  => (bool) $request['all_day'],
+			'timezone' => $timezone,
+			'rrule'    => $rrule,
+			'rdates'   => $rdates,
+			'exdates'  => Meta::sanitize_exdates( $request['exdates'] ),
+			'detached' => $post_id ? Series::detached_dates( $post_id ) : array(),
+			'stop'     => $post_id ? Continuation::stop_day( $post_id ) : '',
 		);
+		$series = Recurrence::expand_fields( $fields, $post_id );
+		// The day after which "Change this and later dates" is offered.
+		$after = $post_id && '' !== $rrule ? Continuation::after_day( $fields, $post_id ) : '';
 
 		$now    = Clock::now()->format( Meta::DATETIME_FORMAT );
 		$extra  = array_flip( array_map( static fn( $d ) => substr( $d, 0, 10 ), $rdates ) );
@@ -232,6 +255,7 @@ final class Rest {
 				'end_local'   => $row['end_local'],
 				'all_day'     => (bool) $row['all_day'],
 				'extra'       => isset( $extra[ substr( $row['start_local'], 0, 10 ) ] ),
+				'can_split'   => '' !== $after && substr( $row['start_local'], 0, 10 ) > $after && ! isset( $extra[ substr( $row['start_local'], 0, 10 ) ] ),
 			),
 			array_slice( $coming, 0, $limit )
 		);
@@ -273,6 +297,26 @@ final class Rest {
 			array(
 				'id'        => $edit_id,
 				'edit_link' => (string) get_edit_post_link( $edit_id, 'raw' ),
+			)
+		);
+	}
+
+	/**
+	 * POST /events/{id}/split {date}: creates the event that takes over from that
+	 * day on (a draft), or returns the one that exists.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public static function split_event( \WP_REST_Request $request ) {
+		$part_id = Continuation::start_part( (int) $request['id'], (string) $request['date'] );
+		if ( is_wp_error( $part_id ) ) {
+			return $part_id;
+		}
+		return rest_ensure_response(
+			array(
+				'id'        => $part_id,
+				'edit_link' => (string) get_edit_post_link( $part_id, 'raw' ),
 			)
 		);
 	}
