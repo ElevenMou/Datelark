@@ -27,7 +27,7 @@ Keep The Events Calendar installed (deactivated) for a few weeks, so you can go 
 
 | From The Events Calendar | Becomes in Datelark |
 | --- | --- |
-| Events (title, content, excerpt, featured image, author, dates, all-day, time zone, cost, website, status, featured flag) | Events |
+| Events (title, content, excerpt, featured image, author, dates, all-day, time zone, cost, website, status and its reason, featured flag, hidden from lists) | Events |
 | Recurring events (Pro) | Repeating events with their rule, skipped dates and extra dates, see below |
 | Venues (name, description, address, city, region, postcode, country, phone, website, map position) | Venues |
 | Organizers (name, description, phone, email, website) | Organizers |
@@ -41,10 +41,14 @@ The old plugin's detail blocks (date, venue, organizer, price…) are removed fr
 ## What is not copied
 
 - **Tickets and RSVPs.** The dry run counts them. Keep your ticket plugin for events that sell tickets, and put the ticket page in **Event website**.
-- **The reason given for a cancellation or postponement.** The status is copied; the report shows the reason so you can add it to the description.
-- **"Hide from event listings".** Datelark has no such setting; such events show in lists. The report lists them.
 - **Settings and design** of the old plugin: views, colors, templates. You set these up with Datelark's blocks.
 - **Community or submitted events workflows**, **filter bars**, **virtual event settings** and other add-on features. Datelark Pro has its own [filter bar](/docs/pro/filter-bar/) and [submission form](/docs/pro/submit-form/).
+
+## Status reasons and hidden events
+
+From version 1.4, the reason given for a cancelled or postponed event is copied to Datelark's [**Reason**](/docs/events/status/#say-why) field, and events hidden from event listings get [**Hide from lists**](/docs/events/visibility/#hide-an-event-from-lists).
+
+If you imported with an older version, run the import again: copies you have not edited get both. Copies you edited stay as they are.
 
 ## Recurring events
 

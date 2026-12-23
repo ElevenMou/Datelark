@@ -640,7 +640,8 @@ class ImporterTest extends TestCase {
 		$this->assertContains( 'timezone', $codes[ $no_zone ] );
 		$this->assertContains( 'timezone', $codes[ $offset ] );
 		$this->assertContains( 'venue_missing', $codes[ $deleted ] );
-		$this->assertContains( 'status_reason', $codes[ $cancelled ] );
+		$this->assertArrayNotHasKey( $cancelled, $codes, 'Nothing to report: the reason has a field of its own.' );
+		$this->assertSame( 'Storm', get_post_meta( $this->copy_of( 'event', $cancelled ), '_datelark_status_reason', true ) );
 		$this->assertSame( 'cancelled', get_post_meta( $this->copy_of( 'event', $cancelled ), '_datelark_status', true ) );
 		$this->assertSame( 'postponed', get_post_meta( $this->copy_of( 'event', $postponed ), '_datelark_status', true ) );
 		$content = get_post_field( 'post_content', $this->copy_of( 'event', $blocks ) );
@@ -743,6 +744,37 @@ class ImporterTest extends TestCase {
 		delete_post_meta( $old, '_tribe_featured' );
 		$this->import();
 		$this->assertFalse( \Datelark\Featured::is( $copy ), 'Cleared at the source, cleared here.' );
+	}
+
+	public function test_reason_and_hidden_flag_follow_the_source_on_a_rerun(): void {
+		$old  = TecData::add_event( array( 'post_title' => 'Gala' ) );
+		$mine = TecData::add_event( array( 'post_title' => 'Mine' ) );
+		$this->import();
+		$copy   = $this->copy_of( 'event', $old );
+		$edited = $this->copy_of( 'event', $mine );
+		$this->edit( $edited );
+		$this->assertFalse( metadata_exists( 'post', $copy, \Datelark\Hidden::META ) );
+		$this->assertFalse( metadata_exists( 'post', $copy, '_datelark_status_reason' ) );
+
+		foreach ( array( $old, $mine ) as $id ) {
+			update_post_meta( $id, '_tribe_events_status', 'canceled' );
+			update_post_meta( $id, '_tribe_events_status_reason', 'Storm' );
+			update_post_meta( $id, '_EventHideFromUpcoming', 'yes' );
+		}
+		$before = array( get_post_meta( $old ), get_post_meta( $mine ) );
+		$this->import();
+		$this->assertTrue( \Datelark\Hidden::is( $copy ) );
+		$this->assertSame( 'Storm', get_post_meta( $copy, '_datelark_status_reason', true ) );
+		$this->assertFalse( \Datelark\Hidden::is( $edited ), 'An edited copy is never touched.' );
+		$this->assertSame( '', get_post_meta( $edited, '_datelark_status_reason', true ) );
+		$this->assertSame( $before, array( get_post_meta( $old ), get_post_meta( $mine ) ), 'The old data is only read.' );
+
+		delete_post_meta( $old, '_tribe_events_status_reason' );
+		delete_post_meta( $old, '_EventHideFromUpcoming' );
+		$this->import();
+		$this->assertFalse( \Datelark\Hidden::is( $copy ), 'Cleared at the source, cleared here.' );
+		$this->assertSame( '', get_post_meta( $copy, '_datelark_status_reason', true ) );
+		$this->assertSame( 'cancelled', get_post_meta( $copy, '_datelark_status', true ) );
 	}
 
 	public function test_undo_keeps_venue_used_by_hand_made_event_and_edited_events(): void {

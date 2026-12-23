@@ -106,6 +106,23 @@ final class Meta {
 					),
 				),
 			),
+			// Why the status changed. Only editors read it over REST: core's public route
+			// would also give it out for protected events, and after the event is back on.
+			'_datelark_status_reason' => array(
+				'type'              => 'string',
+				'sanitize_callback' => 'sanitize_text_field',
+				'show_in_rest'      => array(
+					'schema' => array(
+						'type'    => 'string',
+						'context' => array( 'edit' ),
+					),
+				),
+			),
+			// Left out of every list, calendar and feed; the event's own page still works (see Hidden).
+			'_datelark_hidden'        => array(
+				'type'    => 'boolean',
+				'default' => false,
+			),
 			// Highlighted in lists and calendars; "Only featured events" lists show these alone.
 			'_datelark_featured'      => array(
 				'type'    => 'boolean',

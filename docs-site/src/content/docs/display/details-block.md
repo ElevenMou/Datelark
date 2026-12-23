@@ -11,7 +11,7 @@ The **Event Details** block shows the practical information of an event, as a li
 
 | Row | Shown when |
 | --- | --- |
-| **Featured** label and **status** (Cancelled, Postponed…) | The event is featured or has a status |
+| **Featured** label and **status** (Cancelled, Postponed…) | The event is featured or has a status. The [reason](/docs/events/status/#say-why) follows the status when there is one (from 1.4) |
 | **Date** and **Time** | Always; all-day events say **All day** |
 | **Repeats** | For repeating events, in words, like *Every Tuesday* |
 | **Next dates** | For repeating events: the next 5 dates, each linking to its page |

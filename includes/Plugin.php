@@ -53,6 +53,7 @@ final class Plugin {
 
 		AdminList::hooks();
 		Featured::hooks();
+		Hidden::hooks();
 		Permalinks::hooks();
 		Templates::hooks();
 		Bindings::hooks();

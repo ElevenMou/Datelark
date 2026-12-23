@@ -1,5 +1,5 @@
 /**
- * Status, featured, cost and event website.
+ * Status and its reason, featured, hide from lists, cost and event website.
  */
 import { __ } from '@wordpress/i18n';
 import {
@@ -32,16 +32,33 @@ export function statusOptions() {
  * @param {string}                    props.urlError Website error, if any.
  */
 export default function DetailsSection( { meta, setMeta, urlError } ) {
+	const status = meta._datelark_status || 'scheduled';
 	return (
 		<>
 			<SelectControl
 				label={ __( 'Status', 'datelark' ) }
-				value={ meta._datelark_status || 'scheduled' }
+				value={ status }
 				options={ statusOptions() }
 				onChange={ ( value ) => setMeta( { _datelark_status: value } ) }
 				__nextHasNoMarginBottom
 				__next40pxDefaultSize
 			/>
+			{ /* A reason typed before is kept while the event is scheduled, but not shown to anyone. */ }
+			{ status !== 'scheduled' && (
+				<TextControl
+					label={ __( 'Reason', 'datelark' ) }
+					value={ meta._datelark_status_reason || '' }
+					onChange={ ( value ) =>
+						setMeta( { _datelark_status_reason: value } )
+					}
+					help={ __(
+						'Optional. Shown after the status, for example "the teacher is ill".',
+						'datelark'
+					) }
+					__nextHasNoMarginBottom
+					__next40pxDefaultSize
+				/>
+			) }
 			<ToggleControl
 				label={ __( 'Featured event', 'datelark' ) }
 				help={ __(
@@ -52,6 +69,16 @@ export default function DetailsSection( { meta, setMeta, urlError } ) {
 				onChange={ ( value ) =>
 					setMeta( { _datelark_featured: value } )
 				}
+				__nextHasNoMarginBottom
+			/>
+			<ToggleControl
+				label={ __( 'Hide from lists', 'datelark' ) }
+				help={ __(
+					'Leaves the event out of calendars, lists and feeds. Its page still works for anyone with the link, and search engines can still find it. To keep an event private, protect it with a password instead.',
+					'datelark'
+				) }
+				checked={ !! meta._datelark_hidden }
+				onChange={ ( value ) => setMeta( { _datelark_hidden: value } ) }
 				__nextHasNoMarginBottom
 			/>
 			<TextControl

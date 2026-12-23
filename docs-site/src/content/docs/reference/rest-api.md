@@ -24,9 +24,9 @@ GET /wp-json/datelark/v1/occurrences?start=2027-03-01&end=2027-04-01
 
 Each item has: `id` (date ID), `event_id`, `title` (HTML), `link` (the date's page), `start_utc`, `end_utc`, `start_local`, `end_local` (in the event's time zone), `all_day`, `multi_day`, `timezone`, `status`, `featured`, `categories` (with their calendar colors) and `venue` (or `null`).
 
-Only published, public events are returned; password-protected events are never included.
+Only published, public events are returned; password-protected events and (from 1.4) events [hidden from lists](/docs/events/visibility/#hide-an-event-from-lists) are never included.
 
-Events, venues and organizers are also in WordPress's normal REST routes (`/wp/v2/datelark_event`, `/wp/v2/datelark_venue`, `/wp/v2/datelark_organizer`), with their Datelark fields in `meta`, following WordPress's usual permissions.
+Events, venues and organizers are also in WordPress's normal REST routes (`/wp/v2/datelark_event`, `/wp/v2/datelark_venue`, `/wp/v2/datelark_organizer`), with their Datelark fields in `meta`, following WordPress's usual permissions. The reason for a change of status (`_datelark_status_reason`, from 1.4) is only given to users who can edit the event.
 
 ## Hooks for developers
 

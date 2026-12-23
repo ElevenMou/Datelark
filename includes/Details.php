@@ -134,9 +134,20 @@ final class Details {
 
 		$status = (string) get_post_meta( $event_id, '_datelark_status', true );
 		$labels = self::status_labels();
-		$notice = isset( $labels[ $status ] )
-			? '<p class="datelark-details__status is-' . esc_attr( $status ) . '"><strong>' . esc_html( $labels[ $status ] ) . '</strong></p>'
-			: '';
+		$notice = '';
+		if ( isset( $labels[ $status ] ) ) {
+			$text   = '<strong>' . esc_html( $labels[ $status ] ) . '</strong>';
+			$reason = trim( (string) get_post_meta( $event_id, '_datelark_status_reason', true ) );
+			if ( '' !== $reason ) {
+				$text = sprintf(
+					/* translators: 1: event status, such as "Cancelled", 2: the reason the site owner typed, such as "the teacher is ill". */
+					esc_html_x( '%1$s: %2$s', 'event status and reason', 'datelark' ),
+					$text,
+					esc_html( $reason )
+				);
+			}
+			$notice = '<p class="datelark-details__status is-' . esc_attr( $status ) . '">' . $text . '</p>';
+		}
 		if ( Featured::is( $event_id ) ) {
 			$notice = '<p class="datelark-details__featured">' . Featured::label_html() . '</p>' . $notice;
 		}

@@ -98,14 +98,14 @@ final class Templates {
 	}
 
 	/**
-	 * Whether a query is the main front-end events list (archive or category).
+	 * Whether a query is the main front-end events list (archive or category),
+	 * as a page or as an RSS feed.
 	 *
 	 * @param \WP_Query $query Query.
 	 */
 	private static function is_events_list( \WP_Query $query ): bool {
 		return ! is_admin()
 			&& $query->is_main_query()
-			&& ! $query->is_feed()
 			&& ( $query->is_post_type_archive( PostTypes::EVENT ) || $query->is_tax( PostTypes::CATEGORY ) );
 	}
 
@@ -121,12 +121,17 @@ final class Templates {
 
 	/**
 	 * Lists upcoming events, soonest first, or past events, most recent first.
-	 * Pages of past events stay open; they only leave the default list.
+	 * Pages of past events stay open; they only leave the default list. RSS
+	 * feeds keep WordPress's own order. None of them has events hidden from lists.
 	 *
 	 * @param \WP_Query $query Query.
 	 */
 	public static function filter_lists( \WP_Query $query ): void {
 		if ( ! self::is_events_list( $query ) ) {
+			return;
+		}
+		if ( $query->is_feed() ) {
+			Hidden::leave_out( $query );
 			return;
 		}
 		$past = self::is_past_list( $query );
@@ -136,6 +141,7 @@ final class Templates {
 		 * @param bool $hide Default true.
 		 */
 		if ( ! $past && ! apply_filters( 'datelark_hide_past_events', true ) ) {
+			Hidden::leave_out( $query );
 			return;
 		}
 		$ids = Occurrences::list_event_ids( $past );

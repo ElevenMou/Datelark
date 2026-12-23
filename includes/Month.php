@@ -427,7 +427,8 @@ final class Month {
 
 	/**
 	 * The first and last month (Y-m) that hold a published event date, or
-	 * null when there are none. Cached until an event changes.
+	 * null when there are none. Events hidden from lists do not count.
+	 * Cached until an event changes.
 	 *
 	 * @return array{0: string, 1: string}|null
 	 */
@@ -443,7 +444,7 @@ final class Month {
 		}
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- cached below; the table name is ours.
-		$row = $wpdb->get_row( $wpdb->prepare( "SELECT MIN(o.start_local) AS first_start, MAX(o.end_local) AS last_end FROM %i o INNER JOIN %i p ON p.ID = o.event_id AND p.post_status = 'publish'", Installer::occurrences_table(), $wpdb->posts ) );
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT MIN(o.start_local) AS first_start, MAX(o.end_local) AS last_end FROM %i o INNER JOIN %i p ON p.ID = o.event_id AND p.post_status = 'publish' AND NOT EXISTS (SELECT 1 FROM %i h WHERE h.post_id = p.ID AND h.meta_key = %s AND h.meta_value = '1')", Installer::occurrences_table(), $wpdb->posts, $wpdb->postmeta, Hidden::META ) );
 
 		$range = ( $row && null !== $row->first_start ) ? array( substr( (string) $row->first_start, 0, 7 ), substr( (string) $row->last_end, 0, 7 ) ) : array();
 		wp_cache_set( $key, $range, Occurrences::CACHE_GROUP, self::CACHE_TTL );

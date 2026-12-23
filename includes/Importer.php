@@ -638,9 +638,11 @@ final class Importer {
 			// batch that dies halfway leaves it to be rewritten, never "unchanged"
 			// or "edited by you".
 			delete_post_meta( $copy, self::HASH_META );
-			// Featured is only written when set; a flag cleared at the source goes too.
-			if ( empty( $mapped['meta'][ Featured::META ] ) ) {
-				delete_post_meta( $copy, Featured::META );
+			// These are only written when set; one cleared at the source goes too.
+			foreach ( array( Featured::META, Hidden::META, '_datelark_status_reason' ) as $key ) {
+				if ( empty( $mapped['meta'][ $key ] ) ) {
+					delete_post_meta( $copy, $key );
+				}
 			}
 			// So is a repeat rule: a series copied by its dates has none.
 			if ( empty( $mapped['meta']['_datelark_rrule'] ) ) {
