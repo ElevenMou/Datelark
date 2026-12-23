@@ -4,7 +4,7 @@ A free, light events calendar for WordPress, made for the block editor.
 
 Repeating events are included. Calendars take your theme's colors and fonts. Moving from The Events Calendar takes one click, with a dry run first, an undo button, and the old plugin's data left untouched.
 
-[![Watch the 22-second Datelark video on YouTube](.github/video-thumbnail.jpg)](https://youtu.be/3rwK3F320IY)
+[![Watch the 32-second Datelark video on YouTube](.github/video-thumbnail.jpg)](https://youtu.be/qn0dVJ3H8Yw)
 
 **[Download Datelark](https://github.com/ElevenMou/Datelark/releases/latest/download/datelark.zip)** · [Website](https://datelark.moussasaidi.dev/) · [Documentation](https://datelark.moussasaidi.dev/docs/) · [Try it in your browser](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/ElevenMou/Datelark/main/playground/blueprint.json) · [Release notes](https://github.com/ElevenMou/Datelark/releases/latest) · [Questions and ideas](https://github.com/ElevenMou/Datelark/discussions)
 
