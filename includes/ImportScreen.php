@@ -1,6 +1,7 @@
 <?php
 /**
- * The importer screen: Tools > Import and Datelark > Import.
+ * The import screen, Datelark > Import, with a tab per source: a file, or The
+ * Events Calendar. Both are also listed on Tools > Import.
  *
  * @package Datelark
  */
@@ -10,7 +11,7 @@ namespace Datelark;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Registers the importer, its screen and the notice that points to it.
+ * Registers the importers, their screen and the notice that points to it.
  */
 final class ImportScreen {
 
@@ -18,6 +19,11 @@ final class ImportScreen {
 	 * Importer ID on Tools > Import, and the screen's page slug.
 	 */
 	public const SLUG = 'datelark-import';
+
+	/**
+	 * Importer ID on Tools > Import for events from a file.
+	 */
+	public const FILE_SLUG = 'datelark-import-file';
 
 	/**
 	 * User meta set when the notice is hidden.
@@ -37,6 +43,7 @@ final class ImportScreen {
 		add_action( 'admin_menu', array( self::class, 'add_page' ) );
 		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue' ) );
 		add_action( 'load-importer-' . self::SLUG, array( self::class, 'enqueue_on_importer' ) );
+		add_action( 'load-importer-' . self::FILE_SLUG, array( self::class, 'enqueue_on_importer' ) );
 		add_action( 'admin_notices', array( self::class, 'notice' ) );
 		add_action( 'admin_post_' . self::HIDE_ACTION, array( self::class, 'hide_notice' ) );
 	}
@@ -54,6 +61,12 @@ final class ImportScreen {
 			__( 'Copy events, venues, organizers and categories from The Events Calendar. The old data is left untouched.', 'datelark' ),
 			array( self::class, 'render' )
 		);
+		register_importer(
+			self::FILE_SLUG,
+			__( 'Events from a file to Datelark', 'datelark' ),
+			__( 'Add events from a CSV file: a spreadsheet, or a Google Calendar style file. See every event before anything is added.', 'datelark' ),
+			array( self::class, 'render' )
+		);
 	}
 
 	/**
@@ -62,7 +75,7 @@ final class ImportScreen {
 	public static function add_page(): void {
 		add_submenu_page(
 			'edit.php?post_type=' . PostTypes::EVENT,
-			__( 'Import from The Events Calendar', 'datelark' ),
+			__( 'Import events', 'datelark' ),
 			__( 'Import', 'datelark' ),
 			'import',
 			self::SLUG,
@@ -71,12 +84,52 @@ final class ImportScreen {
 	}
 
 	/**
+	 * The tab to show: the one asked for, else The Events Calendar when the site has its events.
+	 *
+	 * @return string "file" or "tec".
+	 */
+	private static function tab(): string {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- only picks which tab to show.
+		if ( isset( $_GET['import'] ) ) {
+			return self::FILE_SLUG === $_GET['import'] ? 'file' : 'tec';
+		}
+		$tab = isset( $_GET['tab'] ) ? sanitize_key( $_GET['tab'] ) : '';
+		// phpcs:enable
+		if ( in_array( $tab, array( 'file', 'tec' ), true ) ) {
+			return $tab;
+		}
+		return TecSource::has_data() ? 'tec' : 'file';
+	}
+
+	/**
 	 * Prints the screen. The app fills it in.
 	 */
 	public static function render(): void {
-		echo '<div class="wrap"><h1>' . esc_html__( 'Import from The Events Calendar', 'datelark' ) . '</h1>';
-		echo '<div id="datelark-importer"><p>' . esc_html__( 'Loading…', 'datelark' ) . '</p></div>';
-		echo '<noscript><p>' . esc_html__( 'The importer needs JavaScript. You can also run it from the command line with: wp datelark import-tec', 'datelark' ) . '</p></noscript>';
+		$current = self::tab();
+		$file    = 'file' === $current;
+		$url     = admin_url( 'edit.php?post_type=' . PostTypes::EVENT . '&page=' . self::SLUG );
+		$tabs    = array(
+			'file' => __( 'From a file', 'datelark' ),
+			'tec'  => __( 'From The Events Calendar', 'datelark' ),
+		);
+
+		echo '<div class="wrap"><h1>' . esc_html( $file ? __( 'Import events from a file', 'datelark' ) : __( 'Import from The Events Calendar', 'datelark' ) ) . '</h1>';
+		echo '<nav class="nav-tab-wrapper" aria-label="' . esc_attr__( 'Where to import from', 'datelark' ) . '" style="margin-bottom:16px">';
+		foreach ( $tabs as $tab => $label ) {
+			printf(
+				'<a href="%1$s" class="nav-tab%2$s"%3$s>%4$s</a>',
+				esc_url( add_query_arg( 'tab', $tab, $url ) ),
+				$tab === $current ? ' nav-tab-active' : '',
+				$tab === $current ? ' aria-current="page"' : '',
+				esc_html( $label )
+			);
+		}
+		echo '</nav>';
+		echo '<div id="' . esc_attr( $file ? 'datelark-file-importer' : 'datelark-importer' ) . '"><p>' . esc_html__( 'Loading…', 'datelark' ) . '</p></div>';
+		$note = $file
+			? __( 'The importer needs JavaScript. You can also run it from the command line with: wp datelark import-file events.csv', 'datelark' )
+			: __( 'The importer needs JavaScript. You can also run it from the command line with: wp datelark import-tec', 'datelark' );
+		echo '<noscript><p>' . esc_html( $note ) . '</p></noscript>';
 		echo '</div>';
 	}
 
@@ -102,24 +155,30 @@ final class ImportScreen {
 	 * Enqueues the app's script and styles.
 	 */
 	public static function enqueue_app(): void {
-		$asset_file = DATELARK_DIR . 'build/admin/importer.asset.php';
+		$file       = 'file' === self::tab();
+		$name       = $file ? 'file-importer' : 'importer';
+		$asset_file = DATELARK_DIR . 'build/admin/' . $name . '.asset.php';
 		if ( ! file_exists( $asset_file ) ) {
 			return;
 		}
-		$asset = require $asset_file;
-		wp_enqueue_script( 'datelark-importer', DATELARK_URL . 'build/admin/importer.js', $asset['dependencies'], $asset['version'], array( 'in_footer' => true ) );
-		wp_set_script_translations( 'datelark-importer', 'datelark' );
-		wp_add_inline_script(
-			'datelark-importer',
-			'window.datelarkImporter = ' . wp_json_encode(
-				array(
-					'eventsUrl'  => admin_url( 'edit.php?post_type=' . PostTypes::EVENT ),
-					'pluginsUrl' => admin_url( 'plugins.php' ),
-					'archiveUrl' => (string) get_post_type_archive_link( PostTypes::EVENT ),
-				)
-			) . ';',
-			'before'
+		$asset  = require $asset_file;
+		$handle = 'datelark-' . $name;
+		wp_enqueue_script( $handle, DATELARK_URL . 'build/admin/' . $name . '.js', $asset['dependencies'], $asset['version'], array( 'in_footer' => true ) );
+		wp_set_script_translations( $handle, 'datelark' );
+		$settings = array(
+			'eventsUrl'  => admin_url( 'edit.php?post_type=' . PostTypes::EVENT ),
+			'pluginsUrl' => admin_url( 'plugins.php' ),
+			'archiveUrl' => (string) get_post_type_archive_link( PostTypes::EVENT ),
 		);
+		if ( $file ) {
+			$settings['fields']   = FileColumns::labels();
+			$settings['required'] = FileColumns::REQUIRED;
+			$settings['template'] = FileColumns::template();
+			$settings['maxBytes'] = min( CsvReader::MAX_BYTES, wp_max_upload_size() );
+			$settings['maxRows']  = CsvReader::MAX_ROWS;
+			$settings['timezone'] = str_replace( '_', ' ', '+00:00' === wp_timezone_string() ? 'UTC' : wp_timezone_string() );
+		}
+		wp_add_inline_script( $handle, 'window.datelarkImporter = ' . wp_json_encode( $settings, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ) . ';', 'before' );
 		wp_enqueue_style( 'wp-components' );
 	}
 
@@ -141,7 +200,7 @@ final class ImportScreen {
 			return;
 		}
 
-		$import = admin_url( 'edit.php?post_type=' . PostTypes::EVENT . '&page=' . self::SLUG );
+		$import = admin_url( 'edit.php?post_type=' . PostTypes::EVENT . '&page=' . self::SLUG . '&tab=tec' );
 		$hide   = wp_nonce_url( admin_url( 'admin-post.php?action=' . self::HIDE_ACTION ), self::HIDE_ACTION );
 		wp_admin_notice(
 			sprintf(

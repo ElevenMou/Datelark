@@ -47,6 +47,8 @@ final class Installer {
 	public static function deactivate(): void {
 		wp_clear_scheduled_hook( Occurrences::CRON_HOOK );
 		wp_clear_scheduled_hook( Occurrences::CRON_MORE_HOOK );
+		// The daily job is gone, so nothing would delete an uploaded events file later.
+		FileImport::clean_up( true );
 		// Take our addresses out of the rules; the next activation writes them again.
 		remove_filter( 'rewrite_rules_array', array( Permalinks::class, 'put_rules_first' ) );
 		unregister_post_type( PostTypes::EVENT );

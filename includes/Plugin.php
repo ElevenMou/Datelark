@@ -47,6 +47,7 @@ final class Plugin {
 		add_action( 'enqueue_block_editor_assets', array( Editor::class, 'enqueue' ) );
 		add_action( 'rest_api_init', array( Rest::class, 'register_routes' ) );
 		add_action( 'rest_api_init', array( ImportRest::class, 'register_routes' ) );
+		add_action( 'rest_api_init', array( FileImportRest::class, 'register_routes' ) );
 		add_filter( 'rest_pre_insert_' . PostTypes::EVENT, array( Meta::class, 'validate_rest_event' ), 10, 2 );
 		add_filter( 'rest_pre_insert_' . PostTypes::VENUE, array( Meta::class, 'validate_rest_contact' ), 10, 2 );
 		add_filter( 'rest_pre_insert_' . PostTypes::ORGANIZER, array( Meta::class, 'validate_rest_contact' ), 10, 2 );
@@ -69,6 +70,7 @@ final class Plugin {
 		Shortcodes::hooks();
 		OldShortcodes::hooks();
 		ImportScreen::hooks();
+		FileImport::hooks();
 		Redirects::hooks();
 		ProPage::hooks();
 

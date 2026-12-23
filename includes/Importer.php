@@ -41,28 +41,28 @@ final class Importer {
 	/**
 	 * Post, term and comment meta: where a copy came from, such as "tec:event:123".
 	 */
-	public const SOURCE_META = '_datelark_source';
+	public const SOURCE_META = ImportCopies::SOURCE_META;
 
 	/**
 	 * Post and term meta: the run that last wrote the copy.
 	 */
-	public const RUN_META = '_datelark_import_run';
+	public const RUN_META = ImportCopies::RUN_META;
 
 	/**
 	 * Post meta: the copy's modified time (GMT) right after the import wrote it.
 	 */
-	public const AT_META = '_datelark_imported_at';
+	public const AT_META = ImportCopies::AT_META;
 
 	/**
 	 * Post meta: fingerprint of what the import wrote, to skip unchanged copies.
 	 */
-	public const HASH_META = '_datelark_import_hash';
+	public const HASH_META = ImportCopies::HASH_META;
 
 	/**
 	 * Term meta on an existing category reused for an old one. Undo removes the
 	 * meta but never the term, which was there before.
 	 */
-	public const LINKED_META = '_datelark_linked_source';
+	public const LINKED_META = ImportCopies::LINKED_META;
 
 	/**
 	 * Term meta: the old category's slug, so old shortcodes still find the
@@ -73,7 +73,7 @@ final class Importer {
 	/**
 	 * Items per batch.
 	 */
-	public const BATCH = 50;
+	public const BATCH = ImportCopies::BATCH;
 
 	/**
 	 * Most items to check kept in the run log.
@@ -91,18 +91,11 @@ final class Importer {
 	public const UNDO_PHASES = array( 'events', 'venues', 'organizers', 'categories' );
 
 	/**
-	 * Copies of old items found in this request, by source mark.
-	 *
-	 * @var array<string, int>
-	 */
-	private static array $copies = array();
-
-	/**
 	 * Forgets the copies found so far. Each batch starts fresh, so a copy
 	 * deleted in between (by an undo, or by hand) is never reused.
 	 */
 	public static function reset(): void {
-		self::$copies = array();
+		ImportCopies::reset();
 	}
 
 	/**
@@ -200,8 +193,8 @@ final class Importer {
 	 * @return array<string, mixed>|\WP_Error The run log after the batch.
 	 */
 	public static function batch( bool $restart = false ) {
-		if ( ! self::lock() ) {
-			return self::busy();
+		if ( ! ImportCopies::lock() ) {
+			return ImportCopies::busy();
 		}
 		self::reset();
 		try {
@@ -243,7 +236,7 @@ final class Importer {
 			update_option( self::STATE_OPTION, $state, false );
 			return self::public_state();
 		} finally {
-			self::unlock();
+			ImportCopies::unlock();
 		}
 	}
 
@@ -254,8 +247,8 @@ final class Importer {
 	 * @return array<string, mixed>|\WP_Error The run log after the batch.
 	 */
 	public static function undo( bool $also_edited = false ) {
-		if ( ! self::lock() ) {
-			return self::busy();
+		if ( ! ImportCopies::lock() ) {
+			return ImportCopies::busy();
 		}
 		self::reset();
 		try {
@@ -269,20 +262,14 @@ final class Importer {
 			}
 			if ( 'undoing' !== $state['status'] ) {
 				$state['status'] = 'undoing';
-				$state['undo']   = array(
-					'phase'   => self::UNDO_PHASES[0],
-					'after'   => 0,
-					'removed' => 0,
-					'kept'    => array(),
-					'total'   => self::count_copies(),
-				);
+				$state['undo']   = ImportCopies::undo_start( self::UNDO_PHASES[0], 'tec:' );
 			}
 			// Undo turns the redirects off at once: the pages they point to are going.
 			self::set_redirects( false );
 			OldShortcodes::set_answered( false );
 
 			wp_defer_term_counting( true );
-			$undo = self::undo_step( $state['undo'], $also_edited );
+			$undo = ImportCopies::undo_step( $state['undo'], $also_edited, self::UNDO_PHASES, 'tec:' );
 			wp_defer_term_counting( false );
 
 			$state['undo'] = $undo;
@@ -295,7 +282,7 @@ final class Importer {
 			Occurrences::flush_cache();
 			return self::public_state();
 		} finally {
-			self::unlock();
+			ImportCopies::unlock();
 		}
 	}
 
@@ -306,8 +293,8 @@ final class Importer {
 	 * @return array<string, mixed>|\WP_Error The run log.
 	 */
 	public static function keep() {
-		if ( ! self::lock() ) {
-			return self::busy();
+		if ( ! ImportCopies::lock() ) {
+			return ImportCopies::busy();
 		}
 		try {
 			$state = self::state();
@@ -318,7 +305,7 @@ final class Importer {
 			update_option( self::STATE_OPTION, $state, false );
 			return self::public_state();
 		} finally {
-			self::unlock();
+			ImportCopies::unlock();
 		}
 	}
 
@@ -478,7 +465,7 @@ final class Importer {
 			if ( ! $dry_run ) {
 				update_term_meta( $item['new_id'], self::LINKED_META, $source );
 				update_term_meta( $item['new_id'], self::SLUG_META, wp_slash( (string) $term->slug ) );
-				self::$copies[ $source ] = $item['new_id'];
+				ImportCopies::remember( $source, $item['new_id'] );
 			}
 			return $item;
 		}
@@ -507,7 +494,7 @@ final class Importer {
 				$item['new_id'] = $term_id;
 				update_term_meta( $term_id, self::LINKED_META, $source );
 				update_term_meta( $term_id, self::SLUG_META, wp_slash( (string) $term->slug ) );
-				self::$copies[ $source ] = $term_id;
+				ImportCopies::remember( $source, $term_id );
 				return $item;
 			}
 			$item['action']     = 'skip';
@@ -521,7 +508,7 @@ final class Importer {
 		update_term_meta( $item['new_id'], self::SOURCE_META, $source );
 		update_term_meta( $item['new_id'], self::SLUG_META, wp_slash( (string) $term->slug ) );
 		update_term_meta( $item['new_id'], self::RUN_META, $run );
-		self::$copies[ $source ] = $item['new_id'];
+		ImportCopies::remember( $source, $item['new_id'] );
 		return $item;
 	}
 
@@ -633,31 +620,7 @@ final class Importer {
 				self::RUN_META    => $run,
 			)
 		);
-		if ( $copy ) {
-			// Until this copy is fully written again it has no fingerprint, so a
-			// batch that dies halfway leaves it to be rewritten, never "unchanged"
-			// or "edited by you".
-			delete_post_meta( $copy, self::HASH_META );
-			// These are only written when set; one cleared at the source goes too.
-			foreach ( array( Featured::META, Hidden::META, '_datelark_status_reason' ) as $key ) {
-				if ( empty( $mapped['meta'][ $key ] ) ) {
-					delete_post_meta( $copy, $key );
-				}
-			}
-			// So is a repeat rule: a series copied by its dates has none.
-			if ( empty( $mapped['meta']['_datelark_rrule'] ) ) {
-				delete_post_meta( $copy, '_datelark_rrule' );
-				delete_post_meta( $copy, '_datelark_exdates' );
-			}
-			foreach ( $seo['clear'] as $key ) {
-				delete_post_meta( $copy, $key );
-			}
-			delete_post_meta( $copy, self::AT_META );
-			$postarr['ID'] = $copy;
-			$result        = wp_update_post( wp_slash( $postarr ), true );
-		} else {
-			$result = wp_insert_post( wp_slash( $postarr ), true );
-		}
+		$result                = ImportCopies::save( $copy, $postarr, $seo['clear'] );
 		if ( is_wp_error( $result ) || ! $result ) {
 			$item['action']     = 'skip';
 			$item['repeat']     = null;
@@ -669,9 +632,9 @@ final class Importer {
 			return $item;
 		}
 
-		$new_id                  = (int) $result;
-		$item['new_id']          = $new_id;
-		self::$copies[ $source ] = $new_id;
+		$new_id         = (int) $result;
+		$item['new_id'] = $new_id;
+		ImportCopies::remember( $source, $new_id );
 
 		foreach ( $terms as $taxonomy => $ids ) {
 			wp_set_object_terms( $new_id, array_map( 'intval', $ids ), $taxonomy );
@@ -681,10 +644,7 @@ final class Importer {
 			TecSeo::remember( $new_id, array_keys( $seo['write'] ), $seo['clear'] );
 		}
 
-		// Written last, once the post, its terms and comments are all saved.
-		clean_post_cache( $new_id );
-		update_post_meta( $new_id, self::HASH_META, $hash );
-		update_post_meta( $new_id, self::AT_META, (string) get_post_field( 'post_modified_gmt', $new_id ) );
+		ImportCopies::finish( $new_id, $hash );
 
 		if ( 'event' === $item['type'] ) {
 			/**
@@ -816,16 +776,7 @@ final class Importer {
 	 * @param string $source Source mark.
 	 */
 	public static function post_copy( string $source ): int {
-		if ( isset( self::$copies[ $source ] ) ) {
-			return self::$copies[ $source ];
-		}
-		global $wpdb;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- import only, indexed by meta_key.
-		$id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT m.post_id FROM {$wpdb->postmeta} m INNER JOIN {$wpdb->posts} p ON p.ID = m.post_id WHERE m.meta_key = %s AND m.meta_value = %s ORDER BY m.post_id ASC LIMIT 1", self::SOURCE_META, $source ) );
-		if ( $id ) {
-			self::$copies[ $source ] = $id;
-		}
-		return $id;
+		return ImportCopies::post_copy( $source );
 	}
 
 	/**
@@ -834,26 +785,7 @@ final class Importer {
 	 * @param string $source Source mark.
 	 */
 	public static function term_copy( string $source ): int {
-		if ( isset( self::$copies[ $source ] ) ) {
-			return self::$copies[ $source ];
-		}
-		global $wpdb;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$id = (int) $wpdb->get_var(
-			$wpdb->prepare(
-				"SELECT m.term_id FROM {$wpdb->termmeta} m
-				INNER JOIN {$wpdb->term_taxonomy} tt ON tt.term_id = m.term_id AND tt.taxonomy = %s
-				WHERE m.meta_key IN (%s, %s) AND m.meta_value = %s ORDER BY m.term_id ASC LIMIT 1",
-				PostTypes::CATEGORY,
-				self::SOURCE_META,
-				self::LINKED_META,
-				$source
-			)
-		);
-		if ( $id ) {
-			self::$copies[ $source ] = $id;
-		}
-		return $id;
+		return ImportCopies::term_copy( $source );
 	}
 
 	/**
@@ -873,147 +805,7 @@ final class Importer {
 	 * @param int $post_id Copy's ID.
 	 */
 	public static function is_edited( int $post_id ): bool {
-		$at       = (string) get_post_meta( $post_id, self::AT_META, true );
-		$modified = (string) get_post_field( 'post_modified_gmt', $post_id );
-		return '' !== $at && $modified > $at;
-	}
-
-	/**
-	 * One undo batch of one phase.
-	 *
-	 * @param array<string, mixed> $undo        Undo progress.
-	 * @param bool                 $also_edited Also delete edited events.
-	 * @return array<string, mixed> Undo progress.
-	 */
-	private static function undo_step( array $undo, bool $also_edited ): array {
-		global $wpdb;
-		$phase = (string) $undo['phase'];
-
-		if ( 'categories' === $phase ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$ids = (array) $wpdb->get_col( $wpdb->prepare( "SELECT term_id FROM {$wpdb->termmeta} WHERE meta_key = %s AND meta_value LIKE %s AND term_id > %d ORDER BY term_id ASC LIMIT %d", self::SOURCE_META, $wpdb->esc_like( 'tec:category:' ) . '%', (int) $undo['after'], self::BATCH ) );
-			foreach ( $ids as $id ) {
-				$id = (int) $id;
-				if ( self::term_in_use( $id ) ) {
-					$undo['kept'][] = array(
-						'type'   => 'category',
-						'new_id' => $id,
-						'reason' => 'in_use',
-					);
-					continue;
-				}
-				wp_delete_term( $id, PostTypes::CATEGORY );
-				++$undo['removed'];
-			}
-		} else {
-			$type = 'events' === $phase ? PostTypes::EVENT : ( 'venues' === $phase ? PostTypes::VENUE : PostTypes::ORGANIZER );
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$ids = (array) $wpdb->get_col(
-				$wpdb->prepare(
-					"SELECT p.ID FROM {$wpdb->posts} p INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = %s
-					WHERE p.post_type = %s AND m.meta_value LIKE %s AND p.ID > %d ORDER BY p.ID ASC LIMIT %d",
-					self::SOURCE_META,
-					$type,
-					$wpdb->esc_like( 'tec:' ) . '%',
-					(int) $undo['after'],
-					self::BATCH
-				)
-			);
-			foreach ( $ids as $id ) {
-				$id     = (int) $id;
-				$reason = '';
-				if ( ! $also_edited && self::is_edited( $id ) ) {
-					$reason = 'edited';
-				} elseif ( ! $also_edited && PostTypes::EVENT === $type && self::has_new_comments( $id ) ) {
-					// Comments written on the new page are visitors' words, not the import's.
-					$reason = 'new_comments';
-				} elseif ( PostTypes::VENUE === $type && self::venue_in_use( $id ) ) {
-					$reason = 'in_use';
-				} elseif ( PostTypes::ORGANIZER === $type && self::organizer_in_use( $id ) ) {
-					$reason = 'in_use';
-				}
-				if ( '' !== $reason ) {
-					$undo['kept'][] = array(
-						'type'   => rtrim( $phase, 's' ),
-						'new_id' => $id,
-						'title'  => (string) get_the_title( $id ),
-						'reason' => $reason,
-					);
-					continue;
-				}
-				// Deleting a post never deletes its images: they stay in the Media Library.
-				wp_delete_post( $id, true );
-				++$undo['removed'];
-			}
-		}
-
-		if ( count( $ids ) < self::BATCH ) {
-			$index         = array_search( $phase, self::UNDO_PHASES, true );
-			$undo['phase'] = self::UNDO_PHASES[ (int) $index + 1 ] ?? '';
-			$undo['after'] = 0;
-		} else {
-			$undo['after'] = (int) end( $ids );
-		}
-		return $undo;
-	}
-
-	/**
-	 * Whether a copy has comments that the import did not copy.
-	 *
-	 * @param int $post_id Copy's ID.
-	 */
-	private static function has_new_comments( int $post_id ): bool {
-		global $wpdb;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		return (bool) $wpdb->get_var(
-			$wpdb->prepare(
-				"SELECT c.comment_ID FROM {$wpdb->comments} c
-				LEFT JOIN {$wpdb->commentmeta} m ON m.comment_id = c.comment_ID AND m.meta_key = %s
-				WHERE c.comment_post_ID = %d AND m.meta_id IS NULL LIMIT 1",
-				self::SOURCE_META,
-				$post_id
-			)
-		);
-	}
-
-	/**
-	 * Whether any remaining event uses a venue.
-	 *
-	 * @param int $venue_id Venue ID.
-	 */
-	private static function venue_in_use( int $venue_id ): bool {
-		global $wpdb;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		return (bool) $wpdb->get_var( $wpdb->prepare( "SELECT m.post_id FROM {$wpdb->postmeta} m INNER JOIN {$wpdb->posts} p ON p.ID = m.post_id AND p.post_type = %s WHERE m.meta_key = '_datelark_venue_id' AND m.meta_value = %s LIMIT 1", PostTypes::EVENT, (string) $venue_id ) );
-	}
-
-	/**
-	 * Whether any remaining event lists an organizer. The list is saved serialized.
-	 *
-	 * @param int $organizer_id Organizer ID.
-	 */
-	private static function organizer_in_use( int $organizer_id ): bool {
-		global $wpdb;
-		// The LIKE narrows the rows; it also matches list positions, so each list is read to be sure.
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$lists = (array) $wpdb->get_col( $wpdb->prepare( "SELECT m.meta_value FROM {$wpdb->postmeta} m INNER JOIN {$wpdb->posts} p ON p.ID = m.post_id AND p.post_type = %s WHERE m.meta_key = '_datelark_organizer_ids' AND m.meta_value LIKE %s", PostTypes::EVENT, '%' . $wpdb->esc_like( 'i:' . $organizer_id . ';' ) . '%' ) );
-		foreach ( $lists as $list ) {
-			if ( in_array( $organizer_id, array_map( 'intval', (array) maybe_unserialize( $list ) ), true ) ) {
-				return true;
-			}
-		}
-		return false;
-	}
-
-	/**
-	 * Whether any post still has a category.
-	 *
-	 * @param int $term_id Term ID.
-	 */
-	private static function term_in_use( int $term_id ): bool {
-		global $wpdb;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		return (bool) $wpdb->get_var( $wpdb->prepare( "SELECT tr.object_id FROM {$wpdb->term_relationships} tr INNER JOIN {$wpdb->term_taxonomy} tt ON tt.term_taxonomy_id = tr.term_taxonomy_id WHERE tt.term_id = %d AND tt.taxonomy = %s LIMIT 1", $term_id, PostTypes::CATEGORY ) );
+		return ImportCopies::is_edited( $post_id );
 	}
 
 	/**
@@ -1027,19 +819,7 @@ final class Importer {
 			delete_term_meta( (int) $id, self::LINKED_META );
 			delete_term_meta( (int) $id, self::SLUG_META );
 		}
-		self::$copies = array();
-	}
-
-	/**
-	 * How many marked copies exist.
-	 */
-	private static function count_copies(): int {
-		global $wpdb;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$posts = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->postmeta} m INNER JOIN {$wpdb->posts} p ON p.ID = m.post_id WHERE m.meta_key = %s AND m.meta_value LIKE %s AND p.post_type IN (%s, %s, %s)", self::SOURCE_META, $wpdb->esc_like( 'tec:' ) . '%', PostTypes::EVENT, PostTypes::VENUE, PostTypes::ORGANIZER ) );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$terms = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->termmeta} WHERE meta_key = %s AND meta_value LIKE %s", self::SOURCE_META, $wpdb->esc_like( 'tec:category:' ) . '%' ) );
-		return $posts + $terms;
+		ImportCopies::reset();
 	}
 
 	/**
@@ -1052,7 +832,7 @@ final class Importer {
 		// Redirects come on with the first import, and again after an undo.
 		$option = get_option( self::REDIRECTS_OPTION, null );
 		self::set_redirects( null === $option || 'undone' === $old['status'] || self::redirects_enabled() );
-		self::$copies = array();
+		ImportCopies::reset();
 
 		$state = array_merge(
 			self::state(),
@@ -1172,30 +952,5 @@ final class Importer {
 		if ( $was_on ) {
 			kses_init_filters();
 		}
-	}
-
-	/**
-	 * Takes the import lock, so two batches never run at once.
-	 */
-	private static function lock(): bool {
-		global $wpdb;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		return (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', $wpdb->prefix . 'datelark_import' ) );
-	}
-
-	/**
-	 * Releases the import lock.
-	 */
-	private static function unlock(): void {
-		global $wpdb;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $wpdb->prefix . 'datelark_import' ) );
-	}
-
-	/**
-	 * The error for a batch that finds another one running.
-	 */
-	private static function busy(): \WP_Error {
-		return new \WP_Error( 'datelark_import_busy', __( 'Another import step is running. Wait a moment and try again.', 'datelark' ), array( 'status' => 409 ) );
 	}
 }

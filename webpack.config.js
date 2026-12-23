@@ -38,6 +38,7 @@ const scripts = withEntries( scriptConfig, {
 	'editor/bindings': './src/editor/bindings/index.js',
 	'admin/category-color': './src/admin/category-color.js',
 	'admin/importer': './src/admin/importer/index.js',
+	'admin/file-importer': './src/admin/file-importer/index.js',
 } );
 
 // Script modules are built only with --experimental-modules.
