@@ -25,13 +25,21 @@ class PermalinksTest extends TestCase {
 	 */
 	private array $redirects = array();
 
+	/**
+	 * Statuses of those redirects.
+	 *
+	 * @var int[]
+	 */
+	private array $statuses = array();
+
 	public function set_up(): void {
 		parent::set_up();
 		update_option( 'timezone_string', 'UTC' );
 		Clock::freeze( new \DateTimeImmutable( '2027-01-01 00:00:00', new \DateTimeZone( 'UTC' ) ) );
 		$this->use_permalinks();
 		$this->redirects = array();
-		add_filter( 'wp_redirect', array( $this, 'capture_redirect' ) );
+		$this->statuses  = array();
+		add_filter( 'wp_redirect', array( $this, 'capture_redirect' ), 10, 2 );
 	}
 
 	public function tear_down(): void {
@@ -45,9 +53,11 @@ class PermalinksTest extends TestCase {
 	 * Records a redirect and stops it.
 	 *
 	 * @param string $location Address.
+	 * @param int    $status   Redirect status.
 	 */
-	public function capture_redirect( $location ) {
+	public function capture_redirect( $location, $status ) {
 		$this->redirects[] = $location;
+		$this->statuses[]  = $status;
 		return false;
 	}
 
@@ -131,7 +141,7 @@ class PermalinksTest extends TestCase {
 
 		wp_publish_post( $edit_id );
 		Occurrences::rebuild( $id );
-		$this->assertSame( array( Permalinks::REDIRECT, get_permalink( $edit_id ) ), Permalinks::decide( $id, '2027-01-12' ) );
+		$this->assertSame( array( Permalinks::MOVED, get_permalink( $edit_id ) ), Permalinks::decide( $id, '2027-01-12' ) );
 
 		$this->go_to( home_url( '/events/yoga/2027-01-12/' ) );
 		$this->assertSame( array( get_permalink( $edit_id ) ), $this->redirects );
@@ -142,6 +152,26 @@ class PermalinksTest extends TestCase {
 		$this->assertFalse( Permalinks::is_series( $id ) );
 		$this->assertSame( get_permalink( $id ), Permalinks::occurrence_url( $id, '2027-01-05 19:00:00' ) );
 		$this->assertSame( array( Permalinks::REDIRECT, get_permalink( $id ) ), Permalinks::decide( $id, '2027-01-05' ) );
+	}
+
+	public function test_only_moves_that_can_be_undone_are_temporary(): void {
+		$id   = $this->series( array( '_datelark_rrule' => 'FREQ=WEEKLY;BYDAY=TU;COUNT=6' ) );
+		$edit = Series::detach( $id, '2027-01-12' );
+		$part = \Datelark\Continuation::start_part( $id, '2027-01-26' );
+		wp_publish_post( $edit );
+		wp_update_post(
+			array(
+				'ID'          => $part,
+				'post_status' => 'publish',
+				'post_name'   => 'yoga-later',
+			)
+		);
+
+		$this->go_to( home_url( '/events/yoga/2027-01-12/' ) );
+		$this->go_to( home_url( '/events/yoga/2027-02-02/' ) );
+		$this->go_to( home_url( '/events/yoga/2027-01-03/' ) ); // Before the first date: the event's page.
+		$this->assertSame( array( get_permalink( $edit ), Permalinks::occurrence_url( $part, '2027-02-02' ), get_permalink( $id ) ), $this->redirects );
+		$this->assertSame( array( 302, 302, 301 ), $this->statuses );
 	}
 
 	public function test_dates_outside_the_stored_rows_go_to_the_series_page(): void {

@@ -126,6 +126,10 @@ on while the second is published.
 - `Datelark\Continuation::stop_day( int $event_id ): string` gives the day
   (`Y-m-d`) from which another published event took over, or `''`.
 
+The details of the first event end with a row "Continues" that links to the next
+one. It passes through `datelark_event_details_rows` like the other rows, and is
+left out when the next event is not public or is hidden from lists.
+
 The link between them is private meta. Do not write it yourself.
 
 ### `Occurrences::between()` and `Occurrences::count_between()`

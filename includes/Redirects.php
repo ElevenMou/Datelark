@@ -23,7 +23,8 @@ namespace Datelark;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * 301 redirects from the old plugin's addresses.
+ * Redirects from the old plugin's addresses: 301, or 302 for a date that moved
+ * to another event since the import, because that can be undone.
  */
 final class Redirects {
 
@@ -47,10 +48,11 @@ final class Redirects {
 		if ( ! is_404() || ! Importer::redirects_enabled() ) {
 			return;
 		}
-		$path = (string) wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '', PHP_URL_PATH );
-		$url  = self::target( $path );
+		$path   = (string) wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '', PHP_URL_PATH );
+		$status = 301;
+		$url    = self::target( $path, $status );
 		if ( '' !== $url ) {
-			wp_safe_redirect( $url, 301, 'Datelark' );
+			wp_safe_redirect( $url, $status, 'Datelark' );
 			exit;
 		}
 	}
@@ -58,9 +60,10 @@ final class Redirects {
 	/**
 	 * The new address for an old path, or '' when there is none.
 	 *
-	 * @param string $path Request path, such as /event/summer-fair/.
+	 * @param string $path   Request path, such as /event/summer-fair/.
+	 * @param int    $status Redirect status; becomes 302 when the address may change back.
 	 */
-	public static function target( string $path ): string {
+	public static function target( string $path, int &$status = 301 ): string {
 		$option = get_option( Importer::REDIRECTS_OPTION, array() );
 		$slugs  = is_array( $option ) && isset( $option['slugs'] ) && is_array( $option['slugs'] ) ? $option['slugs'] : TecSource::slugs();
 		$single = (string) ( $slugs['single'] ?? 'event' );
@@ -78,7 +81,7 @@ final class Redirects {
 		$parts = array_map( 'sanitize_title', $parts );
 
 		if ( $parts[0] === $single && isset( $parts[1] ) ) {
-			return self::event_target( $parts[1], $parts[2] ?? '' );
+			return self::event_target( $parts[1], $parts[2] ?? '', $status );
 		}
 
 		if ( $parts[0] === $events ) {
@@ -119,10 +122,11 @@ final class Redirects {
 	/**
 	 * The new address for an old event, or ''.
 	 *
-	 * @param string $slug  Old event slug.
-	 * @param string $extra What followed it: a date, "all" or nothing.
+	 * @param string $slug   Old event slug.
+	 * @param string $extra  What followed it: a date, "all" or nothing.
+	 * @param int    $status Redirect status; see target().
 	 */
-	private static function event_target( string $slug, string $extra ): string {
+	private static function event_target( string $slug, string $extra, int &$status ): string {
 		$event_id = self::copied_event( $slug );
 		if ( ! $event_id ) {
 			return '';
@@ -135,6 +139,7 @@ final class Redirects {
 			// A date changed since the import, alone or with the later ones, has another page.
 			$moved = Permalinks::moved_url( $event_id, $extra );
 			if ( '' !== $moved ) {
+				$status = 302;
 				return $moved;
 			}
 		}

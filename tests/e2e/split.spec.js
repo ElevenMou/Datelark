@@ -211,6 +211,15 @@ test.describe( 'Change this and later dates', () => {
 		expect( page.url() ).toContain( days[ 3 ] );
 		expect( page.url() ).not.toBe( dated.href );
 
+		// The first event's page leads to it as well.
+		await page.goto( event.link );
+		const row = page
+			.locator( '.datelark-details__item' )
+			.filter( { hasText: 'Continues' } );
+		await expect( row ).toContainText( `From ${ days[ 2 ] }: ` );
+		await row.getByRole( 'link', { name: 'Split Test Choir' } ).click();
+		await expect( page.locator( `.postid-${ part }` ) ).toHaveCount( 1 );
+
 		// The first event says how it goes on, and shows its two dates only.
 		await admin.editPost( event.id );
 		await openPanel( page );

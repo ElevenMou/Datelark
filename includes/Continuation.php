@@ -37,6 +37,24 @@ final class Continuation {
 	public const FROM_META = '_datelark_split_from';
 
 	/**
+	 * Parts read on this request: site and statuses => group ID => (post ID => first day).
+	 *
+	 * @var array<string, array<int, array<int, string>>>
+	 */
+	private static array $parts = array();
+
+	/**
+	 * Registers hooks. They run before Series and Occurrences rebuild anything.
+	 */
+	public static function hooks(): void {
+		add_action( 'transition_post_status', array( self::class, 'on_status_change' ), 0, 3 );
+		add_action( 'clean_post_cache', array( self::class, 'on_post_change' ), 0, 2 );
+		foreach ( array( 'added_post_meta', 'updated_post_meta', 'deleted_post_meta' ) as $action ) {
+			add_action( $action, array( self::class, 'on_meta_change' ), 0, 3 );
+		}
+	}
+
+	/**
 	 * The group an event belongs to: the ID of the event the chain began with.
 	 *
 	 * @param int $event_id Event post ID.
@@ -69,39 +87,102 @@ final class Continuation {
 	/**
 	 * The parts of a group, earliest first. The original event is not one of them.
 	 *
+	 * Lists of repeating events ask this once per event, so the first question
+	 * about a set of statuses loads the parts of every group in one query and the
+	 * answer is kept for the request (see forget()).
+	 *
 	 * @param int      $group    Group ID.
 	 * @param string[] $statuses Post statuses to include.
 	 * @return array<int, string> Post ID => first day.
 	 */
 	public static function parts( int $group, array $statuses ): array {
-		if ( $group <= 0 ) {
+		if ( $group <= 0 || ! $statuses ) {
 			return array();
 		}
-		$ids = get_posts(
-			array(
-				'post_type'      => PostTypes::EVENT,
-				'post_status'    => $statuses,
-				'posts_per_page' => Recurrence::MAX_ROWS,
-				'fields'         => 'ids',
-				'no_found_rows'  => true,
-				'orderby'        => 'ID',
-				'order'          => 'ASC',
-				'meta_key'       => self::GROUP_META, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- runs on save, in the editor and for addresses without a date, never in lists.
-				'meta_value'     => (string) $group, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- as above.
+		$key = get_current_blog_id() . '|' . implode( ',', $statuses );
+		if ( ! isset( self::$parts[ $key ] ) ) {
+			self::$parts[ $key ] = self::load_parts( $statuses );
+		}
+		return self::$parts[ $key ][ $group ] ?? array();
+	}
+
+	/**
+	 * Reads the parts of every group, earliest first. Two small rows per part.
+	 *
+	 * @param string[] $statuses Post statuses to include.
+	 * @return array<int, array<int, string>> Group ID => (post ID => first day).
+	 */
+	private static function load_parts( array $statuses ): array {
+		global $wpdb;
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders -- finds posts by meta key (indexed), once per request; only placeholders are interpolated.
+		$rows = (array) $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT p.ID AS id, g.meta_value AS split_group, f.meta_value AS day
+				FROM {$wpdb->postmeta} g
+				INNER JOIN {$wpdb->postmeta} f ON f.post_id = g.post_id AND f.meta_key = %s
+				INNER JOIN {$wpdb->posts} p ON p.ID = g.post_id
+				WHERE g.meta_key = %s AND p.post_type = %s
+				AND p.post_status IN (" . implode( ', ', array_fill( 0, count( $statuses ), '%s' ) ) . ')
+				ORDER BY f.meta_value ASC, p.ID ASC',
+				array_merge( array( self::FROM_META, self::GROUP_META, PostTypes::EVENT ), $statuses )
 			)
 		);
-		if ( $ids ) {
-			update_meta_cache( 'post', $ids );
-		}
-		$parts = array();
-		foreach ( $ids as $id ) {
-			$day = self::first_day( (int) $id );
-			if ( '' !== $day ) {
-				$parts[ (int) $id ] = $day;
+		// phpcs:enable
+		$groups = array();
+		foreach ( $rows as $row ) {
+			if ( (int) $row->split_group > 0 && Permalinks::is_day( (string) $row->day ) ) {
+				$groups[ (int) $row->split_group ][ (int) $row->id ] = (string) $row->day;
 			}
 		}
-		asort( $parts, SORT_STRING );
-		return $parts;
+		return $groups;
+	}
+
+	/**
+	 * Forgets the parts read on this request. Runs before every rebuild, with
+	 * every Occurrences::flush_cache(), and when an event or a part's link changes.
+	 */
+	public static function forget(): void {
+		self::$parts = array();
+	}
+
+	/**
+	 * Forgets the parts when a part's link to its group is added, changed or removed.
+	 *
+	 * @param int|int[] $meta_id  Meta ID, or IDs when deleted.
+	 * @param int       $post_id  Post ID.
+	 * @param string    $meta_key Meta key.
+	 */
+	public static function on_meta_change( $meta_id, $post_id, $meta_key ): void {
+		if ( self::GROUP_META === $meta_key || self::FROM_META === $meta_key ) {
+			self::forget();
+			Fields::reset();
+		}
+	}
+
+	/**
+	 * Forgets the parts when an event is saved, changes status or is deleted.
+	 *
+	 * @param int            $post_id Post ID.
+	 * @param \WP_Post|mixed $post    Post.
+	 */
+	public static function on_post_change( $post_id, $post ): void {
+		if ( $post instanceof \WP_Post && PostTypes::EVENT === $post->post_type ) {
+			self::forget();
+			Fields::reset();
+		}
+	}
+
+	/**
+	 * The same, for a status change.
+	 *
+	 * @param string         $new_status New status.
+	 * @param string         $old_status Old status.
+	 * @param \WP_Post|mixed $post       Post.
+	 */
+	public static function on_status_change( $new_status, $old_status, $post ): void {
+		if ( $new_status !== $old_status ) {
+			self::on_post_change( 0, $post );
+		}
 	}
 
 	/**
@@ -110,16 +191,26 @@ final class Continuation {
 	 * @param int $event_id Event post ID.
 	 */
 	public static function stop_day( int $event_id ): string {
+		return (string) current( self::next_part( $event_id ) );
+	}
+
+	/**
+	 * The published part that takes over from an event.
+	 *
+	 * @param int $event_id Event post ID.
+	 * @return array<int, string> Post ID => first day, or an empty array.
+	 */
+	public static function next_part( int $event_id ): array {
 		if ( $event_id <= 0 || Series::series_of( $event_id ) ) {
-			return '';
+			return array();
 		}
 		$own = self::first_day( $event_id );
 		foreach ( self::parts( self::group_of( $event_id ), Series::LIVE_STATUSES ) as $id => $day ) {
 			if ( $id !== $event_id && $day > $own ) {
-				return $day;
+				return array( $id => $day );
 			}
 		}
-		return '';
+		return array();
 	}
 
 	/**
@@ -357,11 +448,10 @@ final class Continuation {
 			return $rule;
 		}
 		$fields = array_merge(
-			Recurrence::saved_fields( $event_id ),
+			Recurrence::saved_fields( $event_id, false ),
 			array(
-				'rdates'   => array(),
-				'exdates'  => array(),
-				'detached' => array(),
+				'rdates'  => array(),
+				'exdates' => array(),
 			)
 		);
 		$rows   = Recurrence::expand_fields( $fields, $event_id )['rows'];

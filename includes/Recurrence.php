@@ -87,10 +87,11 @@ final class Recurrence {
 	/**
 	 * An event's saved dates and repeat settings, as expand_fields() takes them.
 	 *
-	 * @param int $event_id Event post ID.
+	 * @param int  $event_id Event post ID.
+	 * @param bool $edits    Look up the days with a one-date edit. False saves a query when they do not matter.
 	 * @return array{start: string, end: string, all_day: bool, timezone: \DateTimeZone, rrule: string, rdates: string[], exdates: string[], detached: string[], stop: string}
 	 */
-	public static function saved_fields( int $event_id ): array {
+	public static function saved_fields( int $event_id, bool $edits = true ): array {
 		return array(
 			'start'    => (string) get_post_meta( $event_id, '_datelark_start', true ),
 			'end'      => (string) get_post_meta( $event_id, '_datelark_end', true ),
@@ -99,7 +100,7 @@ final class Recurrence {
 			'rrule'    => (string) get_post_meta( $event_id, '_datelark_rrule', true ),
 			'rdates'   => array_map( 'strval', (array) get_post_meta( $event_id, '_datelark_rdates', true ) ),
 			'exdates'  => array_map( 'strval', (array) get_post_meta( $event_id, '_datelark_exdates', true ) ),
-			'detached' => Series::detached_dates( $event_id ),
+			'detached' => $edits ? Series::detached_dates( $event_id ) : array(),
 			'stop'     => Continuation::stop_day( $event_id ),
 		);
 	}

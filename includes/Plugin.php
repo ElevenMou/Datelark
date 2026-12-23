@@ -77,6 +77,7 @@ final class Plugin {
 		}
 
 		Occurrences::hooks();
+		Continuation::hooks();
 		Series::hooks();
 		Duplicate::hooks();
 
