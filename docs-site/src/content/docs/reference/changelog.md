@@ -7,6 +7,17 @@ sidebar:
 
 ## Datelark (free)
 
+### 1.4.1
+
+- **Fixed:** people who [subscribed to your calendar with The Events Calendar](/docs/switching/redirects/#old-subscribe-links) keep getting your events after the switch. Its old calendar addresses now lead to the matching Datelark feed or .ics file.
+- **Fixed:** old category addresses that end in a view or a date, such as `/events/category/music/list/`, lead to the category.
+- **Fixed:** postponed, moved online and sold out events are [labelled](/docs/events/status/) in every calendar view and in the Upcoming Events list. Only cancelled events are crossed out.
+- Calendar apps show the status before the title, for example *Postponed: Summer fair*.
+- **Fixed:** the [Upcoming Events list](/docs/display/upcoming-block/#what-it-lists) shows the last day of an event over several days.
+- **Fixed:** calendars and lists show the [time zone](/docs/events/time-zones/#what-visitors-see) of an event that is not in your site's own zone.
+- **Fixed:** password-protected events are left out of the events page, category pages and RSS feeds.
+- The [occurrences REST route](/docs/reference/rest-api/) returns every status.
+
 ### 1.4.0
 
 - **New:** a [reason for a change of status](/docs/events/status/#say-why). The event page shows it after the status, for example *Cancelled: the teacher is ill*.
@@ -52,6 +63,12 @@ sidebar:
 First public release: events, venues, organizers and categories; repeating events; Event Calendar (Month), Upcoming Events and Event Details blocks; single-field blocks and patterns; Add to calendar and subscribe feeds; event data for Google; importer from The Events Calendar.
 
 ## Datelark Pro
+
+### 1.0.3
+
+- **Fixed:** a visitor who made a mistake in the [Submit Event form](/docs/pro/submit-form/) got *Page not found* and lost what they had typed. The form now comes back with the problems marked, as intended. If you use a page cache, empty it after the update.
+- **Fixed:** the Week and Photo views label postponed, moved online and sold out events, not only cancelled ones.
+- **Fixed:** the Week view shows the time zone of an event that is not in your site's own zone. For events on one day, this needs the free Datelark 1.4.1.
 
 ### 1.0.2
 
