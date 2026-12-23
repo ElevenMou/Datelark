@@ -14,7 +14,7 @@ const LIMIT = 10 * 1024;
 const PAGES = {
 	// A page can hold both the calendar and the list.
 	'Calendar page': [ 'month-calendar', 'upcoming-list' ],
-	'Event page': [ 'event-details' ],
+	'Event page': [ 'event-details', 'event-navigation' ],
 };
 const blocksDir = path.join( __dirname, '..', 'build', 'blocks' );
 if ( ! fs.existsSync( blocksDir ) ) {
