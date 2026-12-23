@@ -312,6 +312,17 @@ final class Series {
 				wp_set_object_terms( $new_id, $terms, $taxonomy );
 			}
 		}
+
+		/**
+		 * Fires after Datelark copied an event into a new draft: a duplicate,
+		 * the edit of one date, or the event for "this and later dates". An
+		 * add-on can copy its own meta here; Datelark copies only its own.
+		 *
+		 * @param int $new_id    The copy.
+		 * @param int $source_id The event it was copied from.
+		 */
+		do_action( 'datelark_copied_event', (int) $new_id, $source_id );
+
 		return (int) $new_id;
 	}
 

@@ -30,4 +30,4 @@ Licenses are for 1 site, 5 sites or unlimited sites, paid yearly or monthly. See
 
 ## Is Pro right for me?
 
-Pro is worth it if you need one of the five features above. If you only need a month calendar, lists, a search box, repeating events and calendar links, the free plugin does all of that.
+Pro is worth it if you need one of the five features above. If you only need a month calendar, lists, a search box, repeating events, file imports and calendar links, the free plugin does all of that.

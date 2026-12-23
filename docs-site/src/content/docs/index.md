@@ -29,4 +29,4 @@ Use the search box at the top of every page to jump straight to a topic.
 
 ## Versions
 
-These pages describe **Datelark 1.3** and **Datelark Pro 1.0**. When something only exists from a certain version, the page says so.
+These pages describe **Datelark 1.4** and **Datelark Pro 1.0**. When something only exists from a certain version, the page says so.

@@ -216,17 +216,26 @@ test.describe( 'Import from a file', () => {
 
 		// The second batch never reaches the server, as when a connection drops.
 		let batches = 0;
-		await page.route( /import(\/|%2F)file(\/|%2F)batch/, ( route ) =>
+		const batch = /import(\/|%2F)file(\/|%2F)batch/;
+		await page.route( batch, ( route ) =>
 			++batches === 2 ? route.abort() : route.continue()
 		);
+		// Wait for the drop itself: how long the first batch takes depends on the machine.
+		const dropped = page.waitForEvent( 'requestfailed', {
+			predicate: ( request ) => batch.test( request.url() ),
+			timeout: 60000,
+		} );
 		await app.getByRole( 'button', { name: 'Import 60 events' } ).click();
+		await dropped;
 		await expect( app.getByRole( 'alert' ) ).toBeVisible();
 
 		await page.reload();
 		await app
 			.getByRole( 'button', { name: 'Continue', exact: true } )
 			.click();
-		await expect( app.getByText( 'Added: 60' ) ).toBeVisible();
+		await expect( app.getByText( 'Added: 60' ) ).toBeVisible( {
+			timeout: 30000,
+		} );
 		const [ first ] = await requestUtils.rest( {
 			path: '/wp/v2/datelark_event',
 			params: { search: 'E2E file show', per_page: 1 },

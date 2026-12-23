@@ -27,18 +27,17 @@ if ( ! get_option( 'datelark_remove_data_on_uninstall' ) ) {
 	return;
 }
 
+// The plugin is not loaded here, and WordPress deletes the terms of known
+// taxonomies only.
+register_taxonomy( 'datelark_event_cat', 'datelark_event' );
+
 $datelark_post_types = array( 'datelark_event', 'datelark_venue', 'datelark_organizer' );
 foreach ( $datelark_post_types as $datelark_post_type ) {
-	$datelark_ids = get_posts(
-		array(
-			'post_type'      => $datelark_post_type,
-			'post_status'    => 'any',
-			'posts_per_page' => -1,
-			'fields'         => 'ids',
-		)
-	);
+	// Not get_posts(): its status "any" leaves out the Trash.
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	$datelark_ids = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = %s", $datelark_post_type ) );
 	foreach ( $datelark_ids as $datelark_id ) {
-		wp_delete_post( $datelark_id, true );
+		wp_delete_post( (int) $datelark_id, true );
 	}
 }
 
@@ -54,6 +53,11 @@ if ( is_array( $datelark_terms ) ) {
 		wp_delete_term( $datelark_term, 'datelark_event_cat' );
 	}
 }
+delete_option( 'datelark_event_cat_children' );
+
+// Calendars kept ready for the next visitor.
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s", $wpdb->esc_like( '_transient_datelark_' ) . '%', $wpdb->esc_like( '_transient_timeout_datelark_' ) . '%' ) );
 
 // phpcs:ignore WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}datelark_occurrences" );

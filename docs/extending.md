@@ -15,7 +15,7 @@ Datelark hook is registered.
 
 | Argument   | Type   | Notes                         |
 | ---------- | ------ | ----------------------------- |
-| `$version` | string | Datelark's version, `1.3.0`.  |
+| `$version` | string | Datelark's version, `1.4.0`.  |
 
 ```php
 add_action( 'datelark_loaded', function ( string $version ) {
@@ -387,6 +387,28 @@ add_filter( 'datelark_binding_values', function ( array $values, int $event_id )
 	return $values;
 }, 10, 2 );
 ```
+
+## Copies of an event
+
+### `datelark_copied_event` (action)
+
+Since 1.4.0. Fires after Datelark copied an event into a new draft: a duplicate,
+the edit of one date of a series, or the event made by "Change this and later
+dates". Datelark copies only its own fields, the categories, the tags and the
+image, so an add-on with meta of its own copies that here.
+
+| Argument     | Type | Notes                              |
+| ------------ | ---- | ---------------------------------- |
+| `$new_id`    | int  | The copy, a draft with all its terms. |
+| `$source_id` | int  | The event it was copied from.      |
+
+```php
+add_action( 'datelark_copied_event', function ( int $new_id, int $source_id ): void {
+	update_post_meta( $new_id, '_my_seats', get_post_meta( $source_id, '_my_seats', true ) );
+}, 10, 2 );
+```
+
+It does not fire for imported events: those have their own actions below.
 
 ## Importer
 

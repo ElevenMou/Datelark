@@ -5,7 +5,7 @@ Tags: events, calendar, event calendar, recurring events, ical
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.3.0
+Stable tag: 1.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,10 +20,10 @@ Documentation: [the Datelark user guide](https://datelark.moussasaidi.dev/docs/)
 = Events that repeat =
 
 * Repeat daily, weekly, monthly or yearly, with end dates, skipped dates and extra dates
-* Change one date of a series without touching the others
+* Change one date, or that date and all later ones, without touching the rest
 * Every date has its own page and address
 * Each event keeps its own time zone
-* A "Featured" label for the events you pick
+* Say why an event is cancelled or postponed, hide an event from lists, or feature it
 
 = Blocks =
 
@@ -48,6 +48,10 @@ Each event date tells Google what it is, where and when it takes place, and whet
 = Switching from The Events Calendar =
 
 The importer copies events, recurring series, venues, organizers and categories from The Events Calendar. Series keep their repeat rule when it matches their dates, and search titles and descriptions from Yoast SEO and Rank Math come along. A dry run comes first, the old plugin's data is only read, old event addresses lead to the new pages, its main calendar and list shortcodes keep working, and the import can be undone. Tickets are not copied.
+
+= Importing a file =
+
+Add events from a CSV spreadsheet or a calendar file (.ics). A dry run shows every event, and each row it cannot read with the reason. Each import can be undone, and importing the file again keeps the events you edited. Up to 5 MB and 5,000 events per file.
 
 = Light =
 
@@ -78,13 +82,11 @@ In the [Datelark user guide](https://datelark.moussasaidi.dev/docs/).
 
 From The Events Calendar, yes: go to Tools > Import, or Datelark > Import. The old plugin's data is left untouched, so you can compare both before you switch. While both are active, the old one keeps answering at /events/; once you deactivate it, Datelark's list takes over. For big sites, run `wp datelark import-tec` from the command line.
 
+From others, export a CSV or .ics file and go to Datelark > Import > From a file. Images and guests are not imported.
+
 = Can I use it without the block editor? =
 
 Yes. Put `[datelark_calendar]` or `[datelark_events]` in a classic editor page, a text widget or a page builder's shortcode element. The user guide lists their options.
-
-= How do I hide a venue's phone, website or directions link? =
-
-Since version 1.3, event pages show them when the venue has them filled in. Turn each one off in the Event Details block, or empty the field in the venue.
 
 = How are time zones handled? =
 
@@ -138,19 +140,17 @@ Datelark's code is free software under the GPL. The Datelark name and logo are t
 
 == Changelog ==
 
-= 1.3.0 =
-* New: a search box on the Event Calendar and Upcoming Events blocks finds events by title, description, venue or city. It is on in new blocks; in blocks you already have, turn on "Show search box".
-* New: event pages, also those you already have, show a "Get directions" link (Google Maps) and the venue's phone and website, which were not shown before. The FAQ says how to hide them.
-* New: `[datelark_calendar]` and `[datelark_events]` shortcodes.
-* Importer: repeating series from The Events Calendar Pro keep their repeat rule when it matches their dates. Run the import again to give series you copied earlier their rule.
-* Importer: search titles and descriptions from Yoast SEO and Rank Math are copied.
-* Importer: pages with `[tribe_events]` or `[tribe_events_list]` keep working once the old plugin is off, and the import screen lists the ones that need a change.
-* Fixed: old addresses of a date you edited on its own lead to that date's page.
-* Fixed: "Add to calendar" links no longer make an event page wider than a small phone's screen.
+= 1.4.0 =
+* New: import events from a CSV file or a calendar file (.ics), under Datelark > Import > From a file, with a dry run and an undo for each import. An unknown time zone or unreadable date is refused with the reason.
+* New: "Change this and later dates" changes a repeating event from one date on.
+* New: a reason for a cancelled, postponed, moved or sold out event, shown on its page.
+* New: "Hide from lists" leaves an event out of calendars, lists and feeds. Its page still works by link.
+* Importer: reasons and hidden events from The Events Calendar are copied. Run the import again to add them to copies you have not edited.
+* Fixed: view buttons added by an add-on wrap on small phones.
 
 Older versions and changes for developers are in changelog.txt.
 
 == Upgrade Notice ==
 
-= 1.3.0 =
-Event pages now show the venue's phone, website and a directions link when they are filled in. To hide them, use the Event Details block's settings. Also new: a search box, shortcodes and a better importer.
+= 1.4.0 =
+Import events from CSV and .ics files, change a repeating event from one date on, say why an event is cancelled, and hide events from lists. Your events and their addresses stay as they are.
