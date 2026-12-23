@@ -64,7 +64,7 @@ final class ImportScreen {
 		register_importer(
 			self::FILE_SLUG,
 			__( 'Events from a file to Datelark', 'datelark' ),
-			__( 'Add events from a CSV file: a spreadsheet, or a Google Calendar style file. See every event before anything is added.', 'datelark' ),
+			__( 'Add events from a CSV file made in a spreadsheet, or from a calendar file (.ics) of Google Calendar, Outlook or Apple Calendar. See every event before anything is added.', 'datelark' ),
 			array( self::class, 'render' )
 		);
 	}

@@ -23,7 +23,7 @@ Not inside Datelark. Link to your ticket page with **Event website**, or keep yo
 
 ## Can I show events from another site or Google Calendar?
 
-No. Datelark shows events you create on your site (or [import from a file](/docs/events/import-csv/) or from The Events Calendar). It does give your visitors feeds to follow your events in their own calendar apps.
+No. Datelark shows events you create on your site (or import from a [CSV file](/docs/events/import-csv/), a [calendar file](/docs/events/import-ics/) or from The Events Calendar). It does give your visitors feeds to follow your events in their own calendar apps.
 
 ## Does it support several languages?
 

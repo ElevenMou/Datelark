@@ -12,6 +12,7 @@ import {
 	fileReportCsv,
 	missingFields,
 	readBothWays,
+	refusedLabel,
 	runSummary,
 } from '../../src/admin/file-importer/helpers';
 
@@ -107,5 +108,29 @@ describe( 'results', () => {
 		expect( lines[ 2 ] ).toBe(
 			'"3","\'=HYPERLINK(""x"")","1 May 2027","New","One. Two.",""'
 		);
+	} );
+} );
+
+describe( 'calendar files', () => {
+	it( 'are accepted, but not inside a .zip file', () => {
+		expect( fileProblem( { name: 'Club.ICS', size: 10 }, 100 ) ).toBe( '' );
+		expect( fileProblem( { name: 'a.ical', size: 10 }, 100 ) ).toBe( '' );
+		expect( fileProblem( { name: 'all.ics.zip', size: 10 } ) ).toContain(
+			'Unzip'
+		);
+	} );
+
+	it( 'have events and lines where a CSV file has rows', () => {
+		expect( refusedLabel( 1, true ) ).toBe( '1 event refused' );
+		expect( refusedLabel( 2, false ) ).toBe( '2 rows refused' );
+		expect(
+			runSummary( {
+				format: 'ics',
+				counts: { create: 3 },
+				refused_all: 2,
+			} )
+		).toBe( '3 events added, 2 events refused' );
+		expect( fileReportCsv( [], [], false, true ) ).toContain( '"line"' );
+		expect( fileReportCsv( [], [], false ) ).toContain( '"row"' );
 	} );
 } );

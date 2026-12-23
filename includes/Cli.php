@@ -127,7 +127,7 @@ final class Cli {
 	}
 
 	/**
-	 * Adds events from a CSV file.
+	 * Adds events from a CSV file or a calendar file (.ics).
 	 *
 	 * Running it again with the same file updates events you have not edited
 	 * and adds new ones. Up to 5 MB and 5,000 events per file.
@@ -135,7 +135,7 @@ final class Cli {
 	 * ## OPTIONS
 	 *
 	 * [<file>]
-	 * : Path to the CSV file. Not needed with --undo.
+	 * : Path to the CSV or .ics file. Not needed with --undo.
 	 *
 	 * [--dry-run]
 	 * : Show what would be added, without writing any event.
@@ -153,7 +153,7 @@ final class Cli {
 	 * : Also add events that are over.
 	 *
 	 * [--date-order=<order>]
-	 * : For dates such as 03/04/2027: "dmy" when the day comes first, "mdy" when the month does. Only used when the file does not make it clear.
+	 * : For dates such as 03/04/2027: "dmy" when the day comes first, "mdy" when the month does. Only used when the file does not make it clear. For CSV files only.
 	 * ---
 	 * options:
 	 *   - dmy
@@ -161,7 +161,7 @@ final class Cli {
 	 * ---
 	 *
 	 * [--map=<map>]
-	 * : Columns to use instead of the matched ones, as "field=Column name" pairs separated by semicolons.
+	 * : Columns to use instead of the matched ones, as "field=Column name" pairs separated by semicolons. For CSV files only.
 	 *
 	 * [--undo=<run>]
 	 * : Remove what one import added. The run is printed at the end of each import.
@@ -174,6 +174,7 @@ final class Cli {
 	 *     wp datelark import-file events.csv --dry-run
 	 *     wp datelark import-file events.csv --status=draft --date-order=dmy
 	 *     wp datelark import-file events.csv --map="title=Name of show;start_date=Day"
+	 *     wp datelark import-file calendar.ics --dry-run
 	 *     wp datelark import-file --undo=file-20270304190000-ab12cd
 	 *
 	 * @param string[]             $args       Positional arguments.
@@ -192,18 +193,26 @@ final class Cli {
 
 		$file = (string) ( $args[0] ?? '' );
 		if ( '' === $file || ! is_file( $file ) || ! is_readable( $file ) ) {
-			\WP_CLI::error( '' === $file ? 'Give the path of a CSV file.' : sprintf( 'This file cannot be read: %s', $file ) );
+			\WP_CLI::error( '' === $file ? 'Give the path of a CSV file or an .ics file.' : sprintf( 'This file cannot be read: %s', $file ) );
 		}
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a local file.
 		$bytes = (string) file_get_contents( $file, false, null, 0, CsvReader::MAX_BYTES + 1 );
 		$job   = self::must( FileImport::upload( $bytes, basename( $file ), 'cli' ) );
+		$ics   = 'ics' === $job['format'];
+		foreach ( $ics ? array( 'map', 'date-order' ) : array() as $option ) {
+			if ( isset( $assoc_args[ $option ] ) ) {
+				FileImport::cancel( 'cli' );
+				\WP_CLI::error( sprintf( '--%s is only for CSV files. A calendar file (.ics) needs no columns and no date order.', $option ) );
+			}
+		}
+		$place = $ics ? 'Line' : 'Row';
 		$map   = self::file_map( (string) \WP_CLI\Utils\get_flag_value( $assoc_args, 'map', '' ), $job );
 
-		\WP_CLI::log( sprintf( '%d rows, read as %s.', $job['rows'], $job['encoding'] ) );
+		\WP_CLI::log( $ics ? sprintf( '%d events in the calendar file, with changed dates.', $job['rows'] ) : sprintf( '%d rows, read as %s.', $job['rows'], $job['encoding'] ) );
 		foreach ( $map as $field => $column ) {
 			\WP_CLI::log( sprintf( '  %s: %s', $field, $job['headers'][ $column ] ) );
 		}
-		if ( ! isset( $map['timezone'] ) ) {
+		if ( ! $ics && ! isset( $map['timezone'] ) ) {
 			\WP_CLI::log( sprintf( "No time zone column: times are read in the site's zone, %s.", wp_timezone_string() ) );
 		}
 
@@ -223,12 +232,12 @@ final class Cli {
 				\WP_CLI::error( sprintf( 'It is not clear whether "%s" starts with the day or the month. Run this again with --date-order=dmy (day first) or --date-order=mdy (month first).', $result['question']['example'] ) );
 			}
 			foreach ( $result['refused'] as $refused ) {
-				\WP_CLI::warning( sprintf( 'Row %d "%s" refused: %s', $refused['row'], $refused['title'], $refused['reason'] ) );
+				\WP_CLI::warning( sprintf( '%s %d "%s" refused: %s', $place, $refused['row'], $refused['title'], $refused['reason'] ) );
 			}
 			foreach ( $result['items'] as $item ) {
 				$totals[ $item['action'] ] = ( $totals[ $item['action'] ] ?? 0 ) + 1;
 				if ( $dry_run ) {
-					\WP_CLI::log( sprintf( 'Row %d: %s, %s (%s)%s', $item['row'], $item['title'], $item['when'], $item['action'], $item['notes'] ? '. ' . implode( ' ', $item['notes'] ) : '' ) );
+					\WP_CLI::log( sprintf( '%s %d: %s, %s (%s)%s', $place, $item['row'], $item['title'], $item['when'], $item['action'], $item['notes'] ? '. ' . implode( ' ', $item['notes'] ) : '' ) );
 				}
 			}
 			$next = $result['next'];
@@ -236,13 +245,16 @@ final class Cli {
 			wp_cache_flush_runtime();
 		} while ( 'checked' !== $job['step'] );
 
+		if ( $job['floating'] ) {
+			\WP_CLI::log( sprintf( 'Times without a time zone are read in: %s.', implode( ', ', $job['floating'] ) ) );
+		}
 		if ( $job['past'] ) {
 			\WP_CLI::log( sprintf( '%d events are over and left out. Use --include-past to add them.', $job['past'] ) );
 		}
 		if ( $dry_run ) {
 			FileImport::cancel( 'cli' );
 			self::print_totals( array( 'event' => $totals ) );
-			\WP_CLI::success( sprintf( 'Dry run done, %d rows refused. Nothing was written.', $job['refused_all'] ) );
+			\WP_CLI::success( sprintf( 'Dry run done, %d %s refused. Nothing was written.', $job['refused_all'], $ics ? 'events' : 'rows' ) );
 			return;
 		}
 
@@ -252,14 +264,14 @@ final class Cli {
 			$result = self::must( FileImport::batch( 'cli', $id, $next ) );
 			foreach ( $result['items'] as $item ) {
 				if ( in_array( $item['action'], array( 'kept', 'trashed', 'denied', 'error' ), true ) ) {
-					\WP_CLI::warning( sprintf( 'Row %d "%s": %s', $item['row'], $item['title'], implode( ' ', $item['notes'] ) ) );
+					\WP_CLI::warning( sprintf( '%s %d "%s": %s', $place, $item['row'], $item['title'], implode( ' ', $item['notes'] ) ) );
 				}
 			}
 			$next = $result['job']['next'] ?? 0;
 			wp_cache_flush_runtime();
 		} while ( null !== $result['job'] );
 		self::print_totals( array( 'event' => $result['run']['counts'] ) );
-		\WP_CLI::success( sprintf( 'Import done, %d rows refused (run %s).', $result['run']['refused_all'], $result['run']['id'] ) );
+		\WP_CLI::success( sprintf( 'Import done, %d %s refused (run %s).', $result['run']['refused_all'], $ics ? 'events' : 'rows', $result['run']['id'] ) );
 	}
 
 	/**

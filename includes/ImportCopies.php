@@ -36,6 +36,12 @@ final class ImportCopies {
 	public const AT_META = '_datelark_imported_at';
 
 	/**
+	 * Post meta on a draft that is only a draft because its series is not shown
+	 * yet, or because its import has not finished. It is published along with them.
+	 */
+	public const WAITING_META = '_datelark_import_waiting';
+
+	/**
 	 * Post meta: fingerprint of what the import wrote, to skip unchanged copies.
 	 */
 	public const HASH_META = '_datelark_import_hash';
@@ -313,6 +319,15 @@ final class ImportCopies {
 			$undo['after'] = (int) end( $ids );
 		}
 		return $undo;
+	}
+
+	/**
+	 * Whether an imported event can go: nobody edited it or commented on it.
+	 *
+	 * @param int $id Post ID.
+	 */
+	public static function is_untouched( int $id ): bool {
+		return '' === self::reason_to_keep( $id, PostTypes::EVENT, false );
 	}
 
 	/**

@@ -128,9 +128,15 @@ export function megabytes( bytes ) {
  * @return {string} Reason.
  */
 export function fileProblem( file, maxBytes ) {
-	if ( ! /\.(csv|tsv|txt)$/i.test( file.name ) ) {
+	if ( /\.zip$/i.test( file.name ) ) {
 		return __(
-			'Choose a file that ends in .csv. In a spreadsheet program, save or download the sheet as CSV first.',
+			'This is a .zip file. Unzip it first, then choose one of the .ics files inside.',
+			'datelark'
+		);
+	}
+	if ( ! /\.(csv|tsv|txt|ics|ical)$/i.test( file.name ) ) {
+		return __(
+			'Choose a file that ends in .csv or .ics. In a spreadsheet program, save or download the sheet as CSV first.',
 			'datelark'
 		);
 	}
@@ -145,6 +151,32 @@ export function fileProblem( file, maxBytes ) {
 		);
 	}
 	return '';
+}
+
+/**
+ * How many rows, or events of a calendar file, were refused.
+ *
+ * @param {number}  count    Number.
+ * @param {boolean} calendar Whether the file is a calendar file.
+ * @return {string} Text.
+ */
+export function refusedLabel( count, calendar ) {
+	return calendar
+		? sprintf(
+				/* translators: %d: number of events of a calendar file. */
+				_n(
+					'%d event refused',
+					'%d events refused',
+					count,
+					'datelark'
+				),
+				count
+			)
+		: sprintf(
+				/* translators: %d: number of rows of a file. */
+				_n( '%d row refused', '%d rows refused', count, 'datelark' ),
+				count
+			);
 }
 
 /**
@@ -173,18 +205,7 @@ export function runSummary( run ) {
 		);
 	}
 	if ( run.refused_all ) {
-		parts.push(
-			sprintf(
-				/* translators: %d: number of rows of a file. */
-				_n(
-					'%d row refused',
-					'%d rows refused',
-					run.refused_all,
-					'datelark'
-				),
-				run.refused_all
-			)
-		);
+		parts.push( refusedLabel( run.refused_all, run.format === 'ics' ) );
 	}
 	return parts.join( ', ' );
 }
@@ -192,14 +213,22 @@ export function runSummary( run ) {
 /**
  * Every event and refused row as CSV text, safe to open in a spreadsheet.
  *
- * @param {Array}   items   Items.
- * @param {Array}   refused Refused rows.
- * @param {boolean} done    Whether the import ran.
+ * @param {Array}   items    Items.
+ * @param {Array}   refused  Refused rows.
+ * @param {boolean} done     Whether the import ran.
+ * @param {boolean} calendar Whether the file is a calendar file.
  * @return {string} CSV.
  */
-export function fileReportCsv( items, refused, done ) {
+export function fileReportCsv( items, refused, done, calendar = false ) {
 	const lines = [
-		[ 'row', 'title', 'when', 'result', 'notes', 'edit' ],
+		[
+			calendar ? 'line' : 'row',
+			'title',
+			'when',
+			'result',
+			'notes',
+			'edit',
+		],
 		...[
 			...items.map( ( item ) => [
 				item.row,

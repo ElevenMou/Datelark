@@ -39,7 +39,7 @@ wp datelark import-tec --undo
 
 ## wp datelark import-file
 
-*From 1.4.* Adds events from a CSV file, like **Datelark > Import > From a file**. See [Import events from a CSV file](/docs/events/import-csv/) for the columns and rules.
+*From 1.4.* Adds events from a CSV file or a calendar file (`.ics`), like **Datelark > Import > From a file**. See [Import events from a CSV file](/docs/events/import-csv/) for the columns and rules, and [Import events from a calendar file](/docs/events/import-ics/).
 
 ```bash
 wp datelark import-file <file> [--dry-run] [--status=<status>] [--include-past] [--date-order=<order>] [--map=<map>]
@@ -51,8 +51,8 @@ wp datelark import-file --undo=<run> [--also-edited]
 | `--dry-run` | Lists every event and refused row, without adding any event |
 | `--status` | `publish` (default) or `draft`, for new events. Rows marked private are always drafts |
 | `--include-past` | Also adds events that are over |
-| `--date-order` | `dmy` when the day comes first in dates such as 03/04/2027, `mdy` when the month does. Without it, the command stops and says so if the file does not make it clear |
-| `--map` | Columns to use instead of the matched ones: `field=Column name`, with semicolons between them |
+| `--date-order` | `dmy` when the day comes first in dates such as 03/04/2027, `mdy` when the month does. Without it, the command stops and says so if the file does not make it clear. CSV files only |
+| `--map` | Columns to use instead of the matched ones: `field=Column name`, with semicolons between them. CSV files only |
 | `--undo` | Removes what one import added. Each import prints its run at the end |
 | `--also-edited` | With `--undo`, also removes events edited or commented on since |
 
@@ -64,6 +64,7 @@ Examples:
 wp datelark import-file events.csv --dry-run
 wp datelark import-file events.csv --status=draft --date-order=dmy
 wp datelark import-file events.csv --map="title=Name of show;start_date=Day"
+wp datelark import-file calendar.ics --dry-run
 wp datelark import-file --undo=file-20270304190000-ab12cd
 ```
 

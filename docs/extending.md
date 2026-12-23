@@ -416,7 +416,10 @@ but an array to leave the event out; the dry run then lists its row as refused.
 | Argument   | Type  | Notes                                                             |
 | ---------- | ----- | ----------------------------------------------------------------- |
 | `$event`   | array | The event, see below.                                             |
-| `$context` | array | `format` (`csv`), `file` (file name) and `row` (spreadsheet row). |
+| `$context` | array | `format`, `file` and `row`, see below.                              |
+
+In `$context`, `format` is `csv` or `ics`, `file` is the file name, and `row` is
+the spreadsheet row, or in a calendar file the line where the event begins.
 
 These keys are always there:
 
@@ -443,6 +446,28 @@ event imported before; an empty value empties it.
 | `featured`, `hidden`                 | bool     |                                                                   |
 | `rrule`                              | string   | A repeat rule Datelark accepts, or empty.                         |
 
+A calendar file (`ics`) always gives these too:
+
+| Key                  | Type     | Notes                                                                   |
+| -------------------- | -------- | ----------------------------------------------------------------------- |
+| `rdates`             | string[] | Extra dates, local, `Y-m-d H:i:s`. Without a rule, all the later dates. |
+| `exdates`            | string[] | Skipped days, `Y-m-d`.                                                  |
+| `changes`            | array[]  | Changed dates of the series, later parts first. Empty for most events.  |
+
+Each entry of `changes` is an event with all the keys above except `changes`,
+and three more:
+
+| Key     | Type   | Notes                                                                                   |
+| ------- | ------ | --------------------------------------------------------------------------------------- |
+| `day`   | string | The day it replaces, `Y-m-d`, in the zone of its series.                                |
+| `later` | bool   | True when it also replaces every later date ("this and following").                     |
+| `of`    | string | For one date inside such a later part: the `day` of that part. Empty for the series.    |
+
+The filter runs once for a series, with its changes inside. The `id` of a change
+is the ID of its series, a slash and its day, with `/later` after it for a later
+part. Leave `id`, `day`, `later` and `of` as they are: they tie a change to its
+date on the next import. In a calendar file `id` is the event's `UID`.
+
 ```php
 // Every event from a file gets a category.
 add_filter( 'datelark_file_import_event', function ( $event, array $context ) {
@@ -463,6 +488,9 @@ meta and terms are saved. `datelark_imported_event` does not fire for files.
 | `$event`  | array  | The event as above.                               |
 | `$action` | string | `create` or `update`.                             |
 | `$run`    | string | The import's ID, as `--undo` of the command takes. |
+
+For a new series in a calendar file it fires for each changed date and later part
+first, then for the series, once all of them are saved.
 
 As with `datelark_imported_event`, adding meta here does not mark the event as
 edited, and `wp_update_post()` would.
