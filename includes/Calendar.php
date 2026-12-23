@@ -301,7 +301,9 @@ final class Calendar {
 	/**
 	 * A stable identifier, so a second download updates the first instead of
 	 * adding a copy. A one-date edit keeps the identifier of the series date it
-	 * replaced; a one-off event keeps one identifier when its date moves.
+	 * replaced; a one-off event keeps one identifier when its date moves. Events
+	 * that continue one another (see Continuation) share the identifiers of the first,
+	 * so a subscribed calendar updates the dates that changed.
 	 *
 	 * @param int    $event_id Event post ID.
 	 * @param object $row      Occurrence row.
@@ -311,12 +313,25 @@ final class Calendar {
 		$series_id = (int) get_post_meta( $event_id, Series::SERIES_ID_META, true );
 		$day       = (string) get_post_meta( $event_id, Series::SERIES_DATE_META, true );
 		if ( $series_id && Permalinks::is_day( $day ) ) {
-			return 'datelark-' . $series_id . '-' . str_replace( '-', '', $day ) . '@' . $host;
+			return 'datelark-' . self::uid_owner( $series_id, $day ) . '-' . str_replace( '-', '', $day ) . '@' . $host;
 		}
-		if ( Permalinks::is_series( $event_id ) ) {
-			return 'datelark-' . $event_id . '-' . str_replace( '-', '', substr( $row->start_local, 0, 10 ) ) . '@' . $host;
+		if ( '' !== Continuation::first_day( $event_id ) || Permalinks::is_series( $event_id ) ) {
+			$day = substr( $row->start_local, 0, 10 );
+			return 'datelark-' . self::uid_owner( $event_id, $day ) . '-' . str_replace( '-', '', $day ) . '@' . $host;
 		}
 		return 'datelark-' . $event_id . '@' . $host;
+	}
+
+	/**
+	 * Whose ID goes into a date's identifier: the group's. A part moved to begin
+	 * before the day it took over uses its own ID for those early dates, because
+	 * the event before it may have dates on the same days.
+	 *
+	 * @param int    $event_id Event post ID.
+	 * @param string $day      Day, Y-m-d.
+	 */
+	private static function uid_owner( int $event_id, string $day ): int {
+		return $day >= Continuation::first_day( $event_id ) ? Continuation::group_of( $event_id ) : $event_id;
 	}
 
 	/**

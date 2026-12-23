@@ -132,7 +132,8 @@
 
 .datelark-dates__actions {
 	display: flex;
-	gap: 8px;
+	flex-wrap: wrap;
+	gap: 4px 8px;
 }
 
 .datelark-dates__tag {

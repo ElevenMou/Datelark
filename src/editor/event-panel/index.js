@@ -28,6 +28,7 @@ import PeoplePlacesSection from './people-places';
 import DetailsSection from './details';
 import RepeatSection from './repeat';
 import DatesList from './dates-list';
+import { ContinuedByNotice, ContinuesNotice } from './split-notices';
 import { formatLocal } from '../../shared/dates';
 import { isValidWebAddress } from '../../shared/contact-settings';
 import { defaultTimes, isValidRange } from '../../shared/date-settings';
@@ -174,6 +175,8 @@ function EventDetailsPanel() {
 					</Notice>
 				) : (
 					<>
+						<ContinuesNotice split={ series?.split } />
+						<ContinuedByNotice split={ series?.split } />
 						<Heading>{ __( 'Repeat', 'datelark' ) }</Heading>
 						<RepeatSection
 							meta={ meta }

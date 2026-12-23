@@ -130,7 +130,7 @@ final class Fields {
 		}
 
 		if ( Permalinks::is_series( $event_id ) ) {
-			$values['repeat'] = Summary::describe( (string) get_post_meta( $event_id, '_datelark_rrule', true ), (string) get_post_meta( $event_id, '_datelark_start', true ) );
+			$values['repeat'] = Summary::describe( Continuation::shown_rule( $event_id ), (string) get_post_meta( $event_id, '_datelark_start', true ) );
 		}
 
 		$venue_id = (int) get_post_meta( $event_id, '_datelark_venue_id', true );
@@ -275,7 +275,7 @@ final class Fields {
 	 *
 	 * @param string $title Title HTML.
 	 */
-	private static function plain( string $title ): string {
+	public static function plain( string $title ): string {
 		return html_entity_decode( wp_strip_all_tags( $title ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 	}
 }

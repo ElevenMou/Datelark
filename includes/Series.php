@@ -12,6 +12,9 @@
  *        ^                               │ publish / unpublish / trash / delete
  *        └──── rebuild: drop days of published copies ◄─┘
  *
+ * When a series continues as another event (see Continuation), its edits count for the
+ * whole group: each replaces its day in the event that covers that day.
+ *
  * @package Datelark
  */
 
@@ -55,6 +58,8 @@ final class Series {
 		self::SERIES_ID_META,
 		self::SERIES_DATE_META,
 		self::TRASHED_WITH_META,
+		Continuation::GROUP_META,
+		Continuation::FROM_META,
 	);
 
 	/**
@@ -93,14 +98,15 @@ final class Series {
 	}
 
 	/**
-	 * One-date edits of a series.
+	 * One-date edits made from a series, or from any of several.
 	 *
-	 * @param int      $series_id Series post ID.
-	 * @param string[] $statuses  Post statuses to include.
+	 * @param int|int[] $series_id Series post ID or IDs.
+	 * @param string[]  $statuses  Post statuses to include.
 	 * @return int[] Post IDs.
 	 */
-	public static function edits( int $series_id, array $statuses ): array {
-		if ( $series_id <= 0 ) {
+	public static function edits( $series_id, array $statuses ): array {
+		$series_ids = array_filter( array_map( 'intval', (array) $series_id ), static fn( $id ) => $id > 0 );
+		if ( ! $series_ids ) {
 			return array();
 		}
 		$ids = get_posts(
@@ -113,7 +119,8 @@ final class Series {
 				'orderby'        => 'ID',
 				'order'          => 'ASC',
 				'meta_key'       => self::SERIES_ID_META, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- runs on save and in the editor, never on the front end.
-				'meta_value'     => (string) $series_id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- as above.
+				'meta_value'     => array_map( 'strval', array_values( $series_ids ) ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- as above.
+				'meta_compare'   => 'IN',
 			)
 		);
 		$ids = array_map( 'intval', $ids );
@@ -124,23 +131,69 @@ final class Series {
 	}
 
 	/**
+	 * The one-date edits that count for an event, whichever event of its group they were made from.
+	 *
+	 * @param int      $event_id Event post ID.
+	 * @param string[] $statuses Post statuses to include.
+	 * @return array<int, string> Edit's post ID => day it replaces, Y-m-d.
+	 */
+	public static function edits_for( int $event_id, array $statuses ): array {
+		if ( $event_id <= 0 || self::series_of( $event_id ) ) {
+			return array(); // A one-date edit has no edits of its own.
+		}
+		$group = Continuation::group_of( $event_id );
+		$found = array();
+		foreach ( self::edits( array_merge( array( $group ), array_keys( Continuation::parts( $group, Continuation::statuses( true ) ) ) ), $statuses ) as $id ) {
+			$day = (string) get_post_meta( $id, self::SERIES_DATE_META, true );
+			if ( '' !== $day && Continuation::edit_applies( $event_id, self::series_of( $id ), $day ) ) {
+				$found[ $id ] = $day;
+			}
+		}
+		return $found;
+	}
+
+	/**
+	 * The one-date edit of a day of an event, or 0.
+	 *
+	 * @param int      $event_id Event post ID.
+	 * @param string   $day      Day, Y-m-d.
+	 * @param string[] $statuses Post statuses to include.
+	 */
+	public static function edit_on( int $event_id, string $day, array $statuses ): int {
+		return (int) array_search( $day, self::edits_for( $event_id, $statuses ), true );
+	}
+
+	/**
 	 * Days (Y-m-d) of a series that have a published one-date edit.
 	 *
 	 * @param int $series_id Series post ID.
 	 * @return string[] Days.
 	 */
 	public static function detached_dates( int $series_id ): array {
-		if ( self::series_of( $series_id ) ) {
-			return array(); // A one-date edit has no edits of its own.
-		}
-		$days = array();
-		foreach ( self::edits( $series_id, self::LIVE_STATUSES ) as $id ) {
-			$day = (string) get_post_meta( $id, self::SERIES_DATE_META, true );
-			if ( '' !== $day ) {
-				$days[] = $day;
+		return array_values( self::edits_for( $series_id, self::LIVE_STATUSES ) );
+	}
+
+	/**
+	 * Runs work on a group of events under one lock, so a double click never makes two copies.
+	 *
+	 * @param int                         $group Group ID (see Continuation::group_of()).
+	 * @param callable(): (int|\WP_Error) $work  The work.
+	 * @return int|\WP_Error What the work returned.
+	 */
+	public static function locked( int $group, callable $work ) {
+		global $wpdb;
+
+		$lock = $wpdb->prefix . 'datelark_detach_' . $group;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$locked = (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 10)', $lock ) );
+		try {
+			return $work();
+		} finally {
+			if ( $locked ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+				$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
 			}
 		}
-		return $days;
 	}
 
 	/**
@@ -151,24 +204,11 @@ final class Series {
 	 * @return int|\WP_Error New or existing edit's post ID.
 	 */
 	public static function detach( int $series_id, string $day ) {
-		global $wpdb;
-
 		if ( PostTypes::EVENT !== get_post_type( $series_id ) || self::series_of( $series_id ) || '' === (string) get_post_meta( $series_id, '_datelark_rrule', true ) ) {
 			return new \WP_Error( 'datelark_not_a_series', __( 'Only a repeating event can have one-date edits.', 'datelark' ), array( 'status' => 400 ) );
 		}
 
-		// One detach per series at a time, so a double click never makes two copies.
-		$lock = $wpdb->prefix . 'datelark_detach_' . $series_id;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$locked = (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 10)', $lock ) );
-
-		$result = self::detach_locked( $series_id, $day );
-
-		if ( $locked ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
-		}
-		return $result;
+		return self::locked( Continuation::group_of( $series_id ), static fn() => self::detach_locked( $series_id, $day ) );
 	}
 
 	/**
@@ -183,15 +223,13 @@ final class Series {
 
 		// An edit of this day already exists: open it, bringing it back from the Trash if needed,
 		// so a day never gets two edits.
-		$statuses = array_values( array_diff( array_keys( get_post_stati() ), array( 'auto-draft', 'inherit' ) ) );
-		foreach ( self::edits( $series_id, $statuses ) as $id ) {
-			if ( get_post_meta( $id, self::SERIES_DATE_META, true ) === $day ) {
-				if ( 'trash' === get_post_status( $id ) ) {
-					delete_post_meta( $id, self::TRASHED_WITH_META );
-					wp_untrash_post( $id );
-				}
-				return $id;
+		$edit_id = self::edit_on( $series_id, $day, Continuation::statuses( true ) );
+		if ( $edit_id ) {
+			if ( 'trash' === get_post_status( $edit_id ) ) {
+				delete_post_meta( $edit_id, self::TRASHED_WITH_META );
+				wp_untrash_post( $edit_id );
 			}
+			return $edit_id;
 		}
 
 		$table = Installer::occurrences_table();
@@ -276,8 +314,8 @@ final class Series {
 	}
 
 	/**
-	 * Keeps a series in step with its one-date edits, and takes edits along
-	 * when the series goes to the Trash or comes back.
+	 * Keeps a group of events in step with its one-date edits and its parts, and
+	 * takes edits along when their series goes to the Trash or comes back.
 	 *
 	 * @param string   $new_status New status.
 	 * @param string   $old_status Old status.
@@ -288,17 +326,22 @@ final class Series {
 			return;
 		}
 
-		$series_id = self::series_of( $post->ID );
+		// Days move between events only when one goes live or stops being live.
+		$live_changed = in_array( $new_status, self::LIVE_STATUSES, true ) !== in_array( $old_status, self::LIVE_STATUSES, true );
+		$series_id    = self::series_of( $post->ID );
 		if ( $series_id ) {
-			// The day moves between the series and its edit only when the edit goes live or stops being live.
-			if ( in_array( $new_status, self::LIVE_STATUSES, true ) !== in_array( $old_status, self::LIVE_STATUSES, true ) ) {
-				Occurrences::rebuild( $series_id );
+			if ( $live_changed ) {
+				Continuation::rebuild_group( Continuation::group_of( $series_id ) );
 			}
 			return;
 		}
 
 		if ( 'trash' === $new_status ) {
-			foreach ( self::edits( $post->ID, array_values( array_diff( array_keys( get_post_stati() ), array( 'trash', 'auto-draft', 'inherit' ) ) ) ) as $id ) {
+			$stop = Continuation::stop_day( $post->ID );
+			foreach ( self::edits( $post->ID, Continuation::statuses( false ) ) as $id ) {
+				if ( '' !== $stop && (string) get_post_meta( $id, self::SERIES_DATE_META, true ) >= $stop ) {
+					continue; // Its day belongs to the event that took over.
+				}
 				update_post_meta( $id, self::TRASHED_WITH_META, 1 );
 				wp_trash_post( $id );
 			}
@@ -310,11 +353,17 @@ final class Series {
 				}
 			}
 		}
+
+		if ( $live_changed && '' !== Continuation::first_day( $post->ID ) ) {
+			Continuation::rebuild_group( Continuation::group_of( $post->ID ) );
+		}
 	}
 
 	/**
 	 * When a one-date edit is deleted for good, its day goes back to the series.
-	 * When a series is deleted for good, its edits stay as ordinary events.
+	 * When a series is deleted for good, its edits pass to the event of its group
+	 * that covers their day; without one they stay as ordinary events. When a
+	 * part is deleted for good, its dates go back to the event before it.
 	 *
 	 * @param int $post_id Post ID.
 	 */
@@ -323,27 +372,40 @@ final class Series {
 			return;
 		}
 		$series_id = self::series_of( $post_id );
-		if ( ! $series_id ) {
-			// A series deleted for good: its edits become ordinary events.
-			foreach ( self::edits( $post_id, array_keys( get_post_stati() ) ) as $id ) {
-				delete_post_meta( $id, self::SERIES_ID_META );
-				delete_post_meta( $id, self::SERIES_DATE_META );
-				delete_post_meta( $id, self::TRASHED_WITH_META );
+		$was_live  = in_array( get_post_status( $post_id ), self::LIVE_STATUSES, true );
+		if ( $series_id ) {
+			delete_post_meta( $post_id, self::SERIES_ID_META );
+			if ( $was_live ) {
+				Continuation::rebuild_group( Continuation::group_of( $series_id ) );
 			}
 			return;
 		}
-		if ( $series_id ) {
-			$was_live = in_array( get_post_status( $post_id ), self::LIVE_STATUSES, true );
-			delete_post_meta( $post_id, self::SERIES_ID_META );
+
+		foreach ( self::edits( $post_id, array_keys( get_post_stati() ) ) as $id ) {
+			$heir = Continuation::heir( $post_id, (string) get_post_meta( $id, self::SERIES_DATE_META, true ) );
+			if ( $heir ) {
+				update_post_meta( $id, self::SERIES_ID_META, $heir );
+			} else {
+				delete_post_meta( $id, self::SERIES_ID_META );
+				delete_post_meta( $id, self::SERIES_DATE_META );
+			}
+			delete_post_meta( $id, self::TRASHED_WITH_META );
+		}
+
+		if ( '' !== Continuation::first_day( $post_id ) ) {
+			$group = Continuation::group_of( $post_id );
+			delete_post_meta( $post_id, Continuation::GROUP_META );
+			delete_post_meta( $post_id, Continuation::FROM_META );
 			if ( $was_live ) {
-				Occurrences::rebuild( $series_id );
+				Continuation::rebuild_group( $group );
 			}
 		}
 	}
 
 	/**
 	 * Adds a read-only "datelark_series" field to events in the edit context:
-	 * the series of a one-date edit, and the one-date edits of a series.
+	 * the series of a one-date edit, the one-date edits of a series, and the
+	 * events it continues or continues as.
 	 *
 	 * A separate field, not registered meta, because the editor sends all
 	 * registered meta back on every save, and this link must only change here.
@@ -355,7 +417,7 @@ final class Series {
 			array(
 				'get_callback' => array( self::class, 'rest_value' ),
 				'schema'       => array(
-					'description' => __( 'The series of a one-date edit, and the one-date edits of a series.', 'datelark' ),
+					'description' => __( 'The series of a one-date edit, the one-date edits of a series, and the events it continues or continues as.', 'datelark' ),
 					'type'        => array( 'object', 'null' ),
 					'context'     => array( 'edit' ),
 					'readonly'    => true,
@@ -381,26 +443,55 @@ final class Series {
 		$describe  = static function ( int $post_id ): array {
 			return array(
 				'id'        => $post_id,
-				'title'     => get_the_title( $post_id ),
+				'title'     => Fields::plain( get_the_title( $post_id ) ),
 				'status'    => (string) get_post_status( $post_id ),
 				'date'      => (string) get_post_meta( $post_id, self::SERIES_DATE_META, true ),
 				'edit_link' => current_user_can( 'edit_post', $post_id ) ? (string) get_edit_post_link( $post_id, 'raw' ) : '',
 			);
 		};
 
-		$statuses = array_values( array_diff( array_keys( get_post_stati() ), array( 'trash', 'auto-draft', 'inherit' ) ) );
 		return array(
 			'series' => $series_id && get_post( $series_id ) ? $describe( $series_id ) : null,
 			'date'   => $series_id ? (string) get_post_meta( $id, self::SERIES_DATE_META, true ) : '',
 			'edits'  => $series_id ? array() : array_map(
-				$describe,
-				array_values(
-					array_filter(
-						self::edits( $id, $statuses ),
-						static fn( $edit_id ) => current_user_can( 'read_post', $edit_id )
-					)
-				)
+				static fn( $edit ) => $describe( $edit['id'] ) + array( 'fits' => $edit['fits'] ),
+				self::edits_in_range( $id )
 			),
+			'split'  => $series_id ? null : Continuation::describe( $id ),
 		);
+	}
+
+	/**
+	 * The one-date edits whose day an event covers, for its panel, and whether
+	 * the event still has a date of its own on that day. An edit that no longer
+	 * fits stays as an event of its own.
+	 *
+	 * @param int $event_id Event post ID.
+	 * @return array<int, array{id: int, fits: bool}>
+	 */
+	private static function edits_in_range( int $event_id ): array {
+		$edits = self::edits_for( $event_id, Continuation::statuses( false ) );
+		if ( ! $edits ) {
+			return array();
+		}
+		$stop   = Continuation::stop_day( $event_id );
+		$is_new = '' !== Continuation::first_day( $event_id );
+		$days   = array();
+		if ( $is_new ) {
+			$fields = array_merge( Recurrence::saved_fields( $event_id ), array( 'detached' => array() ) );
+			foreach ( Recurrence::expand_fields( $fields, $event_id )['rows'] as $row ) {
+				$days[ substr( $row['start_local'], 0, 10 ) ] = true;
+			}
+		}
+		$found = array();
+		foreach ( $edits as $id => $day ) {
+			if ( ( '' === $stop || $day < $stop ) && current_user_can( 'read_post', $id ) ) {
+				$found[] = array(
+					'id'   => $id,
+					'fits' => ! $is_new || isset( $days[ $day ] ),
+				);
+			}
+		}
+		return $found;
 	}
 }

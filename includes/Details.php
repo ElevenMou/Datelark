@@ -58,7 +58,7 @@ final class Details {
 		}
 
 		if ( ! $compact && Permalinks::is_series( $event_id ) ) {
-			$summary = Summary::describe( (string) get_post_meta( $event_id, '_datelark_rrule', true ), (string) get_post_meta( $event_id, '_datelark_start', true ) );
+			$summary = Summary::describe( Continuation::shown_rule( $event_id ), (string) get_post_meta( $event_id, '_datelark_start', true ) );
 			if ( '' !== $summary ) {
 				$items[] = array( __( 'Repeats', 'datelark' ), esc_html( $summary ) );
 			}

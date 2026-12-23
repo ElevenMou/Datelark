@@ -36,13 +36,13 @@ Details: [Dates, times and all-day events](/docs/events/dates-and-times/) and [T
 | **On these days** | For weekly repeats: the week days |
 | **On** | For monthly and yearly repeats: a day of the month (the 15th) or a week day of the month (the second Tuesday) |
 | **Ends** | Never, On a date, or After a number of times |
-| **Next dates** | A live list of the coming dates, each with **Skip** and **Edit only this date** |
+| **Next dates** | A live list of the coming dates, each with **Skip**, **Edit only this date** and, from 1.4, **Change this and later dates** |
 | **Skipped dates** | Dates you removed, each with **Restore** |
 | **Extra dates** | Dates added by hand, each with **Remove** |
 | **Add an extra date** | Adds one more date outside the pattern |
 | **Edited dates** | Dates you changed on their own, each with **Open** |
 
-Details: [Repeating events](/docs/events/repeating/), [Skipping dates and adding extra dates](/docs/events/skip-and-extra-dates/), [Changing one date of a series](/docs/events/edit-one-date/).
+Details: [Repeating events](/docs/events/repeating/), [Skipping dates and adding extra dates](/docs/events/skip-and-extra-dates/), [Changing one date of a series](/docs/events/edit-one-date/), [Changing this and later dates](/docs/events/change-later-dates/).
 
 ## Where and who
 

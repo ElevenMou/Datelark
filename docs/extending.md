@@ -113,6 +113,21 @@ hidden. An add-on that lists events with a query of its own, instead of
 `Datelark\Hidden::leave_out( WP_Query $query )` before the query runs, for
 example on `pre_get_posts`.
 
+### Events that continue one another
+
+"Change this and later dates" makes a second event that takes over from a day
+on. Each is an ordinary event with its own ID, rule and dates, so occurrence
+queries need nothing special: the first event simply has no dates from that day
+on while the second is published.
+
+- `Datelark\Continuation::group_of( int $event_id ): int` gives the ID all
+  events of such a chain share: the ID of the event it began with, which may
+  have been deleted since. For any other event it is the event's own ID.
+- `Datelark\Continuation::stop_day( int $event_id ): string` gives the day
+  (`Y-m-d`) from which another published event took over, or `''`.
+
+The link between them is private meta. Do not write it yourself.
+
 ### `Occurrences::between()` and `Occurrences::count_between()`
 
 ```php

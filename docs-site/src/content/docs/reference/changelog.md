@@ -11,6 +11,7 @@ sidebar:
 
 - **New:** a [reason for a change of status](/docs/events/status/#say-why). The event page shows it after the status, for example *Cancelled: the teacher is ill*.
 - **New:** [**Hide from lists**](/docs/events/visibility/#hide-an-event-from-lists) leaves an event out of calendars, lists, archives, search boxes and feeds. Its own page still works for anyone with the link.
+- **New:** [**Change this and later dates**](/docs/events/change-later-dates/) changes a repeating event from one date on. The earlier dates stay as they were, and moving the new event to the Trash undoes it.
 - **Importer:** the reason for a cancelled or postponed event and the "hide from event listings" choice of The Events Calendar are copied. Run the import again to add them to copies you have not edited.
 
 ### 1.3.0

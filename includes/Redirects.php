@@ -132,11 +132,10 @@ final class Redirects {
 			if ( $row ) {
 				return Permalinks::occurrence_url( $event_id, (string) $row->start_local );
 			}
-			// A date edited on its own since the import has a page of its own.
-			foreach ( Series::edits( $event_id, Series::LIVE_STATUSES ) as $edit_id ) {
-				if ( get_post_meta( $edit_id, Series::SERIES_DATE_META, true ) === $extra ) {
-					return (string) get_permalink( $edit_id );
-				}
+			// A date changed since the import, alone or with the later ones, has another page.
+			$moved = Permalinks::moved_url( $event_id, $extra );
+			if ( '' !== $moved ) {
+				return $moved;
 			}
 		}
 		return (string) get_permalink( $event_id );

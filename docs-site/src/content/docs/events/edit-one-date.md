@@ -7,9 +7,11 @@ sidebar:
 
 Sometimes one date of a repeating event is different: it moves to another room, starts later, has a guest speaker or is cancelled. **Edit only this date** handles that.
 
+If every date from a certain day on is different, use [Change this and later dates](/docs/events/change-later-dates/) (from 1.4).
+
 ## Edit one date
 
-1. Open the repeating event and save it if you have unsaved changes. (The button only shows on a saved event; otherwise the panel says *Save the event first to edit a single date.*)
+1. Open the repeating event and save it if you have unsaved changes. (The button only shows on a saved event; otherwise the panel says *Save the event first to edit a single date or to change later dates.*)
 2. In **Next dates**, click **Edit only this date** next to the date.
 3. Datelark makes a copy of the event for that date and opens it in the editor, as a **draft**. A blue note at the top of the panel says *This is the … date of "…". Changes here affect only this date.*
 4. Change what you need: title, text, time, venue, status, image, anything.
@@ -33,7 +35,7 @@ Move the one-date copy to the Trash (or set it back to Draft). The normal date o
 ## What happens when you change the series later
 
 - Changes to the main event (title, text, venue, times) do **not** reach dates you edited on their own. Those keep what you gave them.
-- Moving the main event to the Trash also moves its edited dates to the Trash. Restoring it restores them too.
+- Moving the main event to the Trash also moves its edited dates to the Trash. Restoring it restores them too. Edited dates that belong to a [later event that took over](/docs/events/change-later-dates/) stay.
 
 ## Cancel just one date
 
