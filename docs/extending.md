@@ -407,6 +407,66 @@ date, and the next import run would keep it as "edited by you". Values only
 added here are not part of the copy's fingerprint, so a later run skips an
 event whose own fields did not change.
 
+### `datelark_file_import_event` (filter)
+
+Since 1.4.0. Changes an event read from a file. It runs during the dry run, so
+the owner sees the changed event before anything is written. Return anything
+but an array to leave the event out; the dry run then lists its row as refused.
+
+| Argument   | Type  | Notes                                                             |
+| ---------- | ----- | ----------------------------------------------------------------- |
+| `$event`   | array | The event, see below.                                             |
+| `$context` | array | `format` (`csv`), `file` (file name) and `row` (spreadsheet row). |
+
+These keys are always there:
+
+| Key              | Type   | Notes                                                                |
+| ---------------- | ------ | -------------------------------------------------------------------- |
+| `id`             | string | The file's own ID, or empty. Matches the event on the next import.   |
+| `title`          | string |                                                                      |
+| `start`, `end`   | string | Local time in the event's zone, `Y-m-d H:i:s`.                       |
+| `all_day`        | bool   | Start is then 00:00:00 and end 23:59:59.                             |
+| `timezone`       | string | A named time zone, or empty for the site's.                          |
+| `private`        | bool   | Saved as a draft.                                                    |
+
+These only when the file has them. A missing key leaves that field alone on an
+event imported before; an empty value empties it.
+
+| Key                                  | Type     | Notes                                                             |
+| ------------------------------------ | -------- | ----------------------------------------------------------------- |
+| `description`, `excerpt`             | string   | Already cleaned with `wp_kses_post()`. Clean what you add.        |
+| `venue`                              | array    | `name`, `address`, `city`, `region`, `postcode`, `country`.       |
+| `organizers`, `categories`, `tags`   | string[] | Names. Found by name, created when missing.                       |
+| `cost`, `status_reason`              | string   |                                                                   |
+| `url`, `online_url`                  | string   | http or https, or empty.                                          |
+| `status`                             | string   | `scheduled`, `cancelled`, `postponed`, `moved_online`, `sold_out`. |
+| `featured`, `hidden`                 | bool     |                                                                   |
+| `rrule`                              | string   | A repeat rule Datelark accepts, or empty.                         |
+
+```php
+// Every event from a file gets a category.
+add_filter( 'datelark_file_import_event', function ( $event, array $context ) {
+	$event['categories']   = $event['categories'] ?? array();
+	$event['categories'][] = 'Imported';
+	return $event;
+}, 10, 2 );
+```
+
+### `datelark_file_imported_event` (action)
+
+Since 1.4.0. Fires after an event from a file is added or updated, once its
+meta and terms are saved. `datelark_imported_event` does not fire for files.
+
+| Argument  | Type   | Notes                                             |
+| --------- | ------ | ------------------------------------------------- |
+| `$id`     | int    | Datelark event ID.                                |
+| `$event`  | array  | The event as above.                               |
+| `$action` | string | `create` or `update`.                             |
+| `$run`    | string | The import's ID, as `--undo` of the command takes. |
+
+As with `datelark_imported_event`, adding meta here does not mark the event as
+edited, and `wp_update_post()` would.
+
 ## Helpers that stay stable
 
 Datelark Pro builds its week and photo views from these public methods.

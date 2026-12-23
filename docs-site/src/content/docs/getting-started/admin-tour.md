@@ -15,14 +15,14 @@ Datelark adds one menu to the dashboard, called **Datelark**, with a calendar ic
 | **Categories** | Event categories, each with an optional calendar color | [Categories and colors](/docs/events/categories/) |
 | **Venues** | The places where events happen | [Venues](/docs/events/venues/) |
 | **Organizers** | The people or groups who run events | [Organizers](/docs/events/organizers/) |
-| **Import** | Copies events from The Events Calendar | [Switching from The Events Calendar](/docs/switching/overview/) |
+| **Import** | Adds events from a CSV file (from 1.4), or copies them from The Events Calendar | [Import a CSV file](/docs/events/import-csv/), [Switching from The Events Calendar](/docs/switching/overview/) |
 | **Get Pro** | Shows what Datelark Pro adds. Only for administrators; gone once Pro is active | [Datelark Pro](/docs/pro/overview/) |
 
 With Datelark Pro active, the menu also has **Datelark Pro** (license and account), **Custom fields**, and a **Submitted** tab in All Events.
 
 ## Other places Datelark appears
 
-- **Tools > Import > The Events Calendar to Datelark**: the same importer as Datelark > Import.
+- **Tools > Import**: the same importers as Datelark > Import, one entry for each.
 - **Settings > Privacy**: a suggested paragraph about Datelark for your privacy policy. See [Privacy](/docs/seo-privacy/privacy/).
 - **Plugins**: Datelark's row has **Documentation** and **Donate** links and, without Pro, a **Get Pro** link.
 - **Appearance > Editor > Templates** (block themes): Single event, Events list and Event category templates.

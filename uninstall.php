@@ -15,11 +15,17 @@ delete_option( 'datelark_rewrite_rules' );
 delete_option( 'datelark_cache_version' );
 delete_metadata( 'user', 0, 'datelark_hide_import_notice', '', true );
 
+// Events files that were uploaded but never imported to the end.
+global $wpdb;
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+$datelark_files = $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s", $wpdb->esc_like( 'datelark_file_job_' ) . '%', $wpdb->esc_like( 'datelark_file_tmp_' ) . '%' ) );
+foreach ( $datelark_files as $datelark_file ) {
+	delete_option( $datelark_file );
+}
+
 if ( ! get_option( 'datelark_remove_data_on_uninstall' ) ) {
 	return;
 }
-
-global $wpdb;
 
 $datelark_post_types = array( 'datelark_event', 'datelark_venue', 'datelark_organizer' );
 foreach ( $datelark_post_types as $datelark_post_type ) {
@@ -53,10 +59,11 @@ if ( is_array( $datelark_terms ) ) {
 $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}datelark_occurrences" );
 
 delete_option( 'datelark_db_version' );
-// The importer's run log (with the "keep" choice) and redirect switch go
+// The importers' run logs (with the "keep" choice) and redirect switch go
 // only with the copies: while those stay, old addresses keep working and a
 // kept import stays kept after a reinstall.
 delete_option( 'datelark_import_tec' );
+delete_option( 'datelark_file_imports' );
 delete_option( 'datelark_tec_redirects' );
 delete_option( 'datelark_tec_shortcodes' );
 delete_option( 'datelark_remove_data_on_uninstall' );

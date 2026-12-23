@@ -10,7 +10,7 @@ namespace Datelark;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Runs the importer from the command line.
+ * Runs the importers from the command line.
  */
 final class Cli {
 
@@ -19,6 +19,7 @@ final class Cli {
 	 */
 	public static function register(): void {
 		\WP_CLI::add_command( 'datelark import-tec', array( self::class, 'import_tec' ) );
+		\WP_CLI::add_command( 'datelark import-file', array( self::class, 'import_file' ) );
 		\WP_CLI::add_command( 'datelark tec-report', array( self::class, 'tec_report' ) );
 	}
 
@@ -126,6 +127,180 @@ final class Cli {
 	}
 
 	/**
+	 * Adds events from a CSV file.
+	 *
+	 * Running it again with the same file updates events you have not edited
+	 * and adds new ones. Up to 5 MB and 5,000 events per file.
+	 *
+	 * ## OPTIONS
+	 *
+	 * [<file>]
+	 * : Path to the CSV file. Not needed with --undo.
+	 *
+	 * [--dry-run]
+	 * : Show what would be added, without writing any event.
+	 *
+	 * [--status=<status>]
+	 * : Status of new events.
+	 * ---
+	 * default: publish
+	 * options:
+	 *   - publish
+	 *   - draft
+	 * ---
+	 *
+	 * [--include-past]
+	 * : Also add events that are over.
+	 *
+	 * [--date-order=<order>]
+	 * : For dates such as 03/04/2027: "dmy" when the day comes first, "mdy" when the month does. Only used when the file does not make it clear.
+	 * ---
+	 * options:
+	 *   - dmy
+	 *   - mdy
+	 * ---
+	 *
+	 * [--map=<map>]
+	 * : Columns to use instead of the matched ones, as "field=Column name" pairs separated by semicolons.
+	 *
+	 * [--undo=<run>]
+	 * : Remove what one import added. The run is printed at the end of each import.
+	 *
+	 * [--also-edited]
+	 * : With --undo, also remove events edited or commented on since.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp datelark import-file events.csv --dry-run
+	 *     wp datelark import-file events.csv --status=draft --date-order=dmy
+	 *     wp datelark import-file events.csv --map="title=Name of show;start_date=Day"
+	 *     wp datelark import-file --undo=file-20270304190000-ab12cd
+	 *
+	 * @param string[]             $args       Positional arguments.
+	 * @param array<string, mixed> $assoc_args Flags.
+	 */
+	public static function import_file( array $args, array $assoc_args ): void {
+		$undo = (string) \WP_CLI\Utils\get_flag_value( $assoc_args, 'undo', '' );
+		if ( '' !== $undo ) {
+			$also_edited = (bool) \WP_CLI\Utils\get_flag_value( $assoc_args, 'also-edited', false );
+			do {
+				$run = self::must( FileImport::undo( $undo, $also_edited ) );
+			} while ( 'undoing' === $run['status'] );
+			self::print_undo( $run['undo'] );
+			return;
+		}
+
+		$file = (string) ( $args[0] ?? '' );
+		if ( '' === $file || ! is_file( $file ) || ! is_readable( $file ) ) {
+			\WP_CLI::error( '' === $file ? 'Give the path of a CSV file.' : sprintf( 'This file cannot be read: %s', $file ) );
+		}
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a local file.
+		$bytes = (string) file_get_contents( $file, false, null, 0, CsvReader::MAX_BYTES + 1 );
+		$job   = self::must( FileImport::upload( $bytes, basename( $file ), 'cli' ) );
+		$map   = self::file_map( (string) \WP_CLI\Utils\get_flag_value( $assoc_args, 'map', '' ), $job );
+
+		\WP_CLI::log( sprintf( '%d rows, read as %s.', $job['rows'], $job['encoding'] ) );
+		foreach ( $map as $field => $column ) {
+			\WP_CLI::log( sprintf( '  %s: %s', $field, $job['headers'][ $column ] ) );
+		}
+		if ( ! isset( $map['timezone'] ) ) {
+			\WP_CLI::log( sprintf( "No time zone column: times are read in the site's zone, %s.", wp_timezone_string() ) );
+		}
+
+		$settings = array(
+			'map'          => $map,
+			'order'        => (string) \WP_CLI\Utils\get_flag_value( $assoc_args, 'date-order', '' ),
+			'publish'      => 'draft' !== \WP_CLI\Utils\get_flag_value( $assoc_args, 'status', 'publish' ),
+			'include_past' => (bool) \WP_CLI\Utils\get_flag_value( $assoc_args, 'include-past', false ),
+		);
+		$dry_run  = (bool) \WP_CLI\Utils\get_flag_value( $assoc_args, 'dry-run', false );
+		$totals   = array();
+		$next     = 0;
+		do {
+			$result = self::must( FileImport::check( 'cli', $job['id'], $next, $settings ) );
+			if ( null !== $result['question'] ) {
+				FileImport::cancel( 'cli' );
+				\WP_CLI::error( sprintf( 'It is not clear whether "%s" starts with the day or the month. Run this again with --date-order=dmy (day first) or --date-order=mdy (month first).', $result['question']['example'] ) );
+			}
+			foreach ( $result['refused'] as $refused ) {
+				\WP_CLI::warning( sprintf( 'Row %d "%s" refused: %s', $refused['row'], $refused['title'], $refused['reason'] ) );
+			}
+			foreach ( $result['items'] as $item ) {
+				$totals[ $item['action'] ] = ( $totals[ $item['action'] ] ?? 0 ) + 1;
+				if ( $dry_run ) {
+					\WP_CLI::log( sprintf( 'Row %d: %s, %s (%s)%s', $item['row'], $item['title'], $item['when'], $item['action'], $item['notes'] ? '. ' . implode( ' ', $item['notes'] ) : '' ) );
+				}
+			}
+			$next = $result['next'];
+			$job  = $result['job'];
+			wp_cache_flush_runtime();
+		} while ( 'checked' !== $job['step'] );
+
+		if ( $job['past'] ) {
+			\WP_CLI::log( sprintf( '%d events are over and left out. Use --include-past to add them.', $job['past'] ) );
+		}
+		if ( $dry_run ) {
+			FileImport::cancel( 'cli' );
+			self::print_totals( array( 'event' => $totals ) );
+			\WP_CLI::success( sprintf( 'Dry run done, %d rows refused. Nothing was written.', $job['refused_all'] ) );
+			return;
+		}
+
+		$id   = $job['id'];
+		$next = 0;
+		do {
+			$result = self::must( FileImport::batch( 'cli', $id, $next ) );
+			foreach ( $result['items'] as $item ) {
+				if ( in_array( $item['action'], array( 'kept', 'trashed', 'denied', 'error' ), true ) ) {
+					\WP_CLI::warning( sprintf( 'Row %d "%s": %s', $item['row'], $item['title'], implode( ' ', $item['notes'] ) ) );
+				}
+			}
+			$next = $result['job']['next'] ?? 0;
+			wp_cache_flush_runtime();
+		} while ( null !== $result['job'] );
+		self::print_totals( array( 'event' => $result['run']['counts'] ) );
+		\WP_CLI::success( sprintf( 'Import done, %d rows refused (run %s).', $result['run']['refused_all'], $result['run']['id'] ) );
+	}
+
+	/**
+	 * The column match, with the pairs from --map put over the guessed ones.
+	 *
+	 * @param string               $pairs "field=Column name;…".
+	 * @param array<string, mixed> $job   Job.
+	 * @return array<string, int>
+	 */
+	private static function file_map( string $pairs, array $job ): array {
+		$map = $job['map'];
+		foreach ( array_filter( array_map( 'trim', explode( ';', $pairs ) ), 'strlen' ) as $pair ) {
+			list( $field, $name ) = array_map( 'trim', explode( '=', $pair, 2 ) + array( '', '' ) );
+			$column               = array_search( strtolower( $name ), array_map( 'strtolower', $job['headers'] ), true );
+			if ( ! isset( FileColumns::labels()[ $field ] ) ) {
+				\WP_CLI::error( sprintf( 'Unknown field "%s". Fields: %s.', $field, implode( ', ', array_keys( FileColumns::labels() ) ) ) );
+			}
+			if ( false === $column ) {
+				\WP_CLI::error( sprintf( 'The file has no column named "%s". Columns: %s.', $name, implode( ', ', $job['headers'] ) ) );
+			}
+			// A column fills one field.
+			$map           = array_diff( $map, array( $column ) );
+			$map[ $field ] = $column;
+		}
+		return $map;
+	}
+
+	/**
+	 * Stops with the message of an error.
+	 *
+	 * @param array<string, mixed>|\WP_Error $result Result.
+	 * @return array<string, mixed>
+	 */
+	private static function must( $result ): array {
+		if ( is_wp_error( $result ) ) {
+			\WP_CLI::error( $result->get_error_message() );
+		}
+		return $result;
+	}
+
+	/**
 	 * Runs undo to the end.
 	 *
 	 * @param bool $also_edited Also delete edited copies.
@@ -138,7 +313,16 @@ final class Cli {
 			}
 		} while ( 'undoing' === $state['status'] );
 
-		foreach ( $state['undo']['kept'] ?? array() as $kept ) {
+		self::print_undo( $state['undo'] ?? array() );
+	}
+
+	/**
+	 * Prints what an undo kept, and why.
+	 *
+	 * @param array<string, mixed> $undo Undo progress.
+	 */
+	private static function print_undo( array $undo ): void {
+		foreach ( $undo['kept'] ?? array() as $kept ) {
 			$why = array(
 				'edited'       => 'edited since the import',
 				'new_comments' => 'has new comments',
@@ -146,7 +330,7 @@ final class Cli {
 			);
 			\WP_CLI::log( sprintf( 'Kept %s %d (%s).', $kept['type'], $kept['new_id'], $why[ $kept['reason'] ] ?? $kept['reason'] ) );
 		}
-		\WP_CLI::success( sprintf( 'Undo done: %d items removed, %d kept.', $state['undo']['removed'] ?? 0, count( $state['undo']['kept'] ?? array() ) ) );
+		\WP_CLI::success( sprintf( 'Undo done: %d items removed, %d kept.', $undo['removed'] ?? 0, $undo['kept_all'] ?? count( $undo['kept'] ?? array() ) ) );
 	}
 
 	/**

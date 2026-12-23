@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-Open the importer from **Datelark > Import** or **Tools > Import > The Events Calendar to Datelark**. Both open the same screen. You need to be an administrator.
+Open the importer from **Datelark > Import** or **Tools > Import > The Events Calendar to Datelark**. Both open the same screen. From 1.4 the screen has two tabs: this importer is under **From The Events Calendar**. You need to be an administrator.
 
 If The Events Calendar's data is found, a notice on Datelark's screens says *Events from The Events Calendar were found on this site* with a **Copy them into Datelark** link. Click **Hide this notice** if you do not want it.
 
