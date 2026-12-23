@@ -418,7 +418,7 @@ final class Continuation {
 	private static function link( int $event_id, string $day ): array {
 		return array(
 			'id'        => $event_id,
-			'title'     => get_the_title( $event_id ),
+			'title'     => Fields::plain( get_the_title( $event_id ) ),
 			'status'    => (string) get_post_status( $event_id ),
 			'date'      => $day,
 			'edit_link' => current_user_can( 'edit_post', $event_id ) ? (string) get_edit_post_link( $event_id, 'raw' ) : '',

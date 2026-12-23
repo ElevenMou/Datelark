@@ -765,6 +765,22 @@ class SplitTest extends TestCase {
 		$this->assertSame( 'FREQ=WEEKLY;BYDAY=TU;COUNT=6', Continuation::shown_rule( $part ) );
 	}
 
+	public function test_titles_in_the_editor_notes_are_plain_text(): void {
+		$event = $this->series();
+		wp_update_post(
+			array(
+				'ID'         => $event,
+				'post_title' => 'Tea <em>&</em> cake',
+			)
+		);
+		$part   = $this->take_over( $event, '2027-02-02', false );
+		$edit   = Series::detach( $event, '2027-01-19' );
+		$series = fn( int $id ) => $this->rest( 'GET', "/wp/v2/datelark_event/{$id}", array( 'context' => 'edit' ) )->get_data()['datelark_series'];
+		$this->assertSame( 'Tea & cake', $series( $part )['split']['continues']['title'] );
+		$this->assertSame( 'Tea & cake', $series( $event )['split']['continued_by'][0]['title'] );
+		$this->assertSame( 'Tea & cake', $series( $edit )['series']['title'] );
+	}
+
 	public function test_the_link_is_private(): void {
 		$event = $this->series();
 		$part  = $this->take_over( $event, '2027-02-02' );

@@ -443,7 +443,7 @@ final class Series {
 		$describe  = static function ( int $post_id ): array {
 			return array(
 				'id'        => $post_id,
-				'title'     => get_the_title( $post_id ),
+				'title'     => Fields::plain( get_the_title( $post_id ) ),
 				'status'    => (string) get_post_status( $post_id ),
 				'date'      => (string) get_post_meta( $post_id, self::SERIES_DATE_META, true ),
 				'edit_link' => current_user_can( 'edit_post', $post_id ) ? (string) get_edit_post_link( $post_id, 'raw' ) : '',
