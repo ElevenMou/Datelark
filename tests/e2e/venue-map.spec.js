@@ -70,6 +70,15 @@ test.describe( 'Venue map', () => {
 				_datelark_venue_id: venue.id,
 			},
 		} );
+		// So the event page always has an event to link to, and its stylesheet.
+		await make( EVENTS, {
+			title: 'Concert without a map',
+			meta: {
+				_datelark_start: `${ next } 22:00:00`,
+				_datelark_end: `${ next } 23:00:00`,
+				_datelark_timezone: 'UTC',
+			},
+		} );
 		calendar = await make( PAGES, {
 			title: 'Map test calendar',
 			content: '<!-- wp:datelark/month-calendar /-->',
@@ -296,8 +305,8 @@ test.describe( 'Venue map', () => {
 	} ) => {
 		for ( const theme of [ 'twentytwentyone', 'twentytwentyfive' ] ) {
 			await requestUtils.activateTheme( theme );
-			for ( const [ url, block ] of [
-				[ event.link, 'event-details' ],
+			for ( const [ url, ...blocks ] of [
+				[ event.link, 'event-details', 'event-navigation' ],
 				[ calendar.link, 'month-calendar' ],
 				[ list.link, 'upcoming-list' ],
 			] ) {
@@ -316,7 +325,9 @@ test.describe( 'Venue map', () => {
 								.replace( /-style(-inline)?-css$/, '' )
 						)
 				);
-				expect( loaded, `${ theme } ${ url }` ).toEqual( [ block ] );
+				expect( loaded.sort(), `${ theme } ${ url }` ).toEqual(
+					blocks
+				);
 			}
 		}
 	} );
