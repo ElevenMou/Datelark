@@ -246,6 +246,25 @@ final class ImportCopies {
 	}
 
 	/**
+	 * Publishes a copy that was saved as a draft. WordPress gives a post its
+	 * address when it is saved, never to a draft, and not when it is published
+	 * this way. Saving it again would make it look edited.
+	 *
+	 * @param int $post_id Copy's ID.
+	 */
+	public static function publish( int $post_id ): void {
+		global $wpdb;
+		$post = get_post( $post_id );
+		if ( $post && '' === $post->post_name ) {
+			$name = wp_unique_post_slug( sanitize_title( $post->post_title, (string) $post_id ), $post_id, 'publish', $post->post_type, 0 );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the cache is cleared below.
+			$wpdb->update( $wpdb->posts, array( 'post_name' => $name ), array( 'ID' => $post_id ) );
+			clean_post_cache( $post_id );
+		}
+		wp_publish_post( $post_id );
+	}
+
+	/**
 	 * Undo progress before its first batch.
 	 *
 	 * @param string $phase  First phase.

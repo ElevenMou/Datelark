@@ -556,6 +556,23 @@ class IcsImportTest extends TestCase {
 		$this->assertContains( '03-10 20:00 Renamed', $this->shown() );
 	}
 
+	public function test_every_event_gets_its_own_address(): void {
+		$file = $this->calendar( $this->series(), $this->change( '20270309', '20270310T200000', 'Choir' ), $this->change( '20270406', '20270406T210000', 'Choir', true ) );
+		$this->import( $file );
+		$names = wp_list_pluck(
+			get_posts(
+				array(
+					'post_type'   => PostTypes::EVENT,
+					'numberposts' => -1,
+				)
+			),
+			'post_name'
+		);
+		sort( $names );
+		$this->assertSame( array( 'choir', 'choir-2', 'choir-3' ), $names );
+		$this->assertSame( array( 'unchanged', 'unchanged', 'unchanged' ), array_column( $this->check( $file )['items'], 'action' ) );
+	}
+
 	public function test_another_persons_event_is_left_alone(): void {
 		$this->import( $this->calendar( $this->series(), $this->change( '20270309', '20270310T200000', 'Moved' ) ) );
 		$author      = self::factory()->user->create( array( 'role' => 'author' ) );

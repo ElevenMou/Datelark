@@ -931,7 +931,7 @@ final class FileImport {
 
 		if ( $first && $series ) {
 			if ( $shown ) {
-				wp_publish_post( $series );
+				ImportCopies::publish( $series );
 			}
 			delete_post_meta( $series, ImportCopies::WAITING_META );
 			self::complete( $series, $read['event'], $plan, $run );
@@ -1227,7 +1227,7 @@ final class FileImport {
 		$ids = array_merge( array( get_post_meta( $post->ID, '_datelark_venue_id', true ) ), (array) get_post_meta( $post->ID, '_datelark_organizer_ids', true ) );
 		foreach ( array_filter( array_map( 'intval', $ids ) ) as $id ) {
 			if ( 'draft' === get_post_status( $id ) && str_starts_with( (string) get_post_meta( $id, ImportCopies::SOURCE_META, true ), self::PREFIX ) && ! ImportCopies::is_edited( $id ) ) {
-				wp_publish_post( $id );
+				ImportCopies::publish( $id );
 				ImportCopies::finish( $id, '' );
 			}
 		}
@@ -1262,7 +1262,7 @@ final class FileImport {
 				static function () use ( $changes ): void {
 					foreach ( $changes as $id ) {
 						delete_post_meta( $id, ImportCopies::WAITING_META );
-						wp_publish_post( $id );
+						ImportCopies::publish( $id );
 					}
 				}
 			);
