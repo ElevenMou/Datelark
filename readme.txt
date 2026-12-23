@@ -31,6 +31,7 @@ Documentation: [the Datelark user guide](https://datelark.moussasaidi.dev/docs/)
 * **Upcoming Events**: a list of the next events, with pages, in a list, compact or summary layout, or featured events only
 * A search box in both, which finds events by title, description, venue or city
 * **Event Details**: date, time, venue with map, directions, phone and website, organizers, cost and links
+* **Event Navigation**: links to the previous and next event
 * Event Date, Venue, Organizer and Cost blocks and "Add to calendar" buttons, built on block bindings
 * "Events page", "Single event" and "Event summary" patterns
 * `[datelark_calendar]` and `[datelark_events]` shortcodes, for classic themes, text widgets and page builders

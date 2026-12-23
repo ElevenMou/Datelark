@@ -55,6 +55,10 @@ Details: [Upcoming Events block](/docs/display/upcoming-block/).
 
 Details: [Event Details block](/docs/display/details-block/).
 
+### Event Navigation (from 1.5)
+
+No settings of its own. On an event it links to the events before and after it, by date. Datelark's *Single event* template uses it. Details: [Previous and next event links](/docs/display/event-navigation/).
+
 ### Past Events Link
 
 No settings. On the events list it links to past events; on the past list it links back to upcoming events. Datelark's *Events list* template uses it.

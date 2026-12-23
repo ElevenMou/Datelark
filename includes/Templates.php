@@ -6,7 +6,8 @@
  * Block themes get three plugin templates (single event, events archive,
  * event category). A theme's own template of the same name always wins, and
  * site owners can edit ours in the Site Editor. Classic themes keep their own
- * templates; the details are added above the content instead. One check,
+ * templates; the details are added above the content instead, and the links to
+ * the events before and after below it. One check,
  * wp_is_block_theme(), picks the road, so details never print twice.
  *
  * @package Datelark
@@ -154,8 +155,8 @@ final class Templates {
 	}
 
 	/**
-	 * Classic themes: the details block's small stylesheet on event pages and
-	 * lists, where the details are added without the block.
+	 * Classic themes: the blocks' small stylesheets on event pages and lists,
+	 * where the details and the event links are added without the blocks.
 	 */
 	public static function enqueue_classic_styles(): void {
 		if ( ! self::inject() ) {
@@ -164,10 +165,14 @@ final class Templates {
 		if ( is_singular( PostTypes::EVENT ) || is_post_type_archive( PostTypes::EVENT ) || is_tax( PostTypes::CATEGORY ) ) {
 			wp_enqueue_style( 'datelark-event-details-style' );
 		}
+		if ( is_singular( PostTypes::EVENT ) ) {
+			wp_enqueue_style( 'datelark-event-navigation-style' );
+		}
 	}
 
 	/**
-	 * Classic themes: event details above the content of a single event, once.
+	 * Classic themes: event details above the content of a single event, and
+	 * links to the events before and after it below, once.
 	 *
 	 * @param string $content Post content.
 	 */
@@ -176,7 +181,9 @@ final class Templates {
 			return $content;
 		}
 		self::$content_done_for = (int) get_the_ID();
-		return self::wrap( Details::html( get_the_ID() ), 'is-classic' ) . $content;
+		// The owner may have placed the links in the event's own content.
+		$links = has_block( EventNavigation::BLOCK, self::$content_done_for ) ? '' : EventNavigation::html( self::$content_done_for );
+		return self::wrap( Details::html( get_the_ID() ), 'is-classic' ) . $content . $links;
 	}
 
 	/**

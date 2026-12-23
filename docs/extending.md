@@ -382,6 +382,35 @@ add_filter( 'datelark_calendar_links', function ( array $links ) {
 } );
 ```
 
+### `datelark_event_navigation` (filter, from 1.5)
+
+Filters the links to the events before and after an event: in the Event
+Navigation block and, in classic themes, below the content. Set a link to
+`null` to leave it out, or return an empty array for no links. It runs only
+for a published event without a password that is not hidden from lists.
+
+| Argument    | Type   | Notes                                                      |
+| ----------- | ------ | ---------------------------------------------------------- |
+| `$links`    | array  | `previous` and `next`, each an array as below or `null`.   |
+| `$event_id` | int    | Post ID of the event being viewed.                         |
+| `$date`     | object | The date being viewed: `start_local`, `end_local`, `start_utc`, `end_utc`, `all_day`. |
+
+Each link has `event_id`, `title`, `url`, `date` (as shown), `datetime`
+(`Y-m-d`) and `status` (a label such as "Cancelled", or `''`), all plain text
+and escaped when printed. A link without a title or an address is left out.
+
+```php
+// No links in a classic theme (in a block theme, remove the block instead).
+add_filter( 'datelark_event_navigation', '__return_empty_array' );
+```
+
+A theme that turns off `datelark_inject_details` gets no links either. Print
+them where you like with:
+
+```php
+echo do_blocks( '<!-- wp:datelark/event-navigation /-->' );
+```
+
 ### `Details::html()`
 
 ```php
