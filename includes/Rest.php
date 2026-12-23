@@ -449,7 +449,7 @@ final class Rest {
 			'all_day'     => (bool) (int) $row->all_day,
 			'multi_day'   => $span['start_day'] !== $span['end_day'],
 			'timezone'    => Meta::event_timezone( $event_id )->getName(),
-			'status'      => 'cancelled' === get_post_meta( $event_id, '_datelark_status', true ) ? 'cancelled' : 'scheduled',
+			'status'      => Meta::sanitize_status( get_post_meta( $event_id, '_datelark_status', true ) ),
 			'featured'    => Featured::is( $event_id ),
 			'categories'  => $categories,
 			'venue'       => $venue,
@@ -513,7 +513,7 @@ final class Rest {
 				'status'      => array(
 					'description' => __( 'Event status.', 'datelark' ),
 					'type'        => 'string',
-					'enum'        => array( 'scheduled', 'cancelled' ),
+					'enum'        => Meta::STATUSES,
 					'context'     => array( 'view' ),
 					'readonly'    => true,
 				),

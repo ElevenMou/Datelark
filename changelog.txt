@@ -3,6 +3,17 @@ Datelark changelog
 
 Every version, newest first. readme.txt holds the current version only.
 
+= 1.4.1 =
+* Fixed: people who subscribed to your calendar with The Events Calendar keep getting your events after the switch. Its old calendar addresses (with `?ical=1` or `?outlook-ical=1`) now lead to the matching Datelark file: the feed of all events, the feed of one category, or the .ics file of one event or date. They used to return a web page, which calendar apps cannot read. An address for a tag, a venue, an organizer, a search or an unknown category never leads to the feed of all events.
+* Fixed: old category addresses that end in a view, a date or a page number, such as /events/category/music/list/, lead to the category instead of the events page.
+* Fixed: postponed, moved online and sold out events have their label in every calendar view and in the Upcoming Events list, not only on their own page. Only cancelled events are crossed out.
+* Calendar apps show the status before the title, for example "Postponed: Summer fair", in feeds, .ics files and the Google Calendar and Outlook links. A postponed event is marked as not confirmed (TENTATIVE). Importing one of Datelark's own files gives back the plain title and the status.
+* Fixed: the List and Compact layouts of the Upcoming Events block show the first and the last day of an event over several days, each with its time. They used to show the first day only.
+* Fixed: calendars and lists show the time zone after the time of an event that is not in the site's own zone, as its page does.
+* Fixed: password-protected events are left out of the events page, its past events, category pages and RSS feeds, as they already were from calendars and lists. Their own pages keep working.
+* The occurrences REST route returns `postponed`, `moved_online` and `sold_out` as `status`. It used to return `scheduled` for them.
+* Changing an event's status without saving the event, from WP-CLI for example, refreshes calendars and feeds at once.
+
 = 1.4.0 =
 * New: a reason for a change of status. When an event is cancelled, postponed, moved online or sold out, type why in the event panel, and the event page shows it after the status, for example "Cancelled: the teacher is ill".
 * New: "Hide from lists" in the event panel leaves an event out of calendars, lists, archives, search boxes and feeds. Its own page still works for anyone with the link.

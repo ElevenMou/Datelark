@@ -147,6 +147,122 @@ class UpcomingListTest extends TestCase {
 		}
 	}
 
+	public function test_every_status_is_labelled_and_only_cancelled_is_crossed_out(): void {
+		$ids   = $this->events();
+		$words = array(
+			'cancelled'    => 'Cancelled',
+			'postponed'    => 'Postponed',
+			'moved_online' => 'Moved online',
+			'sold_out'     => 'Sold out',
+		);
+		foreach ( array_keys( $words ) as $i => $status ) {
+			update_post_meta( $ids[ $i ], '_datelark_status', $status );
+		}
+		foreach ( array( 'list', 'compact', 'summary' ) as $layout ) {
+			$html = $this->render( array( 'layout' => $layout ) );
+			foreach ( $words as $word ) {
+				$this->assertStringContainsString( '<span class="datelark-month__flag">' . $word . '</span>', $html, $layout );
+			}
+			$this->assertSame( 4, substr_count( $html, 'datelark-month__flag' ), $layout );
+			$this->assertSame( 1, substr_count( $html, 'is-cancelled' ), $layout );
+		}
+	}
+
+	/**
+	 * Gives an event new dates.
+	 *
+	 * @param int                  $id    Event ID.
+	 * @param string               $start Local start.
+	 * @param string               $end   Local end.
+	 * @param array<string, mixed> $meta  More meta.
+	 */
+	private function move( int $id, string $start, string $end, array $meta = array() ): void {
+		wp_update_post(
+			array(
+				'ID'         => $id,
+				'meta_input' => $meta + array(
+					'_datelark_start' => $start,
+					'_datelark_end'   => $end,
+				),
+			)
+		);
+	}
+
+	/**
+	 * The text of the first event's date and time.
+	 *
+	 * @param string $layout Layout.
+	 */
+	private function when( string $layout ): string {
+		$html = $this->render( array( 'layout' => $layout ) );
+		$this->assertSame( 1, preg_match( '#<(time|span|div) class="datelark-list__when"[^>]*>(.*?)</\1>\s*<a class="datelark-list__title"#s', $html, $match ) );
+		return trim( (string) preg_replace( '/\s+/', ' ', wp_strip_all_tags( $match[2] ) ) );
+	}
+
+	public function test_events_over_several_days_show_the_first_and_last_day(): void {
+		update_option( 'date_format', 'j F Y' );
+		update_option( 'time_format', 'H:i' );
+		$id   = $this->events()[0];
+		$year = (int) gmdate( 'Y' ) + 1;
+		foreach ( $this->others( $id ) as $other ) {
+			wp_delete_post( $other, true );
+		}
+		foreach ( array( 'list', 'compact' ) as $layout ) {
+			$this->move( $id, "$year-06-05 18:00:00", "$year-06-07 12:00:00" );
+			$this->assertSame( "5 June $year, 18:00 to 7 June $year, 12:00", $this->when( $layout ) );
+
+			$this->move( $id, "$year-06-05 18:00:00", "$year-06-07 12:00:00", array( '_datelark_timezone' => 'America/New_York' ) );
+			$this->assertSame( "5 June $year, 18:00 to 7 June $year, 12:00 (America/New York)", $this->when( $layout ) );
+
+			$this->move( $id, "$year-06-05 00:00:00", "$year-06-07 23:59:59", array( '_datelark_all_day' => '1' ) );
+			$this->assertSame( "5 June $year to 7 June $year All day", $this->when( $layout ) );
+
+			// One day, also when it ends at midnight, looks as it did.
+			$this->move(
+				$id,
+				"$year-06-05 20:00:00",
+				"$year-06-06 00:00:00",
+				array(
+					'_datelark_all_day'  => '',
+					'_datelark_timezone' => 'UTC',
+				)
+			);
+			$this->assertSame( "5 June $year 20:00 – 00:00", $this->when( $layout ) );
+			$this->assertStringContainsString( '<time class="datelark-list__when" datetime="' . $year . '-06-05T20:00:00">', $this->render( array( 'layout' => $layout ) ) );
+		}
+	}
+
+	/**
+	 * Every event but one.
+	 *
+	 * @param int $id Event to leave out.
+	 * @return int[]
+	 */
+	private function others( int $id ): array {
+		return get_posts(
+			array(
+				'post_type'   => PostTypes::EVENT,
+				'fields'      => 'ids',
+				'numberposts' => -1,
+				'exclude'     => array( $id ),
+			)
+		);
+	}
+
+	public function test_another_time_zone_is_named_after_the_time(): void {
+		$ids = $this->events();
+		update_post_meta( $ids[0], '_datelark_timezone', 'America/New_York' );
+		wp_update_post( array( 'ID' => $ids[0] ) );
+		foreach ( array( 'list', 'compact', 'summary' ) as $layout ) {
+			$this->assertSame( 1, substr_count( $this->render( array( 'layout' => $layout ) ), '(America/New York)' ), $layout );
+		}
+		update_post_meta( $ids[0], '_datelark_all_day', '1' );
+		wp_update_post( array( 'ID' => $ids[0] ) );
+		foreach ( array( 'list', 'compact', 'summary' ) as $layout ) {
+			$this->assertStringNotContainsString( 'New York', $this->render( array( 'layout' => $layout ) ), $layout );
+		}
+	}
+
 	public function test_protected_events_are_left_out(): void {
 		$ids = $this->events();
 		wp_update_post(

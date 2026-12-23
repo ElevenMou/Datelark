@@ -120,11 +120,12 @@ final class DayView {
 			$out .= '<a class="datelark-day__image" href="' . esc_url( $link ) . '" tabindex="-1" aria-hidden="true">'
 				. wp_get_attachment_image( $thumb, 'thumbnail', false, array( 'alt' => '' ) ) . '</a>';
 		}
-		$out .= '<div class="datelark-day__text">'
+		$out   .= '<div class="datelark-day__text">'
 			. '<span class="datelark-day__when">' . esc_html( self::when( $entry ) ) . '</span> '
 			. '<span class="datelark-day__title">';
-		if ( $cancelled ) {
-			$out .= '<span class="datelark-month__flag">' . esc_html__( 'Cancelled', 'datelark' ) . '</span> ';
+		$status = Details::status_label( $event_id );
+		if ( '' !== $status ) {
+			$out .= '<span class="datelark-month__flag">' . esc_html( $status ) . '</span> ';
 		}
 		$out .= '<a class="datelark-day__name" href="' . esc_url( $link ) . '">' . esc_html( $title ) . '</a>';
 		if ( $featured ) {
@@ -166,7 +167,7 @@ final class DayView {
 			return sprintf(
 				/* translators: 1: start time, 2: the last day of an event that runs over several days, such as "Friday 5 February". */
 				__( '%1$s, until %2$s', 'datelark' ),
-				Blocks::format_local( $row->start_local ),
+				Details::with_zone( Blocks::format_local( $row->start_local ), (int) $row->event_id ),
 				$last
 			);
 		}

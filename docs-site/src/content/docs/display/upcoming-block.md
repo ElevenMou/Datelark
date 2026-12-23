@@ -49,7 +49,10 @@ The **List** layout is the one in the picture at the top of this page.
 - Every **date** of a repeating event is its own entry, so a weekly class appears each week.
 - Events that already started but have not ended are still listed.
 - Up to two years ahead.
-- Cancelled events stay in the list, crossed out with a **Cancelled** label, so people know.
+- An event over several days shows its first and last day, each with its time (from version 1.4.1), for example *5 June 2027, 18:00 to 7 June 2027, 12:00*.
+- An event in another [time zone](/docs/events/time-zones/) than your site shows the zone after its time.
+- Cancelled events stay in the list, crossed out with a **Cancelled** label, so people know. Postponed, moved online and sold out events are labelled too.
+- Events protected by a password are left out.
 
 ## Search box
 

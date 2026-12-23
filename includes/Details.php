@@ -37,6 +37,15 @@ final class Details {
 	}
 
 	/**
+	 * The label of an event's status, such as "Sold out", or '' when it goes ahead as planned.
+	 *
+	 * @param int $event_id Event post ID.
+	 */
+	public static function status_label( int $event_id ): string {
+		return self::status_labels()[ (string) get_post_meta( $event_id, '_datelark_status', true ) ] ?? '';
+	}
+
+	/**
 	 * The details of an event.
 	 *
 	 * @param int      $event_id Event post ID.
@@ -196,7 +205,7 @@ final class Details {
 	 * @param int    $event_id Event post ID.
 	 * @return array<int, array{0: string, 1: string}>
 	 */
-	private static function when_items( object $row, int $event_id ): array {
+	public static function when_items( object $row, int $event_id ): array {
 		$date_format = (string) get_option( 'date_format' );
 		$span        = self::span( $row );
 		$all_day     = $span['all_day'];
@@ -237,8 +246,7 @@ final class Details {
 				Blocks::format_local( $row->start_local ),
 				Blocks::format_local( $row->end_local )
 			);
-			$event_tz = self::event_timezone_label( $event_id );
-			$items[]  = array( __( 'Time', 'datelark' ), esc_html( '' !== $event_tz ? $time . ' (' . $event_tz . ')' : $time ) );
+			$items[] = array( __( 'Time', 'datelark' ), esc_html( self::with_zone( $time, $event_id ) ) );
 		}
 		return $items;
 	}
@@ -251,6 +259,17 @@ final class Details {
 	public static function event_timezone_label( int $event_id ): string {
 		$tz = Meta::event_timezone( $event_id );
 		return wp_timezone()->getName() === $tz->getName() ? '' : str_replace( '_', ' ', $tz->getName() );
+	}
+
+	/**
+	 * A time followed by the event's time zone in brackets, when that is not the site's.
+	 *
+	 * @param string $time     Time as text.
+	 * @param int    $event_id Event post ID.
+	 */
+	public static function with_zone( string $time, int $event_id ): string {
+		$zone = self::event_timezone_label( $event_id );
+		return '' !== $zone ? $time . ' (' . $zone . ')' : $time;
 	}
 
 	/**

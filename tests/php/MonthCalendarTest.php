@@ -195,6 +195,63 @@ class MonthCalendarTest extends TestCase {
 		$this->assertStringContainsString( 'Next month, March 2027', $html );
 	}
 
+	public function test_every_status_is_labelled_and_only_cancelled_is_crossed_out(): void {
+		$words = array(
+			'cancelled'    => 'Cancelled',
+			'postponed'    => 'Postponed',
+			'moved_online' => 'Moved online',
+			'sold_out'     => 'Sold out',
+		);
+		$day   = 10;
+		foreach ( array_keys( $words ) as $status ) {
+			$date = '2027-02-' . $day;
+			++$day;
+			$this->event( 'Event ' . $status, $date . ' 10:00:00', $date . ' 11:00:00', array( '_datelark_status' => $status ) );
+		}
+		// The month view prints a grid and, for narrow screens, a list.
+		$html = $this->render();
+		foreach ( $words as $word ) {
+			$this->assertSame( 2, substr_count( $html, '<span class="datelark-month__flag">' . $word . '</span>' ), $word );
+		}
+		$this->assertSame( 8, substr_count( $html, 'datelark-month__flag' ) );
+		$this->assertSame( 2, substr_count( $html, 'is-cancelled' ) );
+	}
+
+	public function test_another_time_zone_is_named_after_the_time_once(): void {
+		$zone = array( '_datelark_timezone' => 'America/New_York' );
+		$this->event( 'Call', '2027-02-10 10:00:00', '2027-02-10 11:00:00', $zone );
+		$html = $this->render();
+		$this->assertStringContainsString( '10:00 am (America/New York)</time>', $html );
+		$this->assertStringContainsString( '10:00 am – 11:00 am (America/New York)</span>', $html );
+		$this->assertSame( 2, substr_count( $html, 'New York' ) );
+	}
+
+	public function test_a_long_event_names_its_time_zone_once_a_day(): void {
+		$this->event( 'Trip', '2027-02-09 10:00:00', '2027-02-11 11:00:00', array( '_datelark_timezone' => 'America/New_York' ) );
+		$html = $this->render();
+		preg_match_all( '#<li class="datelark-month__event[^>]*>.*?</li>#s', $html, $entries );
+		$this->assertCount( 3, $entries[0] );
+		foreach ( $entries[0] as $entry ) {
+			$this->assertSame( 1, substr_count( $entry, '(America/New York)' ), $entry );
+		}
+	}
+
+	public function test_all_day_events_and_the_sites_own_zone_name_no_zone(): void {
+		$this->event(
+			'Fair',
+			'2027-02-10 00:00:00',
+			'2027-02-11 23:59:59',
+			array(
+				'_datelark_all_day'  => '1',
+				'_datelark_timezone' => 'America/New_York',
+			)
+		);
+		$this->event( 'Home', '2027-02-12 10:00:00', '2027-02-12 11:00:00' );
+		$html = $this->render();
+		$this->assertStringNotContainsString( 'New York', $html );
+		$this->assertStringNotContainsString( '(UTC)', $html );
+	}
+
 	public function test_previous_and_next_stop_at_months_with_events(): void {
 		$this->event( 'Later', '2027-04-02 10:00:00', '2027-04-02 11:00:00' );
 		$html = $this->render();

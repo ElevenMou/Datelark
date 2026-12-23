@@ -25,7 +25,7 @@ final class IcsReader {
 	/**
 	 * Properties kept from an event.
 	 */
-	private const KEPT = array( 'UID', 'SEQUENCE', 'DTSTAMP', 'DTSTART', 'DTEND', 'DURATION', 'RRULE', 'EXRULE', 'RDATE', 'EXDATE', 'RECURRENCE-ID', 'SUMMARY', 'DESCRIPTION', 'LOCATION', 'CATEGORIES', 'URL', 'STATUS', 'CLASS' );
+	private const KEPT = array( 'UID', 'SEQUENCE', 'DTSTAMP', 'DTSTART', 'DTEND', 'DURATION', 'RRULE', 'EXRULE', 'RDATE', 'EXDATE', 'RECURRENCE-ID', 'SUMMARY', 'DESCRIPTION', 'LOCATION', 'CATEGORIES', 'URL', 'STATUS', 'CLASS', 'X-DATELARK-STATUS', 'X-DATELARK-TITLE' );
 
 	/**
 	 * Parameters kept with them.

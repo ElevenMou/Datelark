@@ -107,7 +107,7 @@
 	}
 
 	&.is-layout-compact &__item {
-		grid-template-columns: minmax(8em, auto) 1fr;
+		grid-template-columns: fit-content(50%) 1fr;
 		align-items: baseline;
 		padding: 0.4em 0;
 	}

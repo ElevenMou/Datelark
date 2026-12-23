@@ -61,6 +61,7 @@ A personal calendar holds more than a website should show. Look through the dry 
 | Categories | Event categories, created when missing |
 | Link | The event's website |
 | Cancelled | The *cancelled* status |
+| The status of an event in Datelark's own files | The same status, with the title as it was (from version 1.4.1) |
 | Not confirmed (tentative) | A normal event, with a note in the dry run |
 
 Venues and categories are found by name, as with [a CSV file](/docs/events/import-csv/#venues-organizers-and-categories).

@@ -636,6 +636,40 @@ class IcsImportTest extends TestCase {
 		$this->assertSame( $before, $this->times() );
 	}
 
+	public function test_datelarks_own_files_keep_the_status_and_the_plain_title(): void {
+		$words = array(
+			'cancelled'    => 'Cancelled: ',
+			'postponed'    => 'Postponed: ',
+			'moved_online' => 'Moved online: ',
+			'sold_out'     => 'Sold out: ',
+		);
+		$this->import( $this->calendar( ...array_map( static fn( $status ) => array( 'UID:' . $status, 'SUMMARY:Night ' . $status, 'DTSTART:20270501T180000Z', 'DTEND:20270501T190000Z' ), array_keys( $words ) ) ) );
+		foreach ( array_keys( $words ) as $status ) {
+			update_post_meta( $this->find( 'Night ' . $status )->ID, '_datelark_status', $status );
+		}
+		$feed = Feed::build();
+		foreach ( $words as $status => $word ) {
+			$this->assertStringContainsString( 'SUMMARY:' . $word . 'Night ' . $status, $feed );
+			wp_delete_post( $this->find( 'Night ' . $status )->ID, true );
+		}
+
+		// Another program renamed one and cancelled another.
+		$feed   = str_replace( 'SUMMARY:Sold out: Night sold_out', 'SUMMARY:Gala', $feed );
+		$feed   = str_replace( "STATUS:TENTATIVE\r\n", "STATUS:CANCELLED\r\n", $feed );
+		$titles = array(
+			'Night cancelled'            => 'cancelled',
+			'Postponed: Night postponed' => 'cancelled',
+			'Night moved_online'         => 'moved_online',
+			'Gala'                       => 'sold_out',
+		);
+		$this->import( $feed );
+		foreach ( $titles as $title => $status ) {
+			$post = $this->find( $title );
+			$this->assertNotNull( $post, $title );
+			$this->assertSame( $status, get_post_meta( $post->ID, '_datelark_status', true ), $title );
+		}
+	}
+
 	/**
 	 * Start, end and title of everything visitors see.
 	 *

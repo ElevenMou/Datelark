@@ -32,6 +32,10 @@ After sending, visitors see *Thank you, your event was sent. We will check it an
 
 Times are read in your site's time zone.
 
+:::caution[Update to Pro 1.0.3]
+In Pro 1.0.2 and older, a visitor who made a mistake in the form, such as leaving out the start time, got *Page not found* instead of the list of problems, and lost what they had typed. Update to 1.0.3. If you use a page cache, empty it after the update, so visitors get the new form.
+:::
+
 ## Review submitted events
 
 1. You get an email for each event: *[Site name] New event to review: …* with a link. It goes to the address in **Settings > General > Administration Email Address**.

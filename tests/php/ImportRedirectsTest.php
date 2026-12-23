@@ -8,7 +8,9 @@
 
 namespace Datelark\Tests;
 
+use Datelark\Calendar;
 use Datelark\Clock;
+use Datelark\Feed;
 use Datelark\Importer;
 use Datelark\Permalinks;
 use Datelark\PostTypes;
@@ -126,6 +128,8 @@ class ImportRedirectsTest extends TestCase {
 		$edit = Series::detach( $copy, '2027-03-15' );
 		wp_update_post( array( 'ID' => $edit, 'post_status' => 'publish' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 		$this->assertSame( get_permalink( $edit ), Redirects::target( '/event/choir/2027-03-15/' ) );
+		// So does its calendar file, for now: the edit can be undone.
+		$this->assertSame( '302 ' . add_query_arg( Calendar::QUERY_VAR, '1', get_permalink( $edit ) ), $this->redirect_of( home_url( '/event/choir/2027-03-15/?ical=1' ) ) );
 	}
 
 	public function test_all_dates_of_a_series(): void {
@@ -208,6 +212,193 @@ class ImportRedirectsTest extends TestCase {
 			10,
 			2
 		);
+	}
+
+	/**
+	 * Requests an address, runs the redirects and returns "status address", or '' when nothing was sent.
+	 *
+	 * @param string $url Full address.
+	 */
+	private function redirect_of( string $url ): string {
+		$this->go_to( $url );
+		$catch = static function ( $location, $status ) {
+			throw new \RuntimeException( $status . ' ' . $location ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- compared as it is.
+		};
+		add_filter( 'wp_redirect', $catch, 10, 2 );
+		try {
+			Redirects::maybe_redirect();
+		} catch ( \RuntimeException $e ) {
+			return $e->getMessage();
+		} finally {
+			remove_filter( 'wp_redirect', $catch, 10 );
+		}
+		return '';
+	}
+
+	/**
+	 * Old subscribe addresses of the whole calendar.
+	 *
+	 * @return array<string, array{0: string}>
+	 */
+	public static function feeds_of_everything(): array {
+		return array(
+			'events page'   => array( '/events/?ical=1' ),
+			'no slash'      => array( '/events?ical=1' ),
+			'capitals'      => array( '/Events/List/?ical=1' ),
+			'outlook'       => array( '/events/?outlook-ical=1' ),
+			'list'          => array( '/events/list/?ical=1' ),
+			'list page'     => array( '/events/list/page/2/?ical=1' ),
+			'month'         => array( '/events/month/?ical=1' ),
+			'one month'     => array( '/events/month/2026-12/?ical=1' ),
+			'a month'       => array( '/events/2026-12/?ical=1' ),
+			'a day'         => array( '/events/2026-12-05/?ical=1' ),
+			'more in query' => array( '/events/?ical=1&eventDisplay=list' ),
+			'plain'         => array( '/?post_type=tribe_events&ical=1&eventDisplay=list' ),
+		);
+	}
+
+	/**
+	 * @dataProvider feeds_of_everything
+	 *
+	 * @param string $path Old address.
+	 */
+	public function test_old_calendar_feed_goes_to_the_feed( string $path ): void {
+		$this->assertSame( '301 ' . Feed::url(), $this->redirect_of( home_url( $path ) ) );
+	}
+
+	public function test_old_category_feed_goes_to_that_categorys_feed(): void {
+		$music = (int) get_term_by( 'slug', 'music', PostTypes::CATEGORY )->term_id;
+		$jazz  = self::factory()->term->create(
+			array(
+				'taxonomy' => PostTypes::CATEGORY,
+				'slug'     => 'jazz',
+				'parent'   => $music,
+			)
+		);
+		$this->assertSame( '301 ' . Feed::url( $music ), $this->redirect_of( home_url( '/events/category/music/?ical=1' ) ) );
+		$this->assertSame( '301 ' . Feed::url( $music ), $this->redirect_of( home_url( '/events/category/music/month/2026-12/?ical=1' ) ) );
+		$this->assertSame( '301 ' . Feed::url( $jazz ), $this->redirect_of( home_url( '/events/category/music/jazz/list/?outlook-ical=1' ) ) );
+		$this->assertSame( '301 ' . Feed::url( $music ), $this->redirect_of( home_url( '/?post_type=tribe_events&ical=1&tribe_events_cat=music' ) ) );
+	}
+
+	/**
+	 * Requests that must never get the feed of everything: it would fill a calendar with unrelated events.
+	 *
+	 * @return array<string, array{0: string}>
+	 */
+	public static function not_the_whole_feed(): array {
+		return array(
+			'unknown category'       => array( '/events/category/no-such/?ical=1' ),
+			'unknown category, view' => array( '/events/category/no-such/list/?ical=1' ),
+			'unknown, plain'         => array( '/?post_type=tribe_events&ical=1&tribe_events_cat=no-such' ),
+			'featured only'          => array( '/events/list/featured/?ical=1' ),
+			'a tag'                  => array( '/events/tag/free/?ical=1' ),
+			'a venue'                => array( '/venue/main-hall/?ical=1' ),
+			'an organizer'           => array( '/organizer/jane/?ical=1' ),
+			'a search'               => array( '/events/?ical=1&tribe-bar-search=yoga' ),
+			'a plain venue'          => array( '/?post_type=tribe_events&ical=1&tribe_venue=main-hall' ),
+			'an unknown event'       => array( '/event/no-such-event/?ical=1' ),
+			'unknown event, plain'   => array( '/?post_type=tribe_events&tribe_events=no-such-event&ical=1' ),
+			'a draft'                => array( '/event/secret-plan/?ical=1' ),
+			'ical=0'                 => array( '/events/?ical=0' ),
+			'no ical'                => array( '/events/' ),
+			'another page'           => array( '/about-us/?ical=1' ),
+			'the front page'         => array( '/?ical=1' ),
+		);
+	}
+
+	/**
+	 * @dataProvider not_the_whole_feed
+	 *
+	 * @param string $path Address.
+	 */
+	public function test_other_addresses_do_not_get_the_whole_feed( string $path ): void {
+		$this->assertStringNotContainsString( Feed::NAME, $this->redirect_of( home_url( $path ) ) );
+	}
+
+	public function test_tag_and_venue_addresses_go_where_they_went(): void {
+		$this->assertSame( '301 ' . get_tag_link( get_term_by( 'slug', 'free', 'post_tag' ) ), $this->redirect_of( home_url( '/events/tag/free/?ical=1' ) ) );
+		$this->assertSame( '301 ' . home_url( '/events/' ), $this->redirect_of( home_url( '/venue/main-hall/?ical=1' ) ) );
+	}
+
+	public function test_old_event_file_goes_to_the_events_ics_file(): void {
+		$fair = add_query_arg( Calendar::QUERY_VAR, '1', get_permalink( $this->copy( 'fair' ) ) );
+		$this->assertSame( '301 ' . $fair, $this->redirect_of( home_url( '/event/summer-fair/?ical=1' ) ) );
+		$this->assertSame( '301 ' . $fair, $this->redirect_of( home_url( '/?tribe_events=summer-fair&post_type=tribe_events&ical=1' ) ) );
+		$this->assertSame( '301 ' . home_url( '/events/yoga-class/2027-03-14/?datelark_ics=1' ), $this->redirect_of( home_url( '/event/yoga-class/2027-03-14/?ical=1' ) ) );
+		$this->assertSame( '301 ' . home_url( '/events/yoga-class/2027-03-14/?datelark_ics=1' ), $this->redirect_of( home_url( '/?tribe_events=yoga-class&eventDate=2027-03-14&ical=1' ) ) );
+	}
+
+	public function test_file_of_a_protected_event_ends_as_not_found(): void {
+		$fair = $this->copy( 'fair' );
+		wp_update_post(
+			array(
+				'ID'            => $fair,
+				'post_password' => 'secret',
+			)
+		);
+		$sent = $this->redirect_of( home_url( '/event/summer-fair/?ical=1' ) );
+		$this->assertStringStartsWith( '301 ', $sent );
+		$this->go_to( substr( $sent, 4 ) );
+		Calendar::serve();
+		$this->assertTrue( is_404() );
+	}
+
+	public function test_old_feeds_stay_alone_when_switched_off_or_the_old_plugin_runs(): void {
+		register_post_type( TecSource::EVENT );
+		$this->assertSame( '', $this->redirect_of( home_url( '/events/?ical=1' ) ) );
+		unregister_post_type( TecSource::EVENT );
+		$this->assertNotSame( '', $this->redirect_of( home_url( '/events/?ical=1' ) ) );
+		Importer::set_redirects( false );
+		$this->assertSame( '', $this->redirect_of( home_url( '/events/?ical=1' ) ) );
+	}
+
+	public function test_own_feed_and_posts_are_never_redirected(): void {
+		$this->assertSame( '', $this->redirect_of( add_query_arg( 'ical', '1', Feed::url() ) ) );
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+		$sent                      = $this->redirect_of( home_url( '/events/?ical=1' ) );
+		$_SERVER['REQUEST_METHOD'] = 'GET';
+		$this->assertSame( '', $sent );
+	}
+
+	public function test_renamed_words_and_plain_addresses_reach_the_feed(): void {
+		update_option( 'tribe_events_calendar_options', array( 'eventsSlug' => 'agenda' ) );
+		Importer::set_redirects( true );
+		$this->assertSame( '301 ' . Feed::url(), $this->redirect_of( home_url( '/agenda/list/?ical=1' ) ) );
+		$this->use_permalinks( '' );
+		$this->assertSame( '301 ' . Feed::url(), $this->redirect_of( home_url( '/?post_type=tribe_events&ical=1' ) ) );
+	}
+
+	public function test_a_site_in_a_folder_reaches_the_feed(): void {
+		$folder = static fn() => 'http://example.org/town';
+		add_filter( 'pre_option_home', $folder );
+		$this->assertSame( Feed::url(), Redirects::feed_target( '/town/events/list/', array() ) );
+		remove_filter( 'pre_option_home', $folder );
+	}
+
+	public function test_category_addresses_that_end_in_a_view_word(): void {
+		$music = home_url( '/event-category/music/' );
+		foreach ( array( 'list/', 'month/', 'month/2026-12/', '2026-12-05/', 'list/page/3/', 'page/3/' ) as $extra ) {
+			$this->assertSame( $music, Redirects::target( '/events/category/music/' . $extra ), $extra );
+		}
+		$this->assertSame( home_url( '/events/' ), Redirects::target( '/events/category/no-such/list/' ) );
+	}
+
+	public function test_a_real_category_named_like_a_view_still_works(): void {
+		$make  = static fn( string $slug, int $below ): int => self::factory()->term->create(
+			array(
+				'taxonomy' => PostTypes::CATEGORY,
+				'slug'     => $slug,
+				'parent'   => $below,
+			)
+		);
+		$list  = $make( 'list', 0 );
+		$photo = $make( 'photo', (int) get_term_by( 'slug', 'music', PostTypes::CATEGORY )->term_id );
+		$this->assertSame( get_term_link( $list ), Redirects::target( '/events/category/list/' ) );
+		$this->assertSame( get_term_link( $list ), Redirects::target( '/events/category/list/list/' ) );
+		$this->assertSame( get_term_link( $photo ), Redirects::target( '/events/category/music/photo/' ) );
+		// "list" is not under "music", so here it is the view.
+		$this->assertSame( home_url( '/event-category/music/' ), Redirects::target( '/events/category/music/list/' ) );
 	}
 
 	public function test_not_found_old_address_is_sent_on_with_301(): void {

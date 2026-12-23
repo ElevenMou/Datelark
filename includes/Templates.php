@@ -131,6 +131,7 @@ final class Templates {
 			return;
 		}
 		if ( $query->is_feed() ) {
+			$query->set( 'has_password', false );
 			Hidden::leave_out( $query );
 			return;
 		}
@@ -141,6 +142,7 @@ final class Templates {
 		 * @param bool $hide Default true.
 		 */
 		if ( ! $past && ! apply_filters( 'datelark_hide_past_events', true ) ) {
+			$query->set( 'has_password', false );
 			Hidden::leave_out( $query );
 			return;
 		}

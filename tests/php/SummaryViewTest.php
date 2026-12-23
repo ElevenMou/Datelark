@@ -127,6 +127,28 @@ class SummaryViewTest extends TestCase {
 		$this->assertMatchesRegularExpression( '#class="datelark-month__nav is-prev"[^>]* href="[^"]*\?datelark_view_cal=summary"#', $march, 'Previous month (this month: no month argument) keeps the summary.' );
 	}
 
+	public function test_every_status_and_another_time_zone_are_named(): void {
+		$words = array(
+			'cancelled'    => 'Cancelled',
+			'postponed'    => 'Postponed',
+			'moved_online' => 'Moved online',
+			'sold_out'     => 'Sold out',
+		);
+		$zone  = array( '_datelark_timezone' => 'America/New_York' );
+		foreach ( $words as $status => $word ) {
+			$id  = $this->event( 'Event', '2027-02-10 10:00:00', '2027-02-10 11:00:00', array( '_datelark_status' => $status ) + $zone );
+			$row = $this->row( $id, '2027-02-10 10:00:00', '2027-02-10 11:00:00' );
+
+			$row->event_id = $id;
+
+			$rows = SummaryView::group( array( $row ) );
+			$line = SummaryView::line( $rows['2027-02-10'][0] );
+			$this->assertStringContainsString( '<span class="datelark-month__flag">' . $word . '</span>', $line );
+			$this->assertSame( 'cancelled' === $status, str_contains( $line, 'is-cancelled' ) );
+			$this->assertStringContainsString( '10:00 am (America/New York)<', $line );
+		}
+	}
+
 	public function test_empty_month_says_so(): void {
 		$this->event( 'Later', '2027-04-03 19:00:00', '2027-04-03 20:00:00' );
 		$_GET = array( 'datelark_view_cal' => 'summary' );
