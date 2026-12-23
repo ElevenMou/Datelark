@@ -9,6 +9,8 @@ sidebar:
 
 If your events are in a spreadsheet, or another calendar can save them as a CSV file, you can add them all in one go. A dry run shows every event before anything is written, and each import can be undone.
 
+Does your calendar export an `.ics` file? See [Import events from a calendar file](/docs/events/import-ics/).
+
 Coming from The Events Calendar on this same site? Use [its own importer](/docs/switching/overview/) instead: it copies more.
 
 You need the *import* permission, which administrators have.
@@ -16,7 +18,7 @@ You need the *import* permission, which administrators have.
 ## Import a file
 
 1. Open **Datelark > Import** and stay on **From a file**. (**Tools > Import** leads there too.)
-2. Click **Choose a CSV file**, or drop the file on the card. No file yet? **Download a template** gives you one with every column and two example events.
+2. Click **Choose a CSV file or an .ics file**, or drop the file on the card. No file yet? **Download a template** gives you one with every column and two example events.
 3. **Check the columns.** Each column of your file is listed with its first value and the field it goes to. Change any that is wrong, or choose **Leave out**.
 4. Choose whether new events are **published** or **drafts**, and whether to **skip events that are over**. That is on at first. A repeating event with dates to come is not over.
 5. Click **Start a dry run**. Refused rows come first, with their row number in the spreadsheet and the reason. Then every event, with what will happen to it.

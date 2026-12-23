@@ -44,6 +44,13 @@ final class Continuation {
 	private static array $parts = array();
 
 	/**
+	 * Groups waiting to be rebuilt while together() runs, or null.
+	 *
+	 * @var array<int, true>|null
+	 */
+	private static ?array $waiting = null;
+
+	/**
 	 * Registers hooks. They run before Series and Occurrences rebuild anything.
 	 */
 	public static function hooks(): void {
@@ -275,11 +282,36 @@ final class Continuation {
 	}
 
 	/**
+	 * Runs work that changes many events of a group, and rebuilds each group once
+	 * after it instead of after every change.
+	 *
+	 * @param callable(): mixed $work The work.
+	 * @return mixed What the work returned.
+	 */
+	public static function together( callable $work ) {
+		if ( null !== self::$waiting ) {
+			return $work();
+		}
+		self::$waiting = array();
+		try {
+			return $work();
+		} finally {
+			$groups        = array_keys( self::$waiting );
+			self::$waiting = null;
+			array_map( array( self::class, 'rebuild_group' ), $groups );
+		}
+	}
+
+	/**
 	 * Rebuilds the dates of every event in a group.
 	 *
 	 * @param int $group Group ID.
 	 */
 	public static function rebuild_group( int $group ): void {
+		if ( null !== self::$waiting ) {
+			self::$waiting[ $group ] = true;
+			return;
+		}
 		$ids = array_keys( self::parts( $group, self::statuses( false ) ) );
 		if ( PostTypes::EVENT === get_post_type( $group ) ) {
 			array_unshift( $ids, $group );

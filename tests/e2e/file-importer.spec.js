@@ -263,4 +263,85 @@ test.describe( 'Import from a file', () => {
 			app.getByRole( 'button', { name: 'Choose a CSV file' } )
 		).toBeEnabled();
 	} );
+
+	test( 'a calendar file: choices, dry run, import and undo of a series with a changed date', async ( {
+		page,
+		requestUtils,
+	} ) => {
+		const ics = [
+			'BEGIN:VCALENDAR',
+			'VERSION:2.0',
+			'BEGIN:VEVENT',
+			'UID:e2e-choir',
+			'SUMMARY:E2E file choir',
+			`DTSTART:${ YEAR }0302T190000`,
+			`DTEND:${ YEAR }0302T200000`,
+			'RRULE:FREQ=WEEKLY;COUNT=4',
+			'END:VEVENT',
+			'BEGIN:VEVENT',
+			'UID:e2e-choir',
+			`RECURRENCE-ID:${ YEAR }0309T190000`,
+			'SUMMARY:E2E file choir moved',
+			`DTSTART:${ YEAR }0310T190000`,
+			'END:VEVENT',
+			'BEGIN:VEVENT',
+			'UID:e2e-broken',
+			'SUMMARY:E2E file nowhere',
+			`DTSTART;TZID=My own zone:${ YEAR }0302T190000`,
+			'END:VEVENT',
+			'END:VCALENDAR',
+		].join( '\r\n' );
+		await page.goto( SCREEN );
+		const app = page.locator( '#datelark-file-importer' );
+		const status = app.getByRole( 'status' );
+		await app.locator( 'input[type="file"]' ).setInputFiles( {
+			name: 'e2e-choir.ics',
+			mimeType: 'text/calendar',
+			buffer: Buffer.from( ics, 'utf8' ),
+		} );
+
+		// No columns and no question about dates.
+		await expect(
+			app.getByRole( 'heading', { name: '2. Choose how to import' } )
+		).toBeFocused();
+		await expect( app.getByRole( 'table' ) ).toHaveCount( 0 );
+		await app.getByRole( 'button', { name: 'Start a dry run' } ).click();
+		await expect(
+			app.getByRole( 'heading', { name: '3. Dry run' } )
+		).toBeFocused();
+		await expect(
+			app.getByText( 'Some times in the file have no time zone.' )
+		).toBeVisible();
+		await expect(
+			app.getByRole( 'heading', { name: '1 event refused' } )
+		).toBeVisible();
+		await expect(
+			app.getByRole( 'row', { name: /E2E file nowhere/ } )
+		).toContainText( 'My own zone' );
+		const preview = await new AxeBuilder( { page } )
+			.include( '#datelark-file-importer' )
+			.analyze();
+		expect( preview.violations ).toEqual( [] );
+
+		await app.getByRole( 'button', { name: 'Import 2 events' } ).click();
+		await expect( status ).toHaveText( 'Import done.' );
+		const moved = await requestUtils.rest( {
+			path: '/wp/v2/datelark_event',
+			params: { search: 'E2E file choir moved', context: 'edit' },
+		} );
+		expect( moved ).toHaveLength( 1 );
+		expect( moved[ 0 ].datelark_series ).toBeTruthy();
+
+		await app
+			.getByRole( 'button', { name: /^Undo import of e2e-choir.ics/ } )
+			.first()
+			.click();
+		await app
+			.getByRole( 'button', { name: 'Delete these events' } )
+			.click();
+		await expect( status ).toHaveText(
+			'Import of e2e-choir.ics undone. 2 items removed.',
+			{ timeout: 30000 }
+		);
+	} );
 } );

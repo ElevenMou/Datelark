@@ -137,8 +137,8 @@ final class FileImportRest {
 		if ( ! is_uploaded_file( $file['tmp_name'] ) ) {
 			return new \WP_Error( 'datelark_file_upload', __( 'The file did not arrive. Choose it again.', 'datelark' ), array( 'status' => 400 ) );
 		}
-		if ( ! in_array( strtolower( pathinfo( (string) $file['name'], PATHINFO_EXTENSION ) ), array( 'csv', 'tsv', 'txt' ), true ) ) {
-			return new \WP_Error( 'datelark_file_upload', __( 'Choose a file that ends in .csv.', 'datelark' ), array( 'status' => 400 ) );
+		if ( ! in_array( strtolower( pathinfo( (string) $file['name'], PATHINFO_EXTENSION ) ), array( 'csv', 'tsv', 'txt', 'ics', 'ical', 'zip' ), true ) ) {
+			return new \WP_Error( 'datelark_file_upload', __( 'Choose a file that ends in .csv or .ics.', 'datelark' ), array( 'status' => 400 ) );
 		}
 		// One byte more than the limit is enough for the reader to refuse it.
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a local file.

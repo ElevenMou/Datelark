@@ -1,6 +1,6 @@
 /**
- * Import events from a file: choose it, match its columns, dry run, import,
- * report. Past imports below, each with its own undo.
+ * Import events from a file: choose it, match its columns (a calendar file has
+ * none), dry run, import, report. Past imports below, each with its own undo.
  *
  * Each step talks to /datelark/v1/import/file. The check, the import and the
  * undo run in parts, one request each. The server keeps the progress, so an
@@ -40,6 +40,7 @@ import {
 	megabytes,
 	missingFields,
 	readBothWays,
+	refusedLabel,
 	runSummary,
 } from './helpers';
 
@@ -141,7 +142,7 @@ function ChooseFile( { onFile, busy } ) {
 				{ sprintf(
 					/* translators: 1: number of megabytes, 2: number of events. */
 					__(
-						'A CSV file from a spreadsheet or another calendar, up to %1$s MB and %2$d events. The first row holds the column names, and each row after it one event.',
+						'A CSV file from a spreadsheet, or a calendar file (.ics) from Google Calendar, Outlook or Apple Calendar, up to %1$s MB and %2$d events. In a CSV file the first row holds the column names, and each row after it one event.',
 						'datelark'
 					),
 					megabytes( settings.maxBytes ),
@@ -150,7 +151,7 @@ function ChooseFile( { onFile, busy } ) {
 			</p>
 			<Actions>
 				<FormFileUpload
-					accept=".csv,text/csv"
+					accept=".csv,text/csv,.ics,text/calendar"
 					onChange={ ( event ) =>
 						onFile( event.currentTarget.files[ 0 ] )
 					}
@@ -166,7 +167,10 @@ function ChooseFile( { onFile, busy } ) {
 							disabled={ busy }
 							accessibleWhenDisabled
 						>
-							{ __( 'Choose a CSV file', 'datelark' ) }
+							{ __(
+								'Choose a CSV file or an .ics file',
+								'datelark'
+							) }
 						</Button>
 					) }
 				/>
@@ -182,7 +186,7 @@ function ChooseFile( { onFile, busy } ) {
 			</Actions>
 			{ ! busy && (
 				<DropZone
-					label={ __( 'Drop the CSV file here', 'datelark' ) }
+					label={ __( 'Drop the CSV or .ics file here', 'datelark' ) }
 					onFilesDrop={ ( files ) => onFile( files[ 0 ] ) }
 				/>
 			) }
@@ -191,7 +195,8 @@ function ChooseFile( { onFile, busy } ) {
 }
 
 /**
- * Step 2: which column holds what, with the first value of each, and how to import.
+ * Step 2: which column holds what, with the first value of each, and how to
+ * import. A calendar file has no columns, only the choices.
  *
  * @param {Object}                   props            Props.
  * @param {Object}                   props.job        Job from the server.
@@ -215,7 +220,10 @@ function Columns( {
 	children,
 } ) {
 	const fields = fieldsByColumn( choices.map, job.headers.length );
-	const missing = missingFields( choices.map, settings.required );
+	const missing =
+		job.format === 'ics'
+			? []
+			: missingFields( choices.map, settings.required );
 	const options = [
 		{ value: '', label: __( 'Leave out', 'datelark' ) },
 		...Object.keys( settings.fields ).map( ( field ) => ( {
@@ -234,7 +242,8 @@ function Columns( {
 		}
 	}, [ example ] );
 
-	return (
+	const calendar = job.format === 'ics';
+	const columns = (
 		<>
 			<p style={ { marginTop: 0 } }>
 				{ sprintf(
@@ -351,6 +360,28 @@ function Columns( {
 					/>
 				</div>
 			) }
+		</>
+	);
+
+	return (
+		<>
+			{ calendar ? (
+				<p style={ { marginTop: 0 } }>
+					{ sprintf(
+						/* translators: 1: file name, 2: number of events. */
+						_n(
+							'%1$s has %2$d event.',
+							'%1$s has %2$d events. A changed date of a repeating event counts as one.',
+							job.rows,
+							'datelark'
+						),
+						job.file,
+						job.rows
+					) }
+				</p>
+			) : (
+				columns
+			) }
 			<div style={ { margin: '16px 0' } }>
 				{ canPublish ? (
 					<RadioControl
@@ -359,10 +390,15 @@ function Columns( {
 						options={ [
 							{
 								value: 'publish',
-								label: __(
-									'Published, except rows marked private',
-									'datelark'
-								),
+								label: calendar
+									? __(
+											'Published, except events marked private',
+											'datelark'
+										)
+									: __(
+											'Published, except rows marked private',
+											'datelark'
+										),
 							},
 							{
 								value: 'draft',
@@ -438,8 +474,8 @@ function LongTable( { caption, head, rows, cells } ) {
 					</tr>
 				</thead>
 				<tbody>
-					{ rows.slice( 0, shown ).map( ( row ) => (
-						<tr key={ row.row }>
+					{ rows.slice( 0, shown ).map( ( row, number ) => (
+						<tr key={ number }>
 							{ cells( row ).map( ( cell, index ) => (
 								<td
 									key={ index }
@@ -475,39 +511,40 @@ function LongTable( { caption, head, rows, cells } ) {
 /**
  * Refused rows, with their row number and why.
  *
- * @param {Object} props       Props.
- * @param {Array}  props.rows  Rows.
- * @param {number} props.total All refused rows; the server remembers the first 200.
+ * @param {Object}  props          Props.
+ * @param {Array}   props.rows     Rows.
+ * @param {number}  props.total    All refused rows; the server remembers the first 200.
+ * @param {boolean} props.calendar Whether the file is a calendar file.
  * @return {Element|null} Section.
  */
-function Refused( { rows, total } ) {
+function Refused( { rows, total, calendar } ) {
 	if ( ! total ) {
 		return null;
 	}
 	return (
 		<>
-			<h3>
-				{ sprintf(
-					/* translators: %d: number of rows of a file. */
-					_n(
-						'%d row refused',
-						'%d rows refused',
-						total,
-						'datelark'
-					),
-					total
-				) }
-			</h3>
+			<h3>{ refusedLabel( total, calendar ) }</h3>
 			<p>
-				{ __(
-					'These are not imported. Correct them in your file and choose it again: events already here are not added twice.',
-					'datelark'
-				) }
+				{ calendar
+					? __(
+							'These are not imported. Correct them in your calendar, export it again and choose the new file, or add them by hand. Events already here are not added twice.',
+							'datelark'
+						)
+					: __(
+							'These are not imported. Correct them in your file and choose it again: events already here are not added twice.',
+							'datelark'
+						) }
 			</p>
 			<LongTable
-				caption={ __( 'Refused rows', 'datelark' ) }
+				caption={
+					calendar
+						? __( 'Refused events', 'datelark' )
+						: __( 'Refused rows', 'datelark' )
+				}
 				head={ [
-					__( 'Row', 'datelark' ),
+					calendar
+						? __( 'Line', 'datelark' )
+						: __( 'Row', 'datelark' ),
 					__( 'Title', 'datelark' ),
 					__( 'Why', 'datelark' ),
 				] }
@@ -530,17 +567,18 @@ function Refused( { rows, total } ) {
 /**
  * Events of the dry run or the report.
  *
- * @param {Object}  props       Props.
- * @param {Array}   props.items Items.
- * @param {boolean} props.done  Whether the import ran.
+ * @param {Object}  props          Props.
+ * @param {Array}   props.items    Items.
+ * @param {boolean} props.done     Whether the import ran.
+ * @param {boolean} props.calendar Whether the file is a calendar file.
  * @return {Element} Table.
  */
-function Events( { items, done } ) {
+function Events( { items, done, calendar } ) {
 	return (
 		<LongTable
 			caption={ __( 'Events', 'datelark' ) }
 			head={ [
-				__( 'Row', 'datelark' ),
+				calendar ? __( 'Line', 'datelark' ) : __( 'Row', 'datelark' ),
 				__( 'Title', 'datelark' ),
 				__( 'Starts', 'datelark' ),
 				done
@@ -881,10 +919,19 @@ function FileImporter() {
 			setMessage( __( 'Reading the file.', 'datelark' ) );
 			const body = new window.FormData();
 			body.append( 'file', file );
-			openJob( await apiFetch( { path: PATH, method: 'POST', body } ) );
+			const next = await apiFetch( {
+				path: PATH,
+				method: 'POST',
+				body,
+			} );
+			openJob( next );
 			setResult( null );
 			setReport( null );
-			setMessage( __( 'File read. Check the columns.', 'datelark' ) );
+			setMessage(
+				next.format === 'ics'
+					? __( 'File read. Choose how to import it.', 'datelark' )
+					: __( 'File read. Check the columns.', 'datelark' )
+			);
 			go( 'columns' );
 		}, false );
 	};
@@ -910,13 +957,25 @@ function FileImporter() {
 				all.items.push( ...part.items );
 				all.refused.push( ...part.refused );
 				setProgress( ( part.next / part.job.chunks ) * 100 );
+				const checked =
+					all.items.length + all.refused.length + part.job.past;
 				setMessage(
-					sprintf(
-						/* translators: 1: rows checked so far, 2: all rows. */
-						__( 'Checked %1$d of %2$d rows.', 'datelark' ),
-						all.items.length + all.refused.length + part.job.past,
-						part.job.rows
-					)
+					job.format === 'ics'
+						? sprintf(
+								/* translators: 1: events checked so far, 2: all events. */
+								__(
+									'Checked %1$d of %2$d events.',
+									'datelark'
+								),
+								checked,
+								part.job.rows
+							)
+						: sprintf(
+								/* translators: 1: rows checked so far, 2: all rows. */
+								__( 'Checked %1$d of %2$d rows.', 'datelark' ),
+								checked,
+								part.job.rows
+							)
 				);
 			} while ( part.job.step !== 'checked' );
 			setJob( part.job );
@@ -1014,6 +1073,7 @@ function FileImporter() {
 		return <Spinner />;
 	}
 
+	const calendar = ( job || report?.run )?.format === 'ics';
 	const otherFile = (
 		<Button
 			__next40pxDefaultSize
@@ -1094,7 +1154,11 @@ function FileImporter() {
 
 			{ [ 'columns', 'preview' ].includes( step ) && job && (
 				<Step
-					title={ __( '2. Check the columns', 'datelark' ) }
+					title={
+						calendar
+							? __( '2. Choose how to import', 'datelark' )
+							: __( '2. Check the columns', 'datelark' )
+					}
 					focus={ moved && step === 'columns' }
 				>
 					{ step === 'columns' ? (
@@ -1120,10 +1184,12 @@ function FileImporter() {
 								disabled={ busy }
 								accessibleWhenDisabled
 							>
-								{ __(
-									'Change the columns or choices',
-									'datelark'
-								) }
+								{ calendar
+									? __( 'Change the choices', 'datelark' )
+									: __(
+											'Change the columns or choices',
+											'datelark'
+										) }
 							</Button>
 							{ otherFile }
 						</Actions>
@@ -1138,14 +1204,31 @@ function FileImporter() {
 						past={ job.past }
 						done={ false }
 					/>
+					{ job.floating.length > 0 && (
+						<p>
+							{ sprintf(
+								/* translators: %s: one or more time zones, such as "Europe/Paris". */
+								__(
+									'Some times in the file have no time zone. They are read as times in: %s.',
+									'datelark'
+								),
+								job.floating.join( ', ' )
+							) }
+						</p>
+					) }
 					<Refused
 						rows={ result.refused }
 						total={ result.refused.length }
+						calendar={ calendar }
 					/>
 					{ result.items.length > 0 ? (
 						<>
 							<h3>{ __( 'Events', 'datelark' ) }</h3>
-							<Events items={ result.items } done={ false } />
+							<Events
+								items={ result.items }
+								done={ false }
+								calendar={ calendar }
+							/>
 						</>
 					) : (
 						<p>
@@ -1182,7 +1265,8 @@ function FileImporter() {
 									fileReportCsv(
 										result.items,
 										result.refused,
-										false
+										false,
+										calendar
 									),
 									'datelark-dry-run.csv'
 								)
@@ -1204,6 +1288,7 @@ function FileImporter() {
 					<Refused
 						rows={ report.refused }
 						total={ report.run.refused_all }
+						calendar={ calendar }
 					/>
 					<h3>{ __( 'Events', 'datelark' ) }</h3>
 					{ report.resumed && (
@@ -1214,7 +1299,7 @@ function FileImporter() {
 							) }
 						</p>
 					) }
-					<Events items={ report.items } done />
+					<Events items={ report.items } done calendar={ calendar } />
 					<Actions>
 						<Button
 							__next40pxDefaultSize
@@ -1231,7 +1316,8 @@ function FileImporter() {
 									fileReportCsv(
 										report.items,
 										report.refused,
-										true
+										true,
+										calendar
 									),
 									'datelark-import-report.csv'
 								)
