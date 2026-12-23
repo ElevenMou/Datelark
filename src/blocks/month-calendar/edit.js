@@ -67,6 +67,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 		showPast,
 		showColors,
 		showSearch,
+		showDateField,
 		showSubscribe,
 		calendarId,
 	} = attributes;
@@ -215,6 +216,18 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 						checked={ !! showSearch }
 						onChange={ ( value ) =>
 							setAttributes( { showSearch: value } )
+						}
+						__nextHasNoMarginBottom
+					/>
+					<ToggleControl
+						label={ __( 'Show date field', 'datelark' ) }
+						help={ __(
+							'Visitors can pick a date and go straight to its month or day.',
+							'datelark'
+						) }
+						checked={ !! showDateField }
+						onChange={ ( value ) =>
+							setAttributes( { showDateField: value } )
 						}
 						__nextHasNoMarginBottom
 					/>

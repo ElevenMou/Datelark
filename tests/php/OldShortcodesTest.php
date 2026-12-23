@@ -208,6 +208,7 @@ class OldShortcodesTest extends TestCase {
 		$this->assertTrue( $block['onlyFeatured'] );
 		$this->assertSame( 'jazz', $block['keyword'] );
 		$this->assertFalse( $block['showSearch'] );
+		$this->assertFalse( $block['showDateField'] );
 		$this->assertSame( 6, $block['maxPerDay'] );
 		$this->assertSame( '2027-03-01', $block['startDate'] );
 
@@ -219,6 +220,7 @@ class OldShortcodesTest extends TestCase {
 		// The upcoming list always starts today, so a dated list is the calendar's.
 		$block = $this->block( '[tribe_events view="list" date="2027-03-09"]' );
 		$this->assertSame( array( Shortcodes::CALENDAR, 'list', '2027-03-09' ), array( $block['name'], $block['defaultView'], $block['startDate'] ) );
+		$this->assertTrue( $block['showDateField'] );
 
 		$block = $this->block( '[tribe_events_list limit="3" venue="yes"]' );
 		$this->assertSame( array( Shortcodes::LIST, 3, 'compact', false ), array( $block['name'], $block['count'], $block['layout'], $block['showSearch'] ) );

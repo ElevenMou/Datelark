@@ -29,7 +29,7 @@ Documentation: [the Datelark user guide](https://datelark.moussasaidi.dev/docs/)
 
 * **Event Calendar (Month)**: a month grid that changes month without reloading the page, with List, Day and Summary views and category colors. On phones it becomes a list.
 * **Upcoming Events**: a list of the next events, with pages, in a list, compact or summary layout, or featured events only
-* A search box in both, which finds events by title, description, venue or city
+* A search box in both, which finds events by title, description, venue or city, and a "Go to date" field above the calendar
 * **Event Details**: date, time, venue with map, directions, phone and website, organizers, cost and links
 * **Event Navigation**: links to the previous and next event
 * Event Date, Venue, Organizer and Cost blocks and "Add to calendar" buttons, built on block bindings
@@ -56,7 +56,7 @@ Add events from a CSV spreadsheet or a calendar file (.ics). A dry run shows eve
 
 = Light =
 
-No page builder, no notices outside Datelark's own screens, no tracking. The calendar loads about 1.4 KB of script, and the search box about 1.2 KB.
+No page builder, no notices outside Datelark's own screens, no tracking. The calendar loads about 1.8 KB of script, and the search box about 1.2 KB.
 
 = Datelark Pro =
 

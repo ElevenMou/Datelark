@@ -16,6 +16,7 @@
 
 use Datelark\Blocks;
 use Datelark\Clock;
+use Datelark\DateField;
 use Datelark\DayView;
 use Datelark\Featured;
 use Datelark\Meta;
@@ -275,6 +276,20 @@ $datelark_calendar = array(
 	'prevOff'   => null === $datelark_prev ? 'true' : null,
 	'nextOff'   => null === $datelark_next ? 'true' : null,
 );
+// The "Go to date" field: the address of this view without a month or day, the
+// argument that takes one, the month or day that needs none, and the one shown.
+$datelark_goto = null;
+if ( ! empty( $attributes['showDateField'] ) ) {
+	$datelark_is_day = 'day' === $datelark_view;
+	$datelark_goto   = array(
+		'base' => $datelark_url( new DateTimeImmutable( $datelark_home_month . '-01', $datelark_tz ), $datelark_view ),
+		'arg'  => $datelark_is_day ? $datelark_day_arg : $datelark_month_arg,
+		'home' => $datelark_is_day ? $datelark_home_day : $datelark_home_month,
+		'now'  => $datelark_is_day ? $datelark_day : $datelark_month->format( 'Y-m' ),
+	);
+
+	$datelark_calendar['goto'] = $datelark_goto;
+}
 // For each view: its address, whether it is shown (isMonth...) and aria-current.
 foreach ( Month::VIEWS as $datelark_each ) {
 	$datelark_calendar[ $datelark_each . 'Url' ]           = 'day' === $datelark_each ? $datelark_day_url( $datelark_day ) : $datelark_url( $datelark_month, $datelark_each );
@@ -379,9 +394,11 @@ $datelark_view_link = static function ( string $view, string $href, string $labe
 	</div>
 	<?php
 	// Outside the router region, so focus stays in the field.
-	if ( Search::shows_form( $attributes, 'datelark/month-calendar' ) ) {
-		echo Search::form( $datelark_term, __( 'Search the calendar', 'datelark' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Search::form().
+	$datelark_search_form = Search::shows_form( $attributes, 'datelark/month-calendar' ) ? Search::form( $datelark_term, __( 'Search the calendar', 'datelark' ) ) : '';
+	if ( $datelark_goto ) {
+		$datelark_search_form = '<div class="datelark-month__tools">' . $datelark_search_form . DateField::form( $datelark_goto['base'], $datelark_goto['arg'], $datelark_first_day, $datelark_last_day ) . '</div>';
 	}
+	echo $datelark_search_form; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Search::form() and DateField::form().
 	?>
 	<p class="datelark-sr" role="status" data-wp-text="context.announcement"></p>
 	<div

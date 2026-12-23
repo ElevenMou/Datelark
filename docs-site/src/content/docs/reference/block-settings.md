@@ -20,6 +20,7 @@ The two [shortcodes](/docs/display/shortcodes/) offer most of these settings too
 | Show events that have ended | On / Off | On |
 | Show category colors | On / Off | On |
 | Show search box (from 1.3) | On / Off | On for new blocks, off for older ones |
+| Show date field (from 1.5) | On / Off | On for new blocks, off for older ones |
 | Show subscribe links | On / Off | On |
 | Categories | Any categories; none = all | All |
 

@@ -68,6 +68,7 @@ final class Plugin {
 		Privacy::hooks();
 		Subscribe::hooks();
 		Search::hooks();
+		DateField::hooks();
 		VenueMap::hooks();
 		Shortcodes::hooks();
 		OldShortcodes::hooks();

@@ -93,6 +93,7 @@ final class Shortcodes {
 				'past'       => 'yes',
 				'colors'     => 'yes',
 				'search'     => 'yes',
+				'jump'       => 'no', // Calendars placed before 1.5 do not change.
 				'subscribe'  => 'yes',
 				'id'         => '',
 			),
@@ -113,6 +114,7 @@ final class Shortcodes {
 			'keyword'       => sanitize_text_field( (string) $atts['keyword'] ),
 			'startDate'     => Month::start_day( trim( (string) $atts['date'] ) ),
 			'showSearch'    => self::flag( $atts['search'], true ),
+			'showDateField' => self::flag( $atts['jump'], false ),
 			'showSubscribe' => self::flag( $atts['subscribe'], true ),
 		);
 		return self::render( self::CALENDAR, self::with_categories( $attributes, self::categories( (string) $atts['category'] ) ), (string) $atts['id'], $raw );

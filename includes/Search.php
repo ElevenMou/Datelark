@@ -127,14 +127,6 @@ final class Search {
 		);
 		wp_enqueue_script_module( self::MODULE );
 
-		// The page's other arguments, as hidden fields.
-		parse_str( (string) wp_parse_url( $base, PHP_URL_QUERY ), $keep );
-		$hidden = '';
-		foreach ( array_filter( explode( '&', http_build_query( $keep ) ) ) as $pair ) {
-			[ $key, $value ] = array_map( 'urldecode', explode( '=', $pair, 2 ) + array( '', '' ) );
-			$hidden         .= '<input type="hidden" name="' . esc_attr( $key ) . '" value="' . esc_attr( $value ) . '">';
-		}
-
 		$id = wp_unique_id( 'datelark-search-' );
 		return '<form class="datelark-search" role="search" method="get" action="' . esc_url( (string) strtok( $base, '?' ) ) . '" aria-label="' . esc_attr( Blocks::unique_name( $name ) ) . '"'
 			// The editor's preview shows the form; it must not leave the editor.
@@ -146,7 +138,24 @@ final class Search {
 			. '<button type="submit" class="wp-element-button">' . esc_html__( 'Search', 'datelark' ) . '</button>'
 			. '<a href="' . esc_url( $base ) . '" rel="nofollow"' . ( '' === $term ? ' hidden' : '' )
 			. ' data-wp-bind--href="state.base" data-wp-bind--hidden="!state.term" data-wp-on--click="actions.clear">' . esc_html__( 'Clear search', 'datelark' ) . '</a>'
-			. $hidden . '</form>';
+			. self::hidden_fields( $base ) . '</form>';
+	}
+
+	/**
+	 * An address's arguments as hidden fields: a GET form drops the ones in
+	 * its own address.
+	 *
+	 * @param string $url Address.
+	 * @return string HTML, escaped.
+	 */
+	public static function hidden_fields( string $url ): string {
+		parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $keep );
+		$hidden = '';
+		foreach ( array_filter( explode( '&', http_build_query( $keep ) ) ) as $pair ) {
+			[ $key, $value ] = array_map( 'urldecode', explode( '=', $pair, 2 ) + array( '', '' ) );
+			$hidden         .= '<input type="hidden" name="' . esc_attr( $key ) . '" value="' . esc_attr( $value ) . '">';
+		}
+		return $hidden;
 	}
 
 	/**

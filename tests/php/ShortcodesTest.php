@@ -109,7 +109,7 @@ class ShortcodesTest extends TestCase {
 	}
 
 	public function test_attributes_reach_the_block(): void {
-		$attrs = $this->attrs( '[datelark_calendar VIEWS="list, day" view="day" featured keyword="jazz" date="2027-03" week_start="Sunday" per_day="5" past="no" colors="off" search="no" subscribe="0" id="Town"]' );
+		$attrs = $this->attrs( '[datelark_calendar VIEWS="list, day" view="day" featured keyword="jazz" date="2027-03" week_start="Sunday" per_day="5" past="no" colors="off" search="no" jump="yes" subscribe="0" id="Town"]' );
 		$this->assertSame( array( 'list', 'day' ), $attrs['views'] );
 		$this->assertSame( 'day', $attrs['defaultView'] );
 		$this->assertTrue( $attrs['onlyFeatured'] );
@@ -120,6 +120,7 @@ class ShortcodesTest extends TestCase {
 		$this->assertFalse( $attrs['showPast'] );
 		$this->assertFalse( $attrs['showColors'] );
 		$this->assertFalse( $attrs['showSearch'] );
+		$this->assertTrue( $attrs['showDateField'] );
 		$this->assertFalse( $attrs['showSubscribe'] );
 		$this->assertSame( 'town', $attrs['calendarId'] );
 
@@ -307,12 +308,15 @@ class ShortcodesTest extends TestCase {
 
 	public function test_content_filters_leave_the_markup_whole(): void {
 		$this->event( 'Plain talk', 0 );
-		$plain = do_shortcode( '[datelark_calendar id="same" search="no" subscribe="no"]' );
-		foreach ( array( "Hello\n\n[datelark_calendar id=\"same\" search=\"no\" subscribe=\"no\"]\n\nBye", '<!-- wp:shortcode -->[datelark_calendar id="same" search="no" subscribe="no"]<!-- /wp:shortcode -->' ) as $content ) {
+		// The date field's ID is new each time.
+		$same  = static fn( string $html ): string => (string) preg_replace( '/datelark-date-\d+/', 'datelark-date-1', $html );
+		$plain = $same( do_shortcode( '[datelark_calendar id="same" search="no" jump="yes" subscribe="no"]' ) );
+		$this->assertStringContainsString( 'id="datelark-date-1"', $plain );
+		foreach ( array( "Hello\n\n[datelark_calendar id=\"same\" search=\"no\" jump=\"yes\" subscribe=\"no\"]\n\nBye", '<!-- wp:shortcode -->[datelark_calendar id="same" search="no" jump="yes" subscribe="no"]<!-- /wp:shortcode -->' ) as $content ) {
 			Shortcodes::reset();
 			Blocks::reset_names();
 			$html = apply_filters( 'the_content', $content ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
-			$this->assertStringContainsString( trim( $plain ), $html );
+			$this->assertStringContainsString( trim( $plain ), $same( $html ) );
 			$this->assertStringNotContainsString( '<p><div', $html );
 		}
 	}
