@@ -680,10 +680,10 @@ final class Occurrences {
 		$table = Installer::occurrences_table();
 		if ( $past ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- cached below; the table name is ours.
-			$ids = $wpdb->get_col( $wpdb->prepare( "SELECT o.event_id FROM %i o INNER JOIN %i p ON p.ID = o.event_id AND p.post_status = 'publish' AND NOT EXISTS (SELECT 1 FROM %i h WHERE h.post_id = p.ID AND h.meta_key = %s AND h.meta_value = '1') GROUP BY o.event_id HAVING MAX(o.end_utc) < %s ORDER BY MAX(o.end_utc) DESC, o.event_id DESC", $table, $wpdb->posts, $wpdb->postmeta, Hidden::META, $now ) );
+			$ids = $wpdb->get_col( $wpdb->prepare( "SELECT o.event_id FROM %i o INNER JOIN %i p ON p.ID = o.event_id AND p.post_status = 'publish' AND p.post_password = '' AND NOT EXISTS (SELECT 1 FROM %i h WHERE h.post_id = p.ID AND h.meta_key = %s AND h.meta_value = '1') GROUP BY o.event_id HAVING MAX(o.end_utc) < %s ORDER BY MAX(o.end_utc) DESC, o.event_id DESC", $table, $wpdb->posts, $wpdb->postmeta, Hidden::META, $now ) );
 		} else {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- cached below; the table name is ours.
-			$ids = $wpdb->get_col( $wpdb->prepare( "SELECT o.event_id FROM %i o INNER JOIN %i p ON p.ID = o.event_id AND p.post_status = 'publish' AND NOT EXISTS (SELECT 1 FROM %i h WHERE h.post_id = p.ID AND h.meta_key = %s AND h.meta_value = '1') WHERE o.end_utc >= %s GROUP BY o.event_id ORDER BY MIN(o.start_utc) ASC, o.event_id ASC", $table, $wpdb->posts, $wpdb->postmeta, Hidden::META, $now ) );
+			$ids = $wpdb->get_col( $wpdb->prepare( "SELECT o.event_id FROM %i o INNER JOIN %i p ON p.ID = o.event_id AND p.post_status = 'publish' AND p.post_password = '' AND NOT EXISTS (SELECT 1 FROM %i h WHERE h.post_id = p.ID AND h.meta_key = %s AND h.meta_value = '1') WHERE o.end_utc >= %s GROUP BY o.event_id ORDER BY MIN(o.start_utc) ASC, o.event_id ASC", $table, $wpdb->posts, $wpdb->postmeta, Hidden::META, $now ) );
 		}
 		$ids = array_map( 'intval', (array) $ids );
 
@@ -696,7 +696,8 @@ final class Occurrences {
 	 * Cache version. Changing it makes every cached query stale at once.
 	 */
 	public static function cache_version(): string {
-		return (string) get_option( 'datelark_cache_version', '1' );
+		// With the plugin's version, so an update never shows lists made by the old one.
+		return get_option( 'datelark_cache_version', '1' ) . '_' . DATELARK_VERSION;
 	}
 
 	/**

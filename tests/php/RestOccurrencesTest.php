@@ -194,6 +194,23 @@ class RestOccurrencesTest extends TestCase {
 		$this->assertNull( $data[0]['venue'] );
 	}
 
+	public function test_every_status_is_returned_and_in_the_schema(): void {
+		$id = $this->make_event( '2027-03-10 19:00:00', '2027-03-10 20:00:00', 'UTC' );
+		$this->assertSame( \Datelark\Meta::STATUSES, \Datelark\Rest::occurrence_schema()['properties']['status']['enum'] );
+		foreach ( array( 'postponed', 'moved_online', 'sold_out', 'cancelled', 'scheduled' ) as $status ) {
+			update_post_meta( $id, '_datelark_status', $status );
+			$data = $this->get(
+				array(
+					'start' => '2027-03-01',
+					'end'   => '2027-04-01',
+				)
+			)->get_data();
+			$this->assertSame( $status, $data[0]['status'] );
+		}
+		delete_post_meta( $id, '_datelark_status' );
+		$this->assertSame( 'scheduled', \Datelark\Rest::prepare_occurrence( \Datelark\Occurrences::between( '2027-03-01 00:00:00', '2027-04-01 00:00:00' )[0] )['status'] );
+	}
+
 	public function test_route_describes_itself(): void {
 		$options = rest_get_server()->get_route_options( self::ROUTE );
 		$this->assertIsCallable( $options['schema'] );

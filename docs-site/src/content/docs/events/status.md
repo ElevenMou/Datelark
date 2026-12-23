@@ -14,12 +14,18 @@ In the **Event details** panel, under **Status, tickets and links**, choose a **
 | Status | Use it when | What visitors see |
 | --- | --- | --- |
 | **Scheduled** | The event goes ahead as planned (the default) | Nothing extra |
-| **Cancelled** | It will not take place | A **Cancelled** label on the event page; the event is crossed out and labelled in calendars and in the Upcoming Events list |
-| **Postponed** | It will happen later, date not known yet | A **Postponed** label on the event page |
+| **Cancelled** | It will not take place | A **Cancelled** label, and the title is crossed out in calendars and lists |
+| **Postponed** | It will happen later, date not known yet | A **Postponed** label |
 | **Moved online** | It now happens online instead of at the venue | A **Moved online** label; add the **Online meeting link** too |
 | **Sold out** | No tickets or places left | A **Sold out** label |
 
-Search engines get the same information in the event data (see [Event data for Google](/docs/seo-privacy/google-event-data/)), and calendar apps that subscribe to your feed mark a cancelled event as cancelled.
+The label shows on the event page and, from version 1.4.1, next to the title in every calendar view and in the Upcoming Events list. Before that, calendars and lists only labelled cancelled events.
+
+Search engines get the same information in the event data (see [Event data for Google](/docs/seo-privacy/google-event-data/)).
+
+## In calendar apps
+
+From version 1.4.1, the status comes before the title in the subscribe feeds, the .ics files and the Google Calendar and Outlook links, for example *Postponed: Summer fair*. Most calendar apps do not show a status themselves, so this is how people who subscribed find out. Apps that do support it also get a cancelled event marked as cancelled, and a postponed one as not confirmed.
 
 ![An event page with the Cancelled label above its details](../../../assets/screens/event-cancelled.png)
 

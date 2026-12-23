@@ -231,8 +231,7 @@ final class MonthView {
 		if ( ! $entry['first'] ) {
 			$classes[] = 'is-continued';
 		}
-		$cancelled = $this->is_cancelled( $event_id );
-		if ( $cancelled ) {
+		if ( self::is_cancelled( $event_id ) ) {
 			$classes[] = 'is-cancelled';
 		}
 		$featured = Featured::is( $event_id );
@@ -248,17 +247,19 @@ final class MonthView {
 
 		$inner = '';
 		if ( $entry['first'] && ! (int) $row->all_day ) {
-			$inner .= '<time class="datelark-month__time" datetime="' . esc_attr( str_replace( ' ', 'T', $row->start_local ) ) . '">' . esc_html( Blocks::format_local( $row->start_local ) ) . '</time> ';
+			$inner .= '<time class="datelark-month__time" datetime="' . esc_attr( str_replace( ' ', 'T', $row->start_local ) ) . '">' . esc_html( Details::with_zone( Blocks::format_local( $row->start_local ), $event_id ) ) . '</time> ';
 		}
-		if ( $cancelled ) {
-			$inner .= '<span class="datelark-month__flag">' . esc_html__( 'Cancelled', 'datelark' ) . '</span> ';
+		$status = Details::status_label( $event_id );
+		if ( '' !== $status ) {
+			$inner .= '<span class="datelark-month__flag">' . esc_html( $status ) . '</span> ';
 		}
 		if ( $featured ) {
 			$inner .= Featured::label_html( true ) . ' ';
 		}
 		$inner .= '<span class="datelark-month__name">' . esc_html( $this->title( $event_id ) ) . '</span>';
 		if ( $entry['long'] ) {
-			$inner .= '<span class="datelark-sr">, ' . esc_html( self::when( $entry ) ) . '</span>';
+			// On the first day the time above already names the time zone.
+			$inner .= '<span class="datelark-sr">, ' . esc_html( self::when( $entry, ! $entry['first'] ) ) . '</span>';
 		}
 
 		return '<li class="' . esc_attr( implode( ' ', $classes ) ) . '"' . $style . '><a href="' . esc_url( Permalinks::occurrence_url( $event_id, $row->start_local ) ) . '">' . $inner . '</a></li>';
@@ -296,17 +297,16 @@ final class MonthView {
 	 * @param array<string, mixed> $entry Placed entry.
 	 */
 	private function list_event( array $entry ): string {
-		$row       = $entry['row'];
-		$event_id  = (int) $row->event_id;
-		$cancelled = $this->is_cancelled( $event_id );
-		$classes   = array( 'datelark-month__item' );
-		$color     = $this->event_color( $event_id );
-		$style     = '';
+		$row      = $entry['row'];
+		$event_id = (int) $row->event_id;
+		$classes  = array( 'datelark-month__item' );
+		$color    = $this->event_color( $event_id );
+		$style    = '';
 		if ( '' !== $color ) {
 			$classes[] = 'has-color';
 			$style     = ' style="--datelark-cat:' . esc_attr( $color ) . '"';
 		}
-		if ( $cancelled ) {
+		if ( self::is_cancelled( $event_id ) ) {
 			$classes[] = 'is-cancelled';
 		}
 		$featured = Featured::is( $event_id );
@@ -314,10 +314,11 @@ final class MonthView {
 			$classes[] = 'is-featured';
 		}
 
-		$out = '<li class="' . esc_attr( implode( ' ', $classes ) ) . '"' . $style . '>'
+		$out    = '<li class="' . esc_attr( implode( ' ', $classes ) ) . '"' . $style . '>'
 			. '<span class="datelark-month__when">' . esc_html( self::when( $entry ) ) . '</span> ';
-		if ( $cancelled ) {
-			$out .= '<span class="datelark-month__flag">' . esc_html__( 'Cancelled', 'datelark' ) . '</span> ';
+		$status = Details::status_label( $event_id );
+		if ( '' !== $status ) {
+			$out .= '<span class="datelark-month__flag">' . esc_html( $status ) . '</span> ';
 		}
 		$out .= '<a class="datelark-month__name" href="' . esc_url( Permalinks::occurrence_url( $event_id, $row->start_local ) ) . '">' . esc_html( $this->title( $event_id ) ) . '</a>';
 		if ( $featured ) {
@@ -338,11 +339,13 @@ final class MonthView {
 
 	/**
 	 * When an event happens, as text: a time range, "All day", or the first
-	 * and last day of a multi-day event.
+	 * and last day of a multi-day event. Times in another time zone than the
+	 * site's are followed by its name.
 	 *
 	 * @param array<string, mixed> $entry Placed entry.
+	 * @param bool                 $zone  Whether to name the time zone.
 	 */
-	public static function when( array $entry ): string {
+	public static function when( array $entry, bool $zone = true ): string {
 		$row     = $entry['row'];
 		$all_day = (bool) (int) $row->all_day;
 		/* translators: Date format for the first and last day of a multi-day event, see https://www.php.net/manual/datetime.format.php */
@@ -352,12 +355,13 @@ final class MonthView {
 			if ( $all_day ) {
 				return __( 'All day', 'datelark' );
 			}
-			return sprintf(
+			$time = sprintf(
 				/* translators: 1: start time, 2: end time. */
 				__( '%1$s – %2$s', 'datelark' ),
 				Blocks::format_local( $row->start_local ),
 				Blocks::format_local( $row->end_local )
 			);
+			return $zone ? Details::with_zone( $time, (int) $row->event_id ) : $time;
 		}
 
 		if ( $all_day ) {
@@ -368,12 +372,13 @@ final class MonthView {
 				Blocks::format_local( $entry['end_day'] . ' 00:00:00', $date )
 			);
 		}
-		return sprintf(
+		$time = sprintf(
 			/* translators: 1: first date, 2: last date of an event that runs over several days. */
 			__( '%1$s to %2$s', 'datelark' ),
 			Blocks::format_local( $row->start_local, $date ) . ' ' . Blocks::format_local( $row->start_local ),
 			Blocks::format_local( $row->end_local, $date ) . ' ' . Blocks::format_local( $row->end_local )
 		);
+		return $zone ? Details::with_zone( $time, (int) $row->event_id ) : $time;
 	}
 
 	/**
@@ -422,11 +427,11 @@ final class MonthView {
 	}
 
 	/**
-	 * Whether an event is marked cancelled.
+	 * Whether an event is marked cancelled: the only status whose title is crossed out.
 	 *
 	 * @param int $event_id Event post ID.
 	 */
-	private function is_cancelled( int $event_id ): bool {
+	private static function is_cancelled( int $event_id ): bool {
 		return 'cancelled' === get_post_meta( $event_id, '_datelark_status', true );
 	}
 

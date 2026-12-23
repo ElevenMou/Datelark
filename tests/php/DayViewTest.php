@@ -123,6 +123,29 @@ class DayViewTest extends TestCase {
 		$this->assertStringNotContainsString( 'Festival', $this->render_day( '2027-02-06' ) );
 	}
 
+	public function test_every_status_and_another_time_zone_are_named(): void {
+		$words = array(
+			'cancelled'    => 'Cancelled',
+			'postponed'    => 'Postponed',
+			'moved_online' => 'Moved online',
+			'sold_out'     => 'Sold out',
+		);
+		$zone  = array( '_datelark_timezone' => 'America/New_York' );
+		foreach ( array_keys( $words ) as $status ) {
+			$this->event( 'Event ' . $status, '2027-02-10 10:00:00', '2027-02-10 11:00:00', array( '_datelark_status' => $status ) );
+		}
+		$this->event( 'Call', '2027-02-10 12:00:00', '2027-02-10 13:00:00', $zone );
+		$this->event( 'Trip', '2027-02-10 18:00:00', '2027-02-12 09:00:00', $zone );
+		$html = $this->render_day( '2027-02-10' );
+		foreach ( $words as $word ) {
+			$this->assertStringContainsString( '<span class="datelark-month__flag">' . $word . '</span>', $html );
+		}
+		$this->assertSame( 1, substr_count( $html, 'is-cancelled' ) );
+		$this->assertStringContainsString( '1:00 pm (America/New York)<', $html );
+		$this->assertStringContainsString( '6:00 pm (America/New York), until ', $html );
+		$this->assertSame( 2, substr_count( $html, '(America/New York)' ) );
+	}
+
 	public function test_previous_and_next_days_and_their_labels(): void {
 		$this->event( 'Talk', '2027-02-03 19:00:00', '2027-02-03 20:00:00' );
 		$html = $this->render_day( '2027-02-03' );

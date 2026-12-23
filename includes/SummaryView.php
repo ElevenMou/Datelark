@@ -113,10 +113,11 @@ final class SummaryView {
 		$title = wp_strip_all_tags( get_the_title( $event_id ) );
 		$title = '' !== $title ? html_entity_decode( $title, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) : __( '(no title)', 'datelark' );
 
-		$out = '<li class="' . esc_attr( implode( ' ', $classes ) ) . '">'
+		$out    = '<li class="' . esc_attr( implode( ' ', $classes ) ) . '">'
 			. '<span class="datelark-summary__when">' . esc_html( self::when( $entry ) ) . '</span> ';
-		if ( $cancelled ) {
-			$out .= '<span class="datelark-month__flag">' . esc_html__( 'Cancelled', 'datelark' ) . '</span> ';
+		$status = Details::status_label( $event_id );
+		if ( '' !== $status ) {
+			$out .= '<span class="datelark-month__flag">' . esc_html( $status ) . '</span> ';
 		}
 		$out .= '<a class="datelark-summary__name" href="' . esc_url( Permalinks::occurrence_url( $event_id, $row->start_local ) ) . '">' . esc_html( $title ) . '</a>';
 		if ( $featured ) {
@@ -138,6 +139,6 @@ final class SummaryView {
 		if ( (int) $entry['row']->all_day ) {
 			return __( 'All day', 'datelark' );
 		}
-		return Blocks::format_local( $entry['row']->start_local );
+		return Details::with_zone( Blocks::format_local( $entry['row']->start_local ), (int) $entry['row']->event_id );
 	}
 }

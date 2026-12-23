@@ -16,7 +16,7 @@ Datelark follows WordPress's publishing statuses, and adds one firm rule: **only
 | **Password protected** | Yes, details hidden until the password is entered | No | No |
 | **Published**, with **Hide from lists** on (from 1.4) | Yes | No | Not in the feeds; its own .ics link and Google data still work |
 
-A password-protected event is left out of calendars, lists and feeds, so nothing about it leaks through a calendar app. Share its page address with the people who have the password; its details (date, venue, cost, links) appear once they type it.
+A password-protected event is left out of calendars, lists and feeds (the events page, category pages and RSS feeds too, from version 1.4.1), so nothing about it leaks through a calendar app. Share its page address with the people who have the password; its details (date, venue, cost, links) appear once they type it.
 
 ## Hide an event from lists
 

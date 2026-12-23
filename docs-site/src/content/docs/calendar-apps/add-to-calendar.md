@@ -14,7 +14,7 @@ Every upcoming date gets four ways to land in a visitor's own calendar:
 | **Outlook.com** | Outlook on the web for personal Microsoft accounts (Hotmail, Live, Outlook.com) (*New in 1.2*) |
 | **Download .ics** | A calendar file. Opening it adds the event to Apple Calendar, Outlook on Windows or Mac, Thunderbird and almost any other calendar app |
 
-The event arrives with its title, date and time (at the right moment in the visitor's own time zone), place and address, a short description and a link back to the event page.
+The event arrives with its title, date and time (at the right moment in the visitor's own time zone), place and address, a short description and a link back to the event page. When it is postponed, moved online or sold out, the title says so (from version 1.4.1), for example *Sold out: Jazz night*.
 
 ## Where the buttons appear
 
