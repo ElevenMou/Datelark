@@ -187,6 +187,8 @@ final class Series {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$locked = (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 10)', $lock ) );
 		try {
+			// Another request may have changed the group while this one waited.
+			Continuation::forget();
 			return $work();
 		} finally {
 			if ( $locked ) {
@@ -478,7 +480,7 @@ final class Series {
 		$is_new = '' !== Continuation::first_day( $event_id );
 		$days   = array();
 		if ( $is_new ) {
-			$fields = array_merge( Recurrence::saved_fields( $event_id ), array( 'detached' => array() ) );
+			$fields = Recurrence::saved_fields( $event_id, false );
 			foreach ( Recurrence::expand_fields( $fields, $event_id )['rows'] as $row ) {
 				$days[ substr( $row['start_local'], 0, 10 ) ] = true;
 			}

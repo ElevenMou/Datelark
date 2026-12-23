@@ -28,6 +28,7 @@ The main address, `/events/yoga/`, shows the next date and the list of next date
 
 - If a date is [edited on its own](/docs/events/edit-one-date/), its address sends visitors to the edited copy.
 - If a repeating event was [changed from a date on](/docs/events/change-later-dates/), the addresses of the later dates send visitors to the event that took over.
+- Both redirects are temporary (302), because you can undo either change.
 - Dates far in the past or far ahead, outside the dates Datelark keeps ready, send visitors to the main page.
 - A [skipped](/docs/events/skip-and-extra-dates/) date, or a date that never existed, answers "Page not found".
 - An event that does not repeat ignores the date part and sends visitors to its main address.

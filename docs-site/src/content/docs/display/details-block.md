@@ -22,6 +22,7 @@ The **Event Details** block shows the practical information of an event, as a li
 | **Website** | Event website is filled in |
 | **Online** | Online meeting link is filled in (**Join online**) |
 | **Add to calendar** | The date has not ended yet |
+| **Continues** | From 1.4: a later event [took over](/docs/events/change-later-dates/) and visitors may see it |
 
 With Datelark Pro, [custom fields](/docs/pro/custom-fields/) marked **Show on event pages** add rows too.
 

@@ -626,12 +626,12 @@ class SplitTest extends TestCase {
 		$last  = $this->take_over( $part, '2027-03-02' );
 
 		$this->assertSame( Permalinks::SHOW, Permalinks::decide( $event, '2027-01-26' )[0] );
-		$this->assertSame( array( Permalinks::REDIRECT, Permalinks::occurrence_url( $part, '2027-02-09' ) ), Permalinks::decide( $event, '2027-02-09' ) );
+		$this->assertSame( array( Permalinks::MOVED, Permalinks::occurrence_url( $part, '2027-02-09' ) ), Permalinks::decide( $event, '2027-02-09' ) );
 		$this->assertStringEndsWith( '/2027-02-09/', Permalinks::decide( $event, '2027-02-09' )[1] );
-		$this->assertSame( array( Permalinks::REDIRECT, get_permalink( $edit ) ), Permalinks::decide( $event, '2027-02-16' ) );
-		$this->assertSame( array( Permalinks::REDIRECT, Permalinks::occurrence_url( $last, '2027-03-09' ) ), Permalinks::decide( $event, '2027-03-09' ) );
-		$this->assertSame( array( Permalinks::REDIRECT, Permalinks::occurrence_url( $last, '2027-03-09' ) ), Permalinks::decide( $part, '2027-03-09' ) );
-		$this->assertSame( array( Permalinks::REDIRECT, get_permalink( $part ) ), Permalinks::decide( $event, '2027-02-10' ), 'No date there: the part itself.' );
+		$this->assertSame( array( Permalinks::MOVED, get_permalink( $edit ) ), Permalinks::decide( $event, '2027-02-16' ) );
+		$this->assertSame( array( Permalinks::MOVED, Permalinks::occurrence_url( $last, '2027-03-09' ) ), Permalinks::decide( $event, '2027-03-09' ) );
+		$this->assertSame( array( Permalinks::MOVED, Permalinks::occurrence_url( $last, '2027-03-09' ) ), Permalinks::decide( $part, '2027-03-09' ) );
+		$this->assertSame( array( Permalinks::MOVED, get_permalink( $part ) ), Permalinks::decide( $event, '2027-02-10' ), 'No date there: the part itself.' );
 		$this->assertSame( Permalinks::NOT_FOUND, Permalinks::decide( $event, '2027-01-20' )[0] );
 
 		wp_trash_post( $part );
@@ -643,10 +643,11 @@ class SplitTest extends TestCase {
 		$event = $this->series( array( \Datelark\Importer::SOURCE_META => 'tec:event:77' ) );
 		$part  = $this->take_over( $event, '2027-02-02' );
 		$this->assertSame( $event, Redirects::copied_event( 'yoga' ) );
-		$target = new \ReflectionMethod( Redirects::class, 'event_target' );
-		$target->setAccessible( true );
-		$this->assertSame( Permalinks::occurrence_url( $part, '2027-02-09' ), $target->invoke( null, 'yoga', '2027-02-09' ) );
-		$this->assertSame( Permalinks::occurrence_url( $event, '2027-01-12' ), $target->invoke( null, 'yoga', '2027-01-12' ) );
+		$status = 301;
+		$this->assertSame( Permalinks::occurrence_url( $event, '2027-01-12' ), Redirects::target( '/event/yoga/2027-01-12/', $status ) );
+		$this->assertSame( 301, $status );
+		$this->assertSame( Permalinks::occurrence_url( $part, '2027-02-09' ), Redirects::target( '/event/yoga/2027-02-09/', $status ) );
+		$this->assertSame( 302, $status, 'The change can be undone.' );
 	}
 
 	public function test_identifiers_stay_the_same_and_unique_in_the_feed(): void {
@@ -763,6 +764,104 @@ class SplitTest extends TestCase {
 		$this->assertSame( '', Continuation::shown_rule( $part ), 'One date is left: nothing repeats.' );
 		wp_trash_post( $second );
 		$this->assertSame( 'FREQ=WEEKLY;BYDAY=TU;COUNT=6', Continuation::shown_rule( $part ) );
+	}
+
+	public function test_the_page_leads_visitors_to_the_next_event(): void {
+		$event = $this->series();
+		$part  = $this->take_over( $event, '2027-02-02', false );
+		wp_update_post(
+			array(
+				'ID'         => $part,
+				'post_title' => 'Evening <em>yoga</em> & "tea"',
+			)
+		);
+		$html = static fn( bool $compact = false ) => \Datelark\Details::html( $event, $compact );
+		$this->assertStringNotContainsString( 'Continues', $html(), 'A draft is not announced.' );
+
+		wp_publish_post( $part );
+		$row = '<div class="datelark-details__item"><dt>Continues</dt><dd>From February 2, 2027: <a href="' . esc_url( get_permalink( $part ) ) . '">Evening yoga &amp; ' . esc_html( '“tea”' ) . '</a></dd></div></dl>';
+		$this->assertStringEndsWith( $row, $html(), 'It is the last row.' );
+		$this->assertStringNotContainsString( 'Continues', $html( true ), 'Not in the compact layout.' );
+		$this->assertStringNotContainsString( 'Continues', \Datelark\Details::html( $part ) );
+
+		update_option( 'date_format', 'Y-m-d' );
+		$this->assertStringContainsString( 'From 2027-02-02: ', $html() );
+
+		// The rows filter sees it like any other.
+		$drop = static fn( $rows ) => array_filter( $rows, static fn( $r ) => 'Continues' !== $r[0] );
+		add_filter( 'datelark_event_details_rows', $drop );
+		$this->assertStringNotContainsString( 'Continues', $html() );
+		remove_filter( 'datelark_event_details_rows', $drop );
+
+		// Not for a part visitors should not be led to.
+		update_post_meta( $part, \Datelark\Hidden::META, true );
+		$this->assertStringNotContainsString( 'Continues', $html() );
+		delete_post_meta( $part, \Datelark\Hidden::META );
+		$this->assertStringContainsString( 'Continues', $html() );
+		wp_update_post(
+			array(
+				'ID'            => $part,
+				'post_password' => 'secret',
+			)
+		);
+		$this->assertStringNotContainsString( 'Continues', $html() );
+	}
+
+	public function test_a_list_of_repeating_events_reads_the_parts_once(): void {
+		$list = '<!-- wp:query {"query":{"perPage":20,"postType":"datelark_event","inherit":false}} --><div class="wp-block-query"><!-- wp:post-template --><!-- wp:paragraph {"metadata":{"bindings":{"content":{"source":"datelark/event","args":{"field":"repeat"}}}}} --><p></p><!-- /wp:paragraph --><!-- /wp:post-template --></div><!-- /wp:query -->';
+		$run  = static function () use ( $list ): array {
+			$seen  = array();
+			$watch = static function ( $sql ) use ( &$seen ) {
+				$seen[] = $sql;
+				return $sql;
+			};
+			wp_cache_flush();
+			Occurrences::flush_cache();
+			add_filter( 'query', $watch );
+			$html = do_blocks( $list );
+			remove_filter( 'query', $watch );
+			$with = static fn( string $key ) => count( array_filter( $seen, static fn( $sql ) => str_contains( $sql, $key ) ) );
+			return array( $html, $with( Continuation::GROUP_META ), $with( Series::SERIES_DATE_META ) + $with( Series::SERIES_ID_META ) );
+		};
+
+		$events = array();
+		for ( $i = 0; $i < 6; $i++ ) {
+			$events[] = $this->series( array( '_datelark_rrule' => 'FREQ=WEEKLY;BYDAY=TU' ) );
+		}
+		[ $html, $parts, $edits ] = $run();
+		$this->assertSame( 6, substr_count( $html, 'Every Tuesday' ) );
+		$this->assertSame( array( 1, 0 ), array( $parts, $edits ) );
+
+		foreach ( array_slice( $events, 0, 4 ) as $event ) {
+			$this->take_over( $event, '2027-02-02' );
+		}
+		[ $html, $parts, $edits ] = $run();
+		$this->assertSame( 4, substr_count( $html, 'January 26, 2027' ) );
+		$this->assertSame( array( 1, 0 ), array( $parts, $edits ), 'The same with events that stopped.' );
+	}
+
+	public function test_the_remembered_parts_are_never_stale(): void {
+		global $wpdb;
+		$event = $this->series();
+		$part  = $this->take_over( $event, '2027-02-02' );
+		$this->assertSame( '2027-02-02', Continuation::stop_day( $event ) );
+
+		update_post_meta( $part, Continuation::FROM_META, '2027-02-09' );
+		$this->assertSame( '2027-02-09', Continuation::stop_day( $event ) );
+		delete_post_meta( $part, Continuation::GROUP_META );
+		$this->assertSame( '', Continuation::stop_day( $event ) );
+		add_post_meta( $part, Continuation::GROUP_META, $event );
+		$this->assertSame( '2027-02-09', Continuation::stop_day( $event ) );
+
+		// A status written straight to the database, as some tools do.
+		$wpdb->update( $wpdb->posts, array( 'post_status' => 'draft' ), array( 'ID' => $part ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		clean_post_cache( $part );
+		$this->assertSame( '', Continuation::stop_day( $event ) );
+
+		// Another request changes it: a rebuild reads it anew.
+		$wpdb->update( $wpdb->posts, array( 'post_status' => 'publish' ), array( 'ID' => $part ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		Occurrences::rebuild( $event, false );
+		$this->assertCount( 5, $this->rows( $event ) );
 	}
 
 	public function test_titles_in_the_editor_notes_are_plain_text(): void {

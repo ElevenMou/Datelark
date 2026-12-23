@@ -61,6 +61,12 @@ final class Permalinks {
 	public const REDIRECT = 'redirect';
 
 	/**
+	 * Request outcome: the date is on another event's page for now. The change
+	 * behind it can be undone, so the redirect is a temporary one.
+	 */
+	public const MOVED = 'moved';
+
+	/**
 	 * Request outcome: no such date.
 	 */
 	public const NOT_FOUND = 'not_found';
@@ -278,7 +284,7 @@ final class Permalinks {
 		// The day has no row: a one-date edit or a later part may have it instead.
 		$moved = self::moved_url( $event_id, $day );
 		if ( '' !== $moved ) {
-			return array( self::REDIRECT, $moved );
+			return array( self::MOVED, $moved );
 		}
 		// The engine keeps a window of rows: the oldest past dates of a long series
 		// and dates beyond the window have no row, but may well be real dates.
@@ -333,13 +339,14 @@ final class Permalinks {
 			self::$current = $value;
 			return;
 		}
-		if ( self::REDIRECT === $what && '' !== $value ) {
+		if ( in_array( $what, array( self::REDIRECT, self::MOVED ), true ) && '' !== $value ) {
 			// A calendar file asked for at an old address still ends as a calendar file.
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only.
 			if ( isset( $_GET[ Calendar::QUERY_VAR ] ) ) {
 				$value = add_query_arg( Calendar::QUERY_VAR, '1', $value );
 			}
-			if ( wp_safe_redirect( $value, 301, 'Datelark' ) ) {
+			// A one-date edit or a later part can be undone, and browsers remember a 301.
+			if ( wp_safe_redirect( $value, self::MOVED === $what ? 302 : 301, 'Datelark' ) ) {
 				exit;
 			}
 			return;

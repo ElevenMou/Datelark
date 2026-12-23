@@ -111,6 +111,11 @@ final class Details {
 			if ( $calendar && $row && self::show_calendar_links( $event_id ) && Calendar::offers( $event_id, $row ) ) {
 				$items[] = array( __( 'Add to calendar', 'datelark' ), self::calendar_links_html( $event_id, $row ) );
 			}
+
+			$continues = self::continues_html( $event_id );
+			if ( '' !== $continues ) {
+				$items[] = array( __( 'Continues', 'datelark' ), $continues );
+			}
 		}
 
 		/**
@@ -161,6 +166,27 @@ final class Details {
 			$out .= '<div class="datelark-details__item"><dt>' . esc_html( $item[0] ) . '</dt><dd>' . $item[1] . '</dd></div>';
 		}
 		return $out . '</dl>';
+	}
+
+	/**
+	 * From when and as which event this one goes on ("Change this and later dates").
+	 *
+	 * @param int $event_id Event post ID.
+	 * @return string HTML, or '' when no event took over or visitors should not be led to it.
+	 */
+	private static function continues_html( int $event_id ): string {
+		$next    = Continuation::next_part( $event_id );
+		$part_id = (int) key( $next );
+		if ( ! $part_id || ! Visibility::is_public( $part_id ) || Hidden::is( $part_id ) ) {
+			return '';
+		}
+		$title = Fields::plain( get_the_title( $part_id ) );
+		return sprintf(
+			/* translators: 1: a date, 2: linked title of the event that takes over from that date. */
+			esc_html__( 'From %1$s: %2$s', 'datelark' ),
+			esc_html( Blocks::format_local( current( $next ) . ' 00:00:00', (string) get_option( 'date_format' ) ) ),
+			self::link( (string) get_permalink( $part_id ), '' !== $title ? $title : __( '(no title)', 'datelark' ) )
+		);
 	}
 
 	/**

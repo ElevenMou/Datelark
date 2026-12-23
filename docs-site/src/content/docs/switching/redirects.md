@@ -28,7 +28,7 @@ The Events Calendar keeps serving its own pages, **including the events list at 
 
 If your old plugin used other words in its addresses (set in its settings), Datelark reads them and redirects those too.
 
-A permanent redirect tells Google to move its listing to the new page, so you keep your search ranking.
+A permanent redirect tells Google to move its listing to the new page, so you keep your search ranking. Only a date you [edited on its own](/docs/events/edit-one-date/) or [changed with the later dates](/docs/events/change-later-dates/) gets a temporary redirect (302), because you can undo that change.
 
 ## Turning redirects off
 

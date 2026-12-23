@@ -198,6 +198,7 @@ final class Occurrences {
 		$locked = (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 10)', $lock ) );
 
 		// Read the event inside the lock, so the newest saved rule wins.
+		Continuation::forget();
 		$series = Recurrence::expand_series( $event_id );
 		$rows   = $series['rows'];
 
@@ -703,6 +704,7 @@ final class Occurrences {
 	 */
 	public static function flush_cache(): void {
 		self::$next_memo = array();
+		Continuation::forget();
 		Fields::reset();
 		// Autoloaded: every calendar, list and feed reads it.
 		update_option( 'datelark_cache_version', (string) microtime( true ), true );

@@ -21,7 +21,7 @@ To change a single date only, use [Edit only this date](/docs/events/edit-one-da
 
 While it is a draft, visitors still see the old dates. Once you publish it, the first event stops before that date and the new one takes over in calendars, lists and feeds.
 
-On the first event's page, **Repeats** now ends with its last date, for example *Every Tuesday until March 2, 2027*.
+On the first event's page, **Repeats** now ends with its last date, for example *Every Tuesday until March 2, 2027*. A last line, **Continues**, tells visitors from when the new event takes over and links to it. The line is left out when the new event is private, has a password or is [hidden from lists](/docs/events/visibility/#hide-an-event-from-lists).
 
 You can also schedule the new event. The change is then made at the moment it is published.
 
@@ -57,7 +57,7 @@ Moving the **first** event to the Trash does not remove the later ones.
 
 ## Addresses and calendar apps
 
-- The new event has its own address. Old links to one of its dates, such as `/events/yoga/2027-03-16/`, send visitors to the right page.
+- The new event has its own address. Old links to one of its dates, such as `/events/yoga/2027-03-16/`, send visitors to the right page. The redirect is a temporary one (302), so the old address works again if you undo the change.
 - People who [subscribe to your calendar](/docs/calendar-apps/subscribe-feeds/) see the changed dates updated, not doubled.
 
 ## Where the button is not shown
