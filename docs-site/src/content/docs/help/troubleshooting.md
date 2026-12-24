@@ -53,7 +53,7 @@ For events that repeat forever, Datelark adds new dates once a day through WP-Cr
 
 ## The calendar looks wrong in my theme
 
-- Try the block's **Wide** alignment; a very narrow column turns the month grid into a list (that is on purpose for phones).
+- Try the block's **Wide** alignment; in a narrow column the month grid shows dots instead of event names (that is on purpose for phones).
 - Some themes add strong styles to tables or lists. Add a little CSS, see [Matching your design](/docs/display/design/).
 - Ask for help with your theme's name and a link to the page.
 

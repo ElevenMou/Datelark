@@ -23,7 +23,7 @@ Under **List settings** in the block sidebar:
 | --- | --- | --- |
 | **Events per page** | How many dates to list (1 to 50). More are reached with page links. | 5 |
 | **Layout** | **List**: full entries. **Compact**: date, time and title only, for sidebars. **Summary**: one line per event, grouped under date headings. | List |
-| **Show featured image** | List layout only. | Off |
+| **Show featured image** | List layout only. The whole picture shows, whatever its shape (from 1.7). | Off |
 | **Show venue** | List layout only. | On |
 | **Show excerpt** | List layout only. The excerpt you typed, or the first 30 words of the description when there is none (from 1.5.2). | On |
 | **Show day numbers and month headings** (from 1.6) | List layout only. See [Day numbers and month headings](#day-numbers-and-month-headings). | Off |

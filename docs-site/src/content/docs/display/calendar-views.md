@@ -12,14 +12,14 @@ The [Event Calendar block](/docs/display/calendar-block/) has four views. Choose
 A grid of the month's days, weeks in rows.
 
 - Each day lists its events with their start time, up to **Events shown per day**; further events are behind a **+N more** link.
-- Events over several days, and all-day events, run across each of their days and come first in the day.
+- Events over several days show on each of their days. A day starts with the all-day and longer events that begin that day, then its timed events. Events still running from an earlier day come last, so a long sale does not hide what is new.
 - Today is highlighted.
 - Cancelled events are crossed out. In every view, an event that is cancelled, postponed, moved online or sold out has its [status](/docs/events/status/) as a label.
 - An event in another [time zone](/docs/events/time-zones/) than your site shows the zone after its time, in every view.
 - Featured events carry a **Featured** label.
 - Category colors show as a bar beside each event.
 
-On narrow screens, the Month view turns into a list of the days that have events.
+On phones, the Month view is a small grid with a dot under each day that has events, and the chosen day's events below it. See [On phones](/docs/display/calendar-block/#on-phones).
 
 ## List
 

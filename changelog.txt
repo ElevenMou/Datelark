@@ -3,6 +3,14 @@ Datelark changelog
 
 Every version, newest first. readme.txt holds the current version only.
 
+= 1.7.0 =
+* New: on phones, the Event Calendar's Month view is a small grid with a dot under each day that has events. Tap a day and its events show below the grid, without loading a page. It opens on today, or the next day with events. The long list it replaces is still there as the List view. If you added your own CSS for the calendar on phones, check it after the update.
+* Changed: in the Month view, a day shows its own events first. Events that run on from an earlier day come last, so a long sale no longer hides what is new.
+* Changed: in a calendar without the Day view, the number of a day with events links to that day in the list.
+* Changed: the Upcoming Events block shows the whole featured image in the List layout. It used to cut pictures to 4:3.
+* Fixed: an event with several venues in The Events Calendar Pro lost all but the first when it was imported, and all of them when the first had been deleted. The copy now gets the first venue that still exists, a line at the end of its text names the others, and the report lists the event. Run the import again to add the line to events you have not edited.
+* Fixed: the importer's first scan and `wp datelark tec-report` counted too few upcoming events. A series that started in the past now counts when it has a date ahead.
+
 = 1.6.0 =
 * New: "Show day numbers and month headings" in the Upcoming Events block, for the List layout. Events are grouped under a heading for each month, such as "January 2027", with the weekday and day number beside each event, such as "Mon 28". An event already under way shows today's day. It is off unless you turn it on. Shortcode: `day_numbers="yes"`.
 * Fixed: the Twenty Twenty-One theme stretched event images in the List layout.

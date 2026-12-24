@@ -78,6 +78,12 @@ A series keeps at most 1,000 dates: upcoming dates first, then the most recent p
 
 If you imported with Datelark 1.2 or older, run the import again: series you have not edited get their rule. Series you edited stay as they are.
 
+## Events with several venues
+
+The Events Calendar Pro lets an event have more than one venue. A Datelark event has one. From version 1.7, the copy gets the first venue that still exists, and a line such as *Also at: Online via Zoom* at the end of the event's text names the others. Private or draft venues are left out of the text and named only in the report.
+
+The first scan says how many events this concerns, and the report lists them. If you imported with an older version, run the import again: events you have not edited get the line.
+
 ## Search titles and descriptions
 
 Titles and descriptions you wrote for one event in **Yoast SEO** or **Rank Math** are copied, for search results and for social networks. So is the choice to hide an event from search engines (*noindex*). It works even if the SEO plugin is turned off during the import. The report shows how many events had them.

@@ -25,4 +25,11 @@ then open http://localhost:8888/calendar-check/ in Firefox with NVDA running.
 8. Tab to "List" and press `Enter`: NVDA should say "Now showing <month> as a
    list". Press `H` to move through the day headings.
 
+9. Make the window as narrow as a phone (under 600 px), go back to Month view
+   and press `T`. Each cell should read its date and "3 events" or "no
+   events", and no event names. Press `Enter` on a day with events: focus goes
+   to that day's heading below the table, and `Down` reads its events.
+10. Press `Enter` on a day without events: NVDA should say the date and "no
+   events" once.
+
 Write down anything read twice, read in the wrong order, or not read at all.
