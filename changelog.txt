@@ -3,6 +3,10 @@ Datelark changelog
 
 Every version, newest first. readme.txt holds the current version only.
 
+= 1.6.0 =
+* New: "Show day numbers and month headings" in the Upcoming Events block, for the List layout. Events are grouped under a heading for each month, such as "January 2027", with the weekday and day number beside each event, such as "Mon 28". An event already under way shows today's day. It is off unless you turn it on. Shortcode: `day_numbers="yes"`.
+* Fixed: the Twenty Twenty-One theme stretched event images in the List layout.
+
 = 1.5.2 =
 * Fixed: a page of your own at /events/ now opens there. Datelark's events list used to take its place, although the user guide said otherwise. To get the list back, change your page's address, unpublish it or delete it. If the page is your front page, /events/ keeps showing the list.
 * Fixed: pages under that page, such as /events/hall-rental/, open instead of "Page not found". An event with the same name goes first, so links to events never change.
