@@ -13,7 +13,7 @@
 			"name": "with-search",
 			"title": "Event Calendar (Month)",
 			"isDefault": true,
-			"attributes": { "showSearch": true }
+			"attributes": { "showSearch": true, "showDateField": true }
 		}
 	],
 	"textdomain": "datelark",
@@ -50,6 +50,10 @@
 			"default": true
 		},
 		"showSearch": {
+			"type": "boolean",
+			"default": false
+		},
+		"showDateField": {
 			"type": "boolean",
 			"default": false
 		},

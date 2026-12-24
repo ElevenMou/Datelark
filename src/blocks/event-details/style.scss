@@ -34,6 +34,28 @@
 		display: inline-block;
 	}
 
+	// Shown once it has an address (see shared/map-view.js).
+	&__map iframe:not([hidden]) {
+		display: block;
+		width: 100%;
+		height: 300px;
+		margin-top: 0.5em;
+		border: 0;
+	}
+
+	// Also in themes that give every frame a display of their own.
+	&__map iframe[hidden] {
+		display: none;
+	}
+
+	// On phones a map needs the full width, so the venue goes under its label.
+	@media (max-width: 480px) {
+
+		&__item:has(iframe) {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
 	&__status,
 	&__featured {
 		margin: 0 0 0.75em;

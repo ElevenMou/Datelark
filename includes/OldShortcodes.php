@@ -255,9 +255,11 @@ final class OldShortcodes {
 				$block  = Shortcodes::CALENDAR;
 				$attrs += array(
 					// The upcoming list always starts today; the calendar's List view can start elsewhere.
-					'defaultView' => in_array( $view, Month::VIEWS, true ) ? $view : 'list',
-					'startDate'   => $date,
-					'maxPerDay'   => Shortcodes::number( $atts['month_events_per_day'] ?? '', 3 ),
+					'defaultView'   => in_array( $view, Month::VIEWS, true ) ? $view : 'list',
+					'startDate'     => $date,
+					// Part of the old bar, like the search.
+					'showDateField' => $attrs['showSearch'],
+					'maxPerDay'     => Shortcodes::number( $atts['month_events_per_day'] ?? '', 3 ),
 				);
 			} else {
 				// List, and the week, map and photo views Datelark does not have.

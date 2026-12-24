@@ -102,10 +102,28 @@ class DirectionsTest extends TestCase {
 	}
 
 	public function test_no_link_without_a_real_address(): void {
-		foreach ( array( array(), array( 'address' => '  ' ), array( 'country' => 'Morocco' ), array( 'region' => 'Fes-Meknes' ), array( 'phone' => '0522000000' ) ) as $meta ) {
+		foreach ( array( array(), array( 'address' => '  ' ), array( 'country' => 'Morocco' ), array( 'region' => 'Fes-Meknes' ), array( 'phone' => '0522000000' ), array( 'lat' => 33.5 ), array( 'lat' => 0, 'lng' => 0 ) ) as $meta ) { // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 			$venue = $this->venue( $meta );
 			$this->assertSame( '', Directions::url( $venue, $this->event( $venue ) ) );
 		}
+	}
+
+	public function test_a_venue_without_an_address_leads_to_its_map_position(): void {
+		$position = array(
+			'lat' => 33.5931,
+			'lng' => -7.6203,
+		);
+		foreach ( array( array(), array( 'country' => 'Morocco' ) ) as $meta ) {
+			$venue = $this->venue( $meta + $position );
+			$this->assertSame( '33.5931,-7.6203', $this->destination( Directions::url( $venue, $this->event( $venue ) ) ) );
+			$this->assertSame( '', Directions::url( $venue, $this->event( $venue, array( 'status' => 'moved_online' ) ) ) );
+		}
+		// An address wins, so links that worked before stay as they were.
+		$venue = $this->venue( array( 'city' => 'Fes' ) + $position );
+		$this->assertSame( 'City Hall, Fes', $this->destination( Directions::url( $venue, $this->event( $venue ) ) ) );
+		// Named by its position when there is nothing else.
+		$venue = $this->venue( $position, '' );
+		$this->assertStringContainsString( '> to 33.5931,-7.6203 (opens in a new tab)<', Details::html( $this->event( $venue ) ) );
 	}
 
 	public function test_nothing_for_hidden_venues_online_and_protected_events(): void {
@@ -225,11 +243,14 @@ class DirectionsTest extends TestCase {
 				'address' => '12 Park Lane',
 				'phone'   => '0522000000',
 				'website' => 'https://hall.example',
+				'lat'     => 33.5931,
+				'lng'     => -7.6203,
 			)
 		);
 		$event = $this->event( $venue );
 		$parts = array(
 			'showDirections'   => 'Get directions',
+			'showMap'          => 'Show map',
 			'showVenuePhone'   => 'tel:0522000000',
 			'showVenueWebsite' => 'https://hall.example',
 		);
@@ -241,7 +262,7 @@ class DirectionsTest extends TestCase {
 			array( 'postId' => $event )
 		) )->render();
 
-		// A block saved before 1.3 has none of the settings: everything shows.
+		// A block saved before the settings came has none of the settings: everything shows.
 		$html = $block( array() );
 		foreach ( $parts as $text ) {
 			$this->assertStringContainsString( $text, $html );

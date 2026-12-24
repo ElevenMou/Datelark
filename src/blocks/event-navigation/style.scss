@@ -1,0 +1,40 @@
+.datelark-nav {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1rem 2rem;
+	margin-block: 2rem;
+
+	&__link {
+		flex: 0 1 calc(50% - 1rem);
+		min-width: 0;
+		overflow-wrap: anywhere;
+
+		&.is-next {
+			margin-inline-start: auto;
+			text-align: end;
+		}
+	}
+
+	&__label,
+	&__title,
+	&__date {
+		display: block;
+	}
+
+	&__label,
+	&__date {
+		font-size: 0.875em;
+	}
+
+	&__title {
+		font-weight: 600;
+	}
+}
+
+@media (max-width: 480px) {
+
+	.datelark-nav__link.datelark-nav__link {
+		flex-basis: 100%;
+		text-align: start;
+	}
+}

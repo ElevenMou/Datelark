@@ -20,6 +20,7 @@ The two [shortcodes](/docs/display/shortcodes/) offer most of these settings too
 | Show events that have ended | On / Off | On |
 | Show category colors | On / Off | On |
 | Show search box (from 1.3) | On / Off | On for new blocks, off for older ones |
+| Show date field (from 1.5) | On / Off | On for new blocks, off for older ones |
 | Show subscribe links | On / Off | On |
 | Categories | Any categories; none = all | All |
 
@@ -48,11 +49,16 @@ Details: [Upcoming Events block](/docs/display/upcoming-block/).
 | --- | --- | --- |
 | Layout | Full, Date and venue only | Full |
 | Show directions link (from 1.3) | On / Off | On |
+| Show map (from 1.5) | On / Off | On |
 | Show venue phone (from 1.3) | On / Off | On |
 | Show venue website (from 1.3) | On / Off | On |
 | Show "Add to calendar" links | On / Off | On |
 
 Details: [Event Details block](/docs/display/details-block/).
+
+### Event Navigation (from 1.5)
+
+No settings of its own. On an event it links to the events before and after it, by date. Datelark's *Single event* template uses it. Details: [Previous and next event links](/docs/display/event-navigation/).
 
 ### Past Events Link
 

@@ -255,6 +255,20 @@ The free box also hides itself with CSS when the page has a
 `.datelark-filter` with an `.is-search` field in it, as Datelark Pro's filter bar
 does.
 
+## Go to date
+
+From 1.5, the Event Calendar block has a "Show date field" setting
+(`showDateField`, false when the attribute is missing; the default variation sets
+it to true). `[datelark_calendar]` has the field only with `jump="yes"`.
+
+The form sends the date in the calendar's own argument: `datelark_month_<id>`, or
+`datelark_day_<id>` in the day view. A month argument may hold a whole date, such
+as `datelark_month=2027-03-14`. Datelark then redirects (302) to the month's
+normal address, `datelark_month=2027-03`. Months outside the calendar's range go
+to its first or last month.
+
+An add-on's own view replaces the block, so it has no date field.
+
 ## Event details
 
 ### `datelark_event_details_rows` (filter)
@@ -293,15 +307,16 @@ add_filter( 'datelark_event_details_rows', function ( array $items ) {
 
 ### `datelark_directions_url` (filter)
 
-Filters the address of the "Get directions" link under a venue's address.
+Filters the address of the "Get directions" link of a venue.
 Return `''` for no link. Only `http` and `https` addresses are used; anything
 else removes the link. It runs only for a published venue with a street, city
-or postcode, and not for an event that moved online.
+or postcode, or (from 1.5) a map position, and not for an event that moved
+online.
 
 | Argument       | Type   | Notes                                                    |
 | -------------- | ------ | -------------------------------------------------------- |
 | `$url`         | string | Google Maps address, or `''` when the address is too long for it. |
-| `$destination` | string | The venue's name and address as plain text, not encoded. |
+| `$destination` | string | The venue's name and address as plain text, not encoded. From 1.5: `latitude,longitude` when the venue has a map position but no address. |
 | `$venue_id`    | int    | Venue post ID.                                           |
 | `$event_id`    | int    | Event post ID.                                           |
 
@@ -313,6 +328,45 @@ add_filter( 'datelark_directions_url', function ( string $url, string $destinati
 
 // No directions link anywhere.
 add_filter( 'datelark_directions_url', '__return_empty_string' );
+```
+
+### `datelark_venue_map` (filter, from 1.5)
+
+Filters the map of a venue on event pages: the "Show map" link and the map a
+click on it puts in the page. Use it for another map service, or return `''`
+for no map. It runs only for a published venue with a map position, and not
+for an event that moved online.
+
+| Argument    | Type  | Notes                                             |
+| ----------- | ----- | ------------------------------------------------- |
+| `$map`      | array | `link`, `embed` and `service`, see below.         |
+| `$position` | array | `lat` and `lng`, in degrees, as numbers.          |
+| `$venue_id` | int   | Venue post ID.                                    |
+| `$event_id` | int   | Event post ID.                                    |
+
+- `link`: the address opened in a new tab, also without JavaScript. Without
+  it there is no map.
+- `embed`: the address of the frame shown after a click. Leave it out to only
+  link to the map.
+- `service`: the name of the map service, shown under the link.
+
+Only full `http` and `https` addresses are used, and on an `https` page the
+frame must be `https` too. The page never contacts the map service before the
+visitor clicks. Update your privacy policy when you change the service.
+
+```php
+// Another map service.
+add_filter( 'datelark_venue_map', function ( $map, array $position ) {
+	$place = $position['lat'] . ',' . $position['lng'];
+	return array(
+		'link'    => 'https://maps.example.com/?at=' . $place,
+		'embed'   => 'https://maps.example.com/embed?at=' . $place,
+		'service' => 'Example Maps',
+	);
+}, 10, 2 );
+
+// No map anywhere.
+add_filter( 'datelark_venue_map', '__return_empty_string' );
 ```
 
 ### `datelark_calendar_links` (filter)
@@ -342,6 +396,35 @@ add_filter( 'datelark_calendar_links', function ( array $links ) {
 } );
 ```
 
+### `datelark_event_navigation` (filter, from 1.5)
+
+Filters the links to the events before and after an event: in the Event
+Navigation block and, in classic themes, below the content. Set a link to
+`null` to leave it out, or return an empty array for no links. It runs only
+for a published event without a password that is not hidden from lists.
+
+| Argument    | Type   | Notes                                                      |
+| ----------- | ------ | ---------------------------------------------------------- |
+| `$links`    | array  | `previous` and `next`, each an array as below or `null`.   |
+| `$event_id` | int    | Post ID of the event being viewed.                         |
+| `$date`     | object | The date being viewed: `start_local`, `end_local`, `start_utc`, `end_utc`, `all_day`. |
+
+Each link has `event_id`, `title`, `url`, `date` (as shown), `datetime`
+(`Y-m-d`) and `status` (a label such as "Cancelled", or `''`), all plain text
+and escaped when printed. A link without a title or an address is left out.
+
+```php
+// No links in a classic theme (in a block theme, remove the block instead).
+add_filter( 'datelark_event_navigation', '__return_empty_array' );
+```
+
+A theme that turns off `datelark_inject_details` gets no links either. Print
+them where you like with:
+
+```php
+echo do_blocks( '<!-- wp:datelark/event-navigation /-->' );
+```
+
 ### `Details::html()`
 
 ```php
@@ -351,7 +434,8 @@ Datelark\Details::html( int $event_id, bool $compact = false, bool $calendar = t
 The details list of one event, escaped and ready to print, or `''` when the
 visitor may not see it (password-protected, private) or there is nothing to
 show. `$calendar` adds the "Add to calendar" links. `$hide` leaves
-parts of the venue out: `'directions'`, `'phone'`, `'website'`.
+parts of the venue out: `'directions'`, `'map'` (from 1.5), `'phone'`,
+`'website'`.
 
 ## Block bindings
 

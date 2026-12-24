@@ -33,6 +33,7 @@ In the block editor, use the blocks: you see the result while you edit, and they
 | `past` | Show events that have ended | `yes` |
 | `colors` | Show category colors | `yes` |
 | `search` | Show the search box | `yes` |
+| `jump` | `yes`: show the **Go to date** field (from 1.5) | `no` |
 | `subscribe` | Show subscribe links | `yes` |
 | `id` | A short name for this calendar, see below | Automatic |
 

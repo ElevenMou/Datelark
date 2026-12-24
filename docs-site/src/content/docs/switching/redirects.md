@@ -69,7 +69,7 @@ This starts once an import has finished **and** The Events Calendar is off. Whil
 | `featured="true"` | Only featured events |
 | `keyword` | The same words |
 | `date` | The calendar opens on that date; a list becomes the calendar's List view |
-| `tribe-bar="false"` | No search box |
+| `tribe-bar="false"` | No search box and no date field |
 | `events_per_page`, `limit` | Events per page |
 | `month_events_per_day` | Events shown per day |
 

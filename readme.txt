@@ -29,8 +29,9 @@ Documentation: [the Datelark user guide](https://datelark.moussasaidi.dev/docs/)
 
 * **Event Calendar (Month)**: a month grid that changes month without reloading the page, with List, Day and Summary views and category colors. On phones it becomes a list.
 * **Upcoming Events**: a list of the next events, with pages, in a list, compact or summary layout, or featured events only
-* A search box in both, which finds events by title, description, venue or city
-* **Event Details**: date, time, venue with directions, phone and website, organizers, cost and links
+* A search box in both, which finds events by title, description, venue or city, and a "Go to date" field above the calendar
+* **Event Details**: date, time, venue with map, directions, phone and website, organizers, cost and links
+* **Event Navigation**: links to the previous and next event
 * Event Date, Venue, Organizer and Cost blocks and "Add to calendar" buttons, built on block bindings
 * "Events page", "Single event" and "Event summary" patterns
 * `[datelark_calendar]` and `[datelark_events]` shortcodes, for classic themes, text widgets and page builders
@@ -55,7 +56,7 @@ Add events from a CSV spreadsheet or a calendar file (.ics). A dry run shows eve
 
 = Light =
 
-No page builder, no notices outside Datelark's own screens, no tracking. The calendar loads about 1.4 KB of script, and the search box about 1.2 KB.
+No page builder, no notices outside Datelark's own screens, no tracking. The calendar loads about 1.8 KB of script, and the search box about 1.2 KB.
 
 = Datelark Pro =
 
@@ -114,12 +115,11 @@ Please email contact@moussasaidi.dev and do not post it in the forums. You will 
 
 == External services ==
 
-Datelark does not connect to any outside service from your server, and it loads no outside scripts, fonts or images.
-
-Some links send your visitors to an outside service, only when a visitor clicks one:
+Datelark does not connect to any outside service from your server, and its pages load nothing from outside until a visitor clicks one of these links:
 
 * **Google Calendar** ("Add to Google Calendar" and "Google Calendar" subscribe link): the link carries the event's title, date, place and address, or the address of your calendar feed. [Terms](https://policies.google.com/terms), [Privacy policy](https://policies.google.com/privacy).
-* **Google Maps** ("Get directions" link on event pages, shown when the venue has an address): the link carries the venue's name and address. It opens in a new tab and needs no key or account. [Terms](https://www.google.com/help/terms_maps/), [Privacy policy](https://policies.google.com/privacy).
+* **OpenStreetMap** ("Show map" link on event pages, shown when the venue has a map position): a click loads the map in the page. OpenStreetMap then gets the position, your site's address and the visitor's IP address, and may set a cookie. [Terms](https://osmfoundation.org/wiki/Terms_of_Use), [Privacy policy](https://osmfoundation.org/wiki/Privacy_Policy).
+* **Google Maps** ("Get directions" link on event pages): the link carries the venue's name and address, or its map position. [Terms](https://www.google.com/help/terms_maps/), [Privacy policy](https://policies.google.com/privacy).
 * **Outlook.com** (subscribe link): the link carries the address of your calendar feed and its name. [Terms](https://www.microsoft.com/servicesagreement), [Privacy statement](https://privacy.microsoft.com/privacystatement).
 * **Apple Calendar** (subscribe link and .ics files): these open the calendar app on the visitor's own device. Nothing is sent to Apple.
 * **Freemius** (the "See plans and buy" button on Datelark > Get Pro, shown to administrators only): the button opens Freemius's checkout for Datelark Pro in a new tab. Nothing is sent from your site; the checkout only receives what the administrator types there. [Terms](https://freemius.com/terms/), [Privacy policy](https://freemius.com/privacy/).
@@ -128,7 +128,7 @@ Calendar apps that subscribe to your feed fetch it from your site, like any visi
 
 == Privacy ==
 
-Datelark stores no personal data about your visitors and sets no cookies. Its feeds only contain events you have published; drafts, private, scheduled and password-protected events are never included. A suggested paragraph for your privacy policy is in Settings > Privacy.
+Datelark stores no personal data about your visitors and sets no cookies. Its feeds only contain published events, never drafts, private, scheduled or password-protected ones. A suggested paragraph for your privacy policy is in Settings > Privacy.
 
 == Building from source ==
 

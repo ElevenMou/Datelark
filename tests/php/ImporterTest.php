@@ -806,6 +806,31 @@ class ImporterTest extends TestCase {
 		$this->assertNotSame( 'New title', get_the_title( $part ) );
 	}
 
+	public function test_venues_without_a_map_position_are_counted(): void {
+		TecData::add_place( 'tribe_venue', 'Mapped Hall', array( '_VenueLat' => '33.5931', '_VenueLng' => '-7.6203' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$plain = TecData::add_place( 'tribe_venue', 'Plain Hall' );
+		TecData::add_place( 'tribe_venue', 'Half Hall', array( '_VenueLat' => '33.5931' ) );
+		TecData::add_place( 'tribe_organizer', 'Someone' );
+
+		$count = static fn( array $items ): array => array_column( array_filter( $items, static fn( $item ) => $item['no_position'] ), 'title' );
+		$this->assertSame( array( 'Plain Hall', 'Half Hall' ), $count( $this->preview() ) );
+		$this->assertSame( 2, $this->import()['no_position'] );
+		// Counted afresh each time, unchanged copies too.
+		$this->assertSame( 2, $this->import()['no_position'] );
+
+		// The owner adds one by hand: that copy is kept, and has a position.
+		$copy = $this->copy_of( 'venue', $plain );
+		update_post_meta( $copy, '_datelark_lat', 34.02 );
+		update_post_meta( $copy, '_datelark_lng', -6.84 );
+		$this->edit( $copy );
+		$this->assertSame( array( 'Half Hall' ), $count( $this->preview() ) );
+		$this->assertSame( 1, $this->import()['no_position'] );
+
+		// A copy in the trash is nobody's to fix.
+		wp_trash_post( $copy );
+		$this->assertSame( array( 'Half Hall' ), $count( $this->preview() ) );
+	}
+
 	public function test_undo_keeps_venue_used_by_hand_made_event_and_edited_events(): void {
 		$venue = TecData::add_place( 'tribe_venue', 'Main Hall' );
 		$old   = TecData::add_event( array(), array( '_EventVenueID' => $venue ) );

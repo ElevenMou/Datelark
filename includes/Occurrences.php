@@ -518,6 +518,23 @@ final class Occurrences {
 	}
 
 	/**
+	 * SQL conditions on the event (posts table alias "p") that every public list
+	 * shares. A password-protected event is left out of every calendar and feed,
+	 * whoever is looking (see Visibility::is_public()). So is an event its owner
+	 * hides from lists (see Hidden).
+	 *
+	 * @return string[] Prepared conditions.
+	 */
+	private static function public_clauses(): array {
+		global $wpdb;
+		return array(
+			"p.post_status = 'publish'",
+			"p.post_password = ''",
+			$wpdb->prepare( "NOT EXISTS (SELECT 1 FROM %i h WHERE h.post_id = p.ID AND h.meta_key = %s AND h.meta_value = '1')", $wpdb->postmeta, Hidden::META ),
+		);
+	}
+
+	/**
 	 * Joins and conditions shared by between() and count_between().
 	 *
 	 * @param string               $start_utc Range start.
@@ -535,15 +552,12 @@ final class Occurrences {
 			$end_utc = $args['to_utc'];
 		}
 		$joins = '';
-		// Public events only: a password-protected event is left out of every
-		// calendar and feed, whoever is looking (see Visibility::is_public()).
-		// So is an event its owner hides from lists (see Hidden).
-		$where = array(
-			"p.post_status = 'publish'",
-			"p.post_password = ''",
-			$wpdb->prepare( "NOT EXISTS (SELECT 1 FROM %i h WHERE h.post_id = p.ID AND h.meta_key = %s AND h.meta_value = '1')", $wpdb->postmeta, Hidden::META ),
-			$wpdb->prepare( 'o.start_utc < %s', $end_utc ),
-			$wpdb->prepare( 'o.end_utc >= %s', $start_utc ),
+		$where = array_merge(
+			self::public_clauses(),
+			array(
+				$wpdb->prepare( 'o.start_utc < %s', $end_utc ),
+				$wpdb->prepare( 'o.end_utc >= %s', $start_utc ),
+			)
 		);
 
 		$categories = array_filter( array_map( 'absint', (array) $args['categories'] ) );
@@ -618,6 +632,90 @@ final class Occurrences {
 		}
 		self::$next_memo[ $memo_key ] = $row ? $row : null;
 		return $row ? clone $row : null;
+	}
+
+	/**
+	 * The dates of other events right before and right after one date, among
+	 * published events without a password that are not hidden from lists.
+	 *
+	 * Dates are ordered by start, then event ID, so events that start together
+	 * are neither skipped nor repeated. Kept in the object cache only: one
+	 * transient per event page would fill the options table.
+	 *
+	 * @param int    $event_id  Event post ID, left out of the answer.
+	 * @param string $start_utc Start of the date, Y-m-d H:i:s UTC.
+	 * @return array{previous: ?object, next: ?object} Rows with event_id, start_utc, end_utc, start_local, end_local and all_day.
+	 */
+	public static function neighbours( int $event_id, string $start_utc ): array {
+		$cache_key = 'near_' . $event_id . '_' . md5( $start_utc ) . '_' . self::cache_version();
+		$cached    = wp_cache_get( $cache_key, self::CACHE_GROUP );
+		if ( is_array( $cached ) ) {
+			return $cached;
+		}
+		$rows = array(
+			'previous' => self::neighbour( $event_id, $start_utc, false ),
+			'next'     => self::neighbour( $event_id, $start_utc, true ),
+		);
+		wp_cache_set( $cache_key, $rows, self::CACHE_GROUP, HOUR_IN_SECONDS );
+		return $rows;
+	}
+
+	/**
+	 * The nearest date of another event on one side of a date.
+	 *
+	 * Three small lookups on the start_utc index instead of one query that sorts
+	 * by start and event ID: that one sorts every later date, or makes MySQL and
+	 * MariaDB pick another index and read most of the table (measured with
+	 * 30,000 dates). The index is named in the middle one, because MySQL 8 would
+	 * otherwise walk it from its far end instead of from this date.
+	 *
+	 * @param int    $event_id  Event post ID.
+	 * @param string $start_utc Start of the date, Y-m-d H:i:s UTC.
+	 * @param bool   $after     True for the next one, false for the previous one.
+	 */
+	private static function neighbour( int $event_id, string $start_utc, bool $after ): ?object {
+		global $wpdb;
+		// Events that start at the same moment come first, in the order of their IDs.
+		$row = self::first_at( $start_utc, $event_id, $after, true );
+		if ( $row ) {
+			return $row;
+		}
+		$compare = $after ? '>' : '<';
+		$order   = $after ? 'ASC' : 'DESC';
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- cached in neighbours(); the parts are fixed words and prepared conditions.
+		$nearest = $wpdb->get_var( $wpdb->prepare( "SELECT o.start_utc FROM %i o FORCE INDEX (start_utc) WHERE o.start_utc {$compare} %s AND ", Installer::occurrences_table(), $start_utc ) . self::other_public_event( $event_id ) . " ORDER BY o.start_utc {$order} LIMIT 1" );
+		return $nearest ? self::first_at( (string) $nearest, $event_id, $after, false ) : null;
+	}
+
+	/**
+	 * The first date of another event among those with one start: the lowest
+	 * event ID going forward, the highest going back.
+	 *
+	 * @param string $start_utc Start, Y-m-d H:i:s UTC.
+	 * @param int    $event_id  Event post ID, left out.
+	 * @param bool   $after     Going forward.
+	 * @param bool   $beyond    Only events after this one (or before it, going back).
+	 */
+	private static function first_at( string $start_utc, int $event_id, bool $after, bool $beyond ): ?object {
+		global $wpdb;
+		$compare = $after ? '>' : '<';
+		$order   = $after ? 'ASC' : 'DESC';
+		$side    = $beyond ? $wpdb->prepare( "o.event_id {$compare} %d AND ", $event_id ) : ''; // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- "<" or ">".
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- cached in neighbours(); the parts are fixed words and prepared conditions.
+		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT o.event_id, o.start_utc, o.end_utc, o.start_local, o.end_local, o.all_day FROM %i o WHERE o.start_utc = %s AND ', Installer::occurrences_table(), $start_utc ) . $side . self::other_public_event( $event_id ) . " ORDER BY o.event_id {$order} LIMIT 1" );
+		return $row ? $row : null;
+	}
+
+	/**
+	 * SQL condition: the date (alias "o") belongs to another event that is in the
+	 * public lists. A count, not a join: a join lets the database start from the
+	 * posts table and read every date of every event.
+	 *
+	 * @param int $event_id Event post ID, left out.
+	 */
+	private static function other_public_event( int $event_id ): string {
+		global $wpdb;
+		return $wpdb->prepare( '( SELECT COUNT(*) FROM %i p WHERE p.ID = o.event_id AND p.ID <> %d AND ', $wpdb->posts, $event_id ) . implode( ' AND ', self::public_clauses() ) . ' ) = 1';
 	}
 
 	/**

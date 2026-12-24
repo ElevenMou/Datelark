@@ -2,9 +2,9 @@
  * The "Venue details" and "Organizer details" panels in the editor sidebar.
  *
  * Both read and write the registered post meta through the editor's own data
- * store, like the Event details panel. A wrong web or email address locks
- * saving until it is fixed; the server checks the same rules again
- * (Meta::validate_rest_contact()).
+ * store, like the Event details panel. A wrong web or email address, or map
+ * position, locks saving until it is fixed; the server checks the same rules
+ * again (Meta::validate_rest_contact()).
  */
 import { __ } from '@wordpress/i18n';
 import { registerPlugin } from '@wordpress/plugins';
@@ -15,12 +15,13 @@ import {
 import { TextControl } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useEntityProp } from '@wordpress/core-data';
-import { useEffect } from '@wordpress/element';
+import { useEffect, useState } from '@wordpress/element';
 
 /**
  * Internal dependencies
  */
 import { isValidEmail, isValidWebAddress } from '../../shared/contact-settings';
+import { formatPosition, parsePosition } from '../../shared/map-position';
 import './style.scss';
 
 const LOCK = 'datelark-contact-details';
@@ -30,7 +31,7 @@ const LOCK = 'datelark-contact-details';
  * Meta::venue_fields() and Meta::organizer_fields() in PHP.
  *
  * @param {string} postType Post type.
- * @return {?{title: string, fields: Array<{key: string, label: string, type?: string}>}} Panel, or null for other post types.
+ * @return {?{title: string, fields: Array<{key: string, label: string, type?: string}>, hasPosition?: boolean}} Panel, or null for other post types.
  */
 function panelFor( postType ) {
 	const phone = {
@@ -46,6 +47,7 @@ function panelFor( postType ) {
 	if ( postType === 'datelark_venue' ) {
 		return {
 			title: __( 'Venue details', 'datelark' ),
+			hasPosition: true,
 			fields: [
 				{
 					key: '_datelark_address',
@@ -110,15 +112,97 @@ function errorFor( type, value ) {
 }
 
 /**
+ * What is wrong with a map position, in words, or an empty string.
+ *
+ * @param {string} code Error from parsePosition(), or an empty string.
+ * @return {string} Error.
+ */
+function positionError( code ) {
+	const errors = {
+		short: __(
+			'This is a short link. Open it in your browser, then copy the full link from the address bar.',
+			'datelark'
+		),
+		place: __(
+			'This link has no single position in it. Open the place on the map, then copy the link from the address bar.',
+			'datelark'
+		),
+		comma: __(
+			'Use a point for decimals, and a comma between the two numbers: 33.5931, -7.6203',
+			'datelark'
+		),
+		range: __(
+			'The latitude goes from -90 to 90 and the longitude from -180 to 180. Latitude comes first.',
+			'datelark'
+		),
+		format: __(
+			'Enter a latitude and a longitude, such as 33.5931, -7.6203, or a full link from OpenStreetMap or Google Maps.',
+			'datelark'
+		),
+	};
+	return errors[ code ] || '';
+}
+
+/**
+ * The venue's map position. It is saved as two numbers, only when the text
+ * can be read; until then the text is kept as typed.
+ *
+ * @param {Object}                  props          Props.
+ * @param {Object}                  props.meta     Post meta.
+ * @param {Function}                props.setMeta  Saves post meta.
+ * @param {?string}                 props.draft    Text being typed; null shows the saved position.
+ * @param {(text: ?string) => void} props.setDraft Changes the text.
+ * @param {string}                  props.error    What is wrong with the text.
+ */
+function PositionControl( { meta, setMeta, draft, setDraft, error } ) {
+	return (
+		<TextControl
+			label={ __( 'Map position', 'datelark' ) }
+			value={
+				draft ??
+				formatPosition( meta._datelark_lat, meta._datelark_lng )
+			}
+			onChange={ ( next ) => {
+				const position = parsePosition( next );
+				if ( position?.error ) {
+					setDraft( next );
+					return;
+				}
+				setMeta( {
+					...meta,
+					_datelark_lat: position ? position.lat : null,
+					_datelark_lng: position ? position.lng : null,
+				} );
+				// A link gives way to its position at once.
+				setDraft( /[a-z]/i.test( next ) ? null : next );
+			} }
+			onBlur={ () => ! error && setDraft( null ) }
+			help={
+				error ||
+				__(
+					'Shows a map on event pages. Paste a link from OpenStreetMap or Google Maps, or type the latitude and longitude.',
+					'datelark'
+				)
+			}
+			className={ error ? 'datelark-has-error' : undefined }
+			aria-invalid={ error ? true : undefined }
+			__nextHasNoMarginBottom
+			__next40pxDefaultSize
+		/>
+	);
+}
+
+/**
  * The panel's fields.
  *
- * @param {Object}   props          Props.
- * @param {string}   props.postType Post type.
- * @param {number}   props.postId   Post ID.
- * @param {string}   props.title    Panel title.
- * @param {Object[]} props.fields   Fields from panelFor().
+ * @param {Object}   props             Props.
+ * @param {string}   props.postType    Post type.
+ * @param {number}   props.postId      Post ID.
+ * @param {string}   props.title       Panel title.
+ * @param {Object[]} props.fields      Fields from panelFor().
+ * @param {boolean}  props.hasPosition Whether there is a map position field.
  */
-function ContactPanel( { postType, postId, title, fields } ) {
+function ContactPanel( { postType, postId, title, fields, hasPosition } ) {
 	const [ meta = {}, setMeta ] = useEntityProp(
 		'postType',
 		postType,
@@ -126,10 +210,15 @@ function ContactPanel( { postType, postId, title, fields } ) {
 		postId
 	);
 	const { lockPostSaving, unlockPostSaving } = useDispatch( editorStore );
-
-	const hasErrors = fields.some( ( { key, type } ) =>
-		errorFor( type, meta[ key ] || '' )
+	// Kept here, as a closed panel drops its fields.
+	const [ position, setPosition ] = useState( null );
+	const wrongPosition = positionError(
+		position === null ? '' : parsePosition( position )?.error
 	);
+
+	const hasErrors =
+		!! wrongPosition ||
+		fields.some( ( { key, type } ) => errorFor( type, meta[ key ] || '' ) );
 
 	useEffect( () => {
 		if ( hasErrors ) {
@@ -177,6 +266,15 @@ function ContactPanel( { postType, postId, title, fields } ) {
 						/>
 					);
 				} ) }
+				{ hasPosition && (
+					<PositionControl
+						meta={ meta }
+						setMeta={ setMeta }
+						draft={ position }
+						setDraft={ setPosition }
+						error={ wrongPosition }
+					/>
+				) }
 			</div>
 		</PluginDocumentSettingPanel>
 	);
@@ -192,7 +290,12 @@ function ContactDetails() {
 	}, [] );
 	const panel = panelFor( postType );
 	return panel ? (
-		<ContactPanel { ...panel } postType={ postType } postId={ postId } />
+		<ContactPanel
+			key={ postId }
+			{ ...panel }
+			postType={ postType }
+			postId={ postId }
+		/>
 	) : null;
 }
 

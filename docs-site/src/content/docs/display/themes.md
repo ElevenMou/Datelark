@@ -17,7 +17,7 @@ Block themes, such as Twenty Twenty-Five, are edited in **Appearance > Editor**.
 | **Events list** | `/events/` and `/events/past/` |
 | **Event category** | Each category's page |
 
-The **Single event** template holds your theme's header and footer, and the **Single event** pattern in between: title, Event Details, featured image, content, categories and comments.
+The **Single event** template holds your theme's header and footer, and the **Single event** pattern in between: title, Event Details, featured image, content, categories, [links to the previous and next event](/docs/display/event-navigation/) (from 1.5) and comments.
 
 ### Change a template
 
@@ -28,6 +28,8 @@ The **Single event** template holds your theme's header and footer, and the **Si
 
 To undo your changes, open the template's menu (**⋮**) and choose **Reset**. You get Datelark's version back.
 
+A template you changed keeps your version when Datelark is updated. New parts, such as the Event Navigation block, are then yours to add.
+
 If your theme has its own template for events (named `single-datelark_event`), the theme's version wins.
 
 ## Classic themes
@@ -35,12 +37,13 @@ If your theme has its own template for events (named `single-datelark_event`), t
 Classic themes keep their own page layouts. Datelark adds:
 
 - the event details (date, venue, cost, calendar buttons…) **above the content** of each event page,
+- links to the previous and next event **below the content** (from 1.5),
 - the event date to each excerpt in lists,
-- a small stylesheet for those details.
+- small stylesheets for those parts.
 
 The calendar and list blocks work in any page that uses the block editor.
 
-To move the details somewhere else in a classic theme, a developer can turn off the automatic details with the `datelark_inject_details` filter and print them where they like with the `datelark_event_details()` function. See the [developer hooks](https://github.com/ElevenMou/Datelark/blob/main/docs/extending.md).
+To move the details somewhere else in a classic theme, a developer can turn off the automatic details with the `datelark_inject_details` filter and print them where they like with the `datelark_event_details()` function. This also turns off the links to the previous and next event. See the [developer hooks](https://github.com/ElevenMou/Datelark/blob/main/docs/extending.md).
 
 ## Which kind of theme do I have?
 

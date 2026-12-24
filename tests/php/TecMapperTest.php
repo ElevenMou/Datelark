@@ -328,6 +328,25 @@ class TecMapperTest extends TestCase {
 			$mapped['meta']
 		);
 	}
+	public function test_venue_position_is_copied_only_as_a_valid_pair(): void {
+		foreach ( array(
+			array( '33.5731', '' ),
+			array( '', '-7.5898' ),
+			array( '0', '0' ),
+			array( '95', '10' ),
+			array( 'north', 'west' ),
+		) as list( $lat, $lng ) ) {
+			$mapped = TecMapper::venue(
+				$this->post(),
+				array(
+					'_VenueLat' => array( $lat ),
+					'_VenueLng' => array( $lng ),
+				)
+			);
+			$this->assertArrayNotHasKey( '_datelark_lat', $mapped['meta'] );
+			$this->assertArrayNotHasKey( '_datelark_lng', $mapped['meta'] );
+		}
+	}
 
 	public function test_venue_region_from_older_state_or_province(): void {
 		$state    = TecMapper::venue( $this->post(), array( '_VenueState' => array( 'NY' ) ) );

@@ -70,12 +70,23 @@ export default function Edit( { attributes, setAttributes, context } ) {
 									'datelark'
 								) }
 								help={ __(
-									'Opens Google Maps in a new tab. Shown when the venue has an address.',
+									'Opens Google Maps in a new tab. Shown when the venue has an address or a map position.',
 									'datelark'
 								) }
 								checked={ attributes.showDirections }
 								onChange={ ( showDirections ) =>
 									setAttributes( { showDirections } )
+								}
+							/>
+							<ToggleControl
+								label={ __( 'Show map', 'datelark' ) }
+								help={ __(
+									'Shown when the venue has a map position. The map comes from OpenStreetMap and loads only when a visitor clicks.',
+									'datelark'
+								) }
+								checked={ attributes.showMap }
+								onChange={ ( showMap ) =>
+									setAttributes( { showMap } )
 								}
 							/>
 							<ToggleControl

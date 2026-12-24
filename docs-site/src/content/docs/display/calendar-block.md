@@ -32,6 +32,7 @@ Select the block and open the **Block** tab of the sidebar. Under **Calendar set
 | **Show events that have ended** | Off hides events that are over, so the current month only shows what is still to come. | On |
 | **Show category colors** | Colored bars from your [category colors](/docs/events/categories/). | On |
 | **Show search box** | A search field above the calendar (from version 1.3). See [Search box](#search-box). | On for new blocks, off for blocks added before 1.3 |
+| **Show date field** | A **Go to date** field above the calendar (from version 1.5). See [Go to date](#go-to-date). | On for new blocks, off for blocks added before 1.5 |
 | **Show subscribe links** | A **Subscribe to calendar** menu under the calendar. See [Subscribe feeds](/docs/calendar-apps/subscribe-feeds/). | On |
 | **Categories** | Tick categories to show only their events. None ticked shows all. | All |
 
@@ -45,6 +46,12 @@ The search looks in the month or day being shown, in every view. When nothing th
 
 Everything on the page with a search box follows the same search. A calendar or list with its search box off always shows all its events.
 
+## Go to date
+
+From version 1.5. With **Show date field** on, visitors pick or type a date and click **Go** (or press **Enter**). The Month, List and Summary views open that date's month; the Day view opens the day itself. The view and the search stay as they are.
+
+Only dates between the first and the last month with events can be chosen. The field is empty again after each jump, so it never shows another date than the calendar. How the date is written, and the date picker itself, come from the visitor's browser and its language.
+
 ## Several calendars on one page
 
 You can place several calendars on one page, for example one per category. Each one moves through months on its own.
@@ -56,6 +63,7 @@ You can place several calendars on one page, for example one per category. Each 
 - Click a day number to open that day in the Day view (when Day is one of the views).
 - Click **+2 more** on a busy day to see all its events.
 - Search events, when the search box is on.
+- Go straight to a date, when the date field is on.
 - Click an event to open its page.
 
 Everything also works without JavaScript and with the keyboard alone. See [Calendar views](/docs/display/calendar-views/).
@@ -68,4 +76,4 @@ When the calendar is narrower than about 600 pixels, the Month view shows the mo
 
 ## Speed
 
-Each month is built once and kept ready, so the calendar stays fast. The stored copy is refreshed automatically whenever you change an event, venue or category. Searches are never stored. The script that changes months is about 1.4 KB, and the search box adds about 1.2 KB.
+Each month is built once and kept ready, so the calendar stays fast. The stored copy is refreshed automatically whenever you change an event, venue or category. Searches are never stored. The script that changes months is about 1.8 KB, and the search box adds about 1.2 KB.

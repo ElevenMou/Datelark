@@ -24,9 +24,11 @@
 	}
 }
 
-// The feed address row, and the row of the search box (see _search.scss).
+// The feed address row, and the rows of the search box (see _search.scss) and
+// of the calendar's date field.
 .datelark-subscribe__address,
-.datelark-search {
+.datelark-search,
+.datelark-goto {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;

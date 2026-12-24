@@ -206,7 +206,7 @@ final class Month {
 
 	/**
 	 * The first day of the month a visitor asked for, or of the month the
-	 * calendar opens on.
+	 * calendar opens on. A whole date (Y-m-d) asks for its month.
 	 *
 	 * @param string             $calendar_id Calendar ID.
 	 * @param \DateTimeZone|null $tz          Time zone; the site's by default.
@@ -220,6 +220,7 @@ final class Month {
 			if ( '' === $raw ) {
 				continue;
 			}
+			$raw   = Permalinks::is_day( $raw ) ? substr( $raw, 0, 7 ) : $raw;
 			$month = \DateTimeImmutable::createFromFormat( '!Y-m', $raw, $tz );
 			if ( $month && $month->format( 'Y-m' ) === $raw && (int) $month->format( 'Y' ) >= 1970 && (int) $month->format( 'Y' ) <= 2200 ) {
 				return $month;

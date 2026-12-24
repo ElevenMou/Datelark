@@ -21,6 +21,8 @@ defined( 'ABSPATH' ) || exit;
 
 	<!-- wp:post-terms {"term":"datelark_event_cat"} /-->
 
+	<!-- wp:datelark/event-navigation /-->
+
 	<!-- wp:comments -->
 	<div class="wp-block-comments">
 		<!-- wp:comments-title /-->

@@ -86,6 +86,8 @@ test.describe( 'Importer', () => {
 		const seo = 'Search titles and descriptions from Yoast SEO: 1 event';
 		await expect( page.getByText( rule ) ).toBeVisible();
 		await expect( page.getByText( seo ) ).toBeVisible();
+		const noMap = '1 venue has no map position';
+		await expect( page.getByText( noMap ) ).toBeVisible();
 
 		// 3. Import, with the progress read out.
 		await page.getByRole( 'button', { name: 'Import now' } ).click();
