@@ -290,7 +290,7 @@ final class Details {
 		if ( $all_day ) {
 			$items[] = array( __( 'Time', 'datelark' ), esc_html__( 'All day', 'datelark' ) );
 		} else {
-			$time = self::time_range( $row );
+			$time    = self::time_range( $row );
 			$items[] = array( __( 'Time', 'datelark' ), esc_html( self::with_zone( $time, $event_id ) ) );
 		}
 		return $items;
