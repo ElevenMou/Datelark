@@ -3,6 +3,9 @@ Datelark changelog
 
 Every version, newest first. readme.txt holds the current version only.
 
+= 1.5.1 =
+* Fixed: after a click on "Show map", an event page showed "Access blocked" instead of the map in Chrome and Firefox. OpenStreetMap only gives map images when the browser says which page asks for them, and Datelark had locked the map's frame down so far that these browsers did not say it. If you use a page cache, empty it after the update.
+
 = 1.5.0 =
 * New: event pages have a "Show map" link when the venue has a map position. The map comes from OpenStreetMap and loads in the page only after a visitor clicks. Set the position in the venue's details: type it, or paste a link from Google Maps or OpenStreetMap. Positions copied by the importer work at once. Developers can turn it off or use another map with the `datelark_venue_map` filter.
 * New: event pages link to the event before and the event after, by date. Block themes get them from the new Event Navigation block in the "Single event" template, and classic themes below the content. A template you changed yourself stays as it is; add the block to it if you want the links.

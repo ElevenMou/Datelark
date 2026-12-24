@@ -7,6 +7,10 @@ sidebar:
 
 ## Datelark (free)
 
+### 1.5.1
+
+- **Fixed:** in Chrome and Firefox, the [map on event pages](/docs/events/venues/#add-a-map) showed *Access blocked* instead of the map. If you use a page cache, empty it after the update.
+
 ### 1.5.0
 
 - **New:** a [map on event pages](/docs/events/venues/#add-a-map), for venues with a map position. It comes from OpenStreetMap and loads only after a visitor clicks **Show map**.

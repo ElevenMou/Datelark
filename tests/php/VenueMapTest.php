@@ -116,7 +116,7 @@ class VenueMapTest extends TestCase {
 		$html = Details::html( $this->event( $this->venue() ) );
 		$this->assertStringContainsString( 'href="https://www.openstreetmap.org/?mlat=33.5931&#038;mlon=-7.6203#map=16/33.5931/-7.6203" rel="nofollow noopener" target="_blank"', $html );
 		$this->assertStringContainsString( 'The map comes from OpenStreetMap and loads when you click.', $html );
-		$this->assertStringContainsString( 'title="Map of City Hall" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" hidden', $html );
+		$this->assertStringContainsString( 'title="Map of City Hall" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" hidden', $html );
 		$this->assertDoesNotMatchRegularExpression( '/<iframe[^>]*\ssrc=/', $html );
 		$this->assertTrue( $this->script_loads() );
 
@@ -127,6 +127,12 @@ class VenueMapTest extends TestCase {
 		$this->assertStringContainsString( 'title="Map of The “Old” ‘Barn’ &amp; Co"', $html );
 		$this->assertStringNotContainsString( '<b>', $html );
 		$this->assertStringContainsString( 'title="Map of 1,2"', Details::html( $this->event( $this->venue( 1, 2, 'publish', '' ) ) ) );
+	}
+
+	public function test_frame_has_no_origin_of_its_own_on_the_map_services_site(): void {
+		add_filter( 'home_url', static fn() => 'https://WWW.openstreetmap.org/blog' );
+		$html = Details::html( $this->event( $this->venue() ) );
+		$this->assertStringContainsString( ' sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" hidden', $html );
 	}
 
 	public function test_no_map_and_no_script_when_there_is_nothing_to_show(): void {
