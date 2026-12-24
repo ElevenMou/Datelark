@@ -26,6 +26,7 @@ Under **List settings** in the block sidebar:
 | **Show featured image** | List layout only. | Off |
 | **Show venue** | List layout only. | On |
 | **Show excerpt** | List layout only. The excerpt you typed, or the first 30 words of the description when there is none (from 1.5.2). | On |
+| **Show day numbers and month headings** (from 1.6) | List layout only. See [Day numbers and month headings](#day-numbers-and-month-headings). | Off |
 | **Only featured events** | Lists only events marked **Featured event**. Good for a highlights box. | Off |
 | **Show repeating events once** (from 1.5) | Lists only the next date of an event that repeats. See [Repeating events](#repeating-events). | Off |
 | **Show "See all events" link** | A link to `/events/` under the list. | Off |
@@ -44,6 +45,14 @@ The **List** layout is the one in the picture at the top of this page.
 **Summary** groups the events under date headings, one line each:
 
 ![The Upcoming Events block in the Summary layout: one line per event, grouped by date](../../../assets/screens/upcoming-summary.png)
+
+## Day numbers and month headings
+
+*New in Datelark 1.6.*
+
+Turn on **Show day numbers and month headings** and the **List** layout looks more like a wall calendar. The events are grouped under a heading for each month, such as *January 2027*, and each event has its weekday and day number beside it, such as *Mon 28*. The full date stays in the entry.
+
+An event that is already under way shows today's day and goes under the current month.
 
 ## What it lists
 
@@ -85,6 +94,7 @@ Under the list, **Sooner events** and **Later events** links move through pages 
 | Goal | Set |
 | --- | --- |
 | Events page | List layout, 10 per page, featured image on, "See all events" on |
+| A long list over several months | Show day numbers and month headings |
 | Weekly classes and courses | Show repeating events once |
 | Sidebar "Coming up" | Compact layout, 3 to 5 per page, search box and subscribe links off |
 | Home page highlights | Only featured events, Compact, 3 per page |

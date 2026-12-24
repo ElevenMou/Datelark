@@ -129,19 +129,20 @@ final class Shortcodes {
 		$raw    = self::clean( $atts );
 		$atts   = shortcode_atts(
 			array(
-				'number'    => '5',
-				'layout'    => 'list',
-				'category'  => '',
-				'featured'  => 'no',
-				'keyword'   => '',
-				'repeats'   => 'all',
-				'excerpt'   => 'yes',
-				'venue'     => 'yes',
-				'image'     => 'no',
-				'all_link'  => 'no',
-				'search'    => 'yes',
-				'subscribe' => 'yes',
-				'id'        => '',
+				'number'      => '5',
+				'layout'      => 'list',
+				'category'    => '',
+				'featured'    => 'no',
+				'keyword'     => '',
+				'repeats'     => 'all',
+				'excerpt'     => 'yes',
+				'venue'       => 'yes',
+				'image'       => 'no',
+				'day_numbers' => 'no',
+				'all_link'    => 'no',
+				'search'      => 'yes',
+				'subscribe'   => 'yes',
+				'id'          => '',
 			),
 			$raw,
 			'datelark_events'
@@ -149,17 +150,18 @@ final class Shortcodes {
 		$layout = strtolower( trim( (string) $atts['layout'] ) );
 
 		$attributes = array(
-			'count'         => self::number( $atts['number'], 5 ),
-			'layout'        => in_array( $layout, array( 'list', 'compact', 'summary' ), true ) ? $layout : 'list',
-			'onlyFeatured'  => self::flag( $atts['featured'], false ),
-			'keyword'       => sanitize_text_field( (string) $atts['keyword'] ),
-			'repeatsOnce'   => 'once' === strtolower( trim( (string) $atts['repeats'] ) ),
-			'showExcerpt'   => self::flag( $atts['excerpt'], true ),
-			'showVenue'     => self::flag( $atts['venue'], true ),
-			'showImage'     => self::flag( $atts['image'], false ),
-			'showAllLink'   => self::flag( $atts['all_link'], false ),
-			'showSearch'    => self::flag( $atts['search'], true ),
-			'showSubscribe' => self::flag( $atts['subscribe'], true ),
+			'count'          => self::number( $atts['number'], 5 ),
+			'layout'         => in_array( $layout, array( 'list', 'compact', 'summary' ), true ) ? $layout : 'list',
+			'onlyFeatured'   => self::flag( $atts['featured'], false ),
+			'keyword'        => sanitize_text_field( (string) $atts['keyword'] ),
+			'repeatsOnce'    => 'once' === strtolower( trim( (string) $atts['repeats'] ) ),
+			'showExcerpt'    => self::flag( $atts['excerpt'], true ),
+			'showVenue'      => self::flag( $atts['venue'], true ),
+			'showImage'      => self::flag( $atts['image'], false ),
+			'showDayNumbers' => self::flag( $atts['day_numbers'], false ),
+			'showAllLink'    => self::flag( $atts['all_link'], false ),
+			'showSearch'     => self::flag( $atts['search'], true ),
+			'showSubscribe'  => self::flag( $atts['subscribe'], true ),
 		);
 		return self::render( self::LIST, self::with_categories( $attributes, self::categories( (string) $atts['category'] ) ), (string) $atts['id'], $raw );
 	}
