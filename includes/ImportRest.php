@@ -13,7 +13,7 @@ namespace Datelark;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Scan, dry run, import, undo, keep and the redirect switch.
+ * Scan, dry run, import, undo, keep, the redirect switch and the calendar page.
  */
 final class ImportRest {
 
@@ -128,6 +128,17 @@ final class ImportRest {
 						'required' => true,
 					),
 				),
+			)
+		);
+
+		// Whether the user may create pages is checked where the page is made.
+		register_rest_route(
+			Rest::ROUTE_NAMESPACE,
+			self::BASE . '/page',
+			array(
+				'methods'             => \WP_REST_Server::CREATABLE,
+				'callback'            => static fn() => rest_ensure_response( CalendarPage::create() ),
+				'permission_callback' => $permission,
 			)
 		);
 

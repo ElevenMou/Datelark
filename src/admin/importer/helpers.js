@@ -80,6 +80,40 @@ export function countNoPosition( items ) {
 }
 
 /**
+ * Where the old calendar's address leads once the old plugin is off.
+ *
+ * @param {Object}      calendar        The scan's "calendar".
+ * @param {boolean}     calendar.listed Datelark's events list has this address itself.
+ * @param {Object|null} calendar.page   The page at this address, if there is one.
+ * @param {boolean}     redirects       Whether old addresses are redirected.
+ * @return {string} Text.
+ */
+export function calendarNote( { listed, page }, redirects ) {
+	if ( page && page.published ) {
+		return __(
+			'Your own page is at this address. Visitors see it once The Events Calendar is off.',
+			'datelark'
+		);
+	}
+	if ( page ) {
+		return __(
+			'A page for this address is waiting. Publish it, and visitors see it there once The Events Calendar is off.',
+			'datelark'
+		);
+	}
+	if ( listed || redirects ) {
+		return __(
+			'Once The Events Calendar is off, this address shows the list of events. To show a calendar there instead, make a page for it. It starts as a draft, so nothing changes until you publish it.',
+			'datelark'
+		);
+	}
+	return __(
+		'Once The Events Calendar is off, this address is not found, because old addresses are not redirected. You can make a page with a calendar for it. It starts as a draft, so nothing changes until you publish it.',
+		'datelark'
+	);
+}
+
+/**
  * What the report says about one item: its repeat rule, then its warnings.
  *
  * @param {Object} row Report item or row.

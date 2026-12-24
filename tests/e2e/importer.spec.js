@@ -109,6 +109,38 @@ test.describe( 'Importer', () => {
 				name: 'Send old event addresses to the new pages (permanent redirects)',
 			} )
 		).toBeChecked();
+
+		// The old calendar's own address, and a draft page for it.
+		await expect(
+			page.getByText( 'this address shows the list of events' )
+		).toBeVisible();
+		await page
+			.getByRole( 'button', { name: 'Create the calendar page' } )
+			.click();
+		await expect( page.getByRole( 'status' ) ).toHaveText(
+			'The draft page is ready.'
+		);
+		await expect(
+			page.getByText( 'A page for this address is waiting.' )
+		).toBeVisible();
+		await expect(
+			page.getByRole( 'link', { name: 'Edit the page “Events”' } )
+		).toBeVisible();
+		await expect(
+			page.getByRole( 'button', { name: 'Create the calendar page' } )
+		).toBeHidden();
+		const [ draft ] = await requestUtils.rest( {
+			path: '/wp/v2/pages',
+			params: { slug: 'events', status: 'draft', context: 'edit' },
+		} );
+		expect( draft.content.raw ).toContain( 'wp:datelark/month-calendar' );
+		// A page at /events/ would get in the way of the other tests.
+		await requestUtils.rest( {
+			method: 'DELETE',
+			path: `/wp/v2/pages/${ draft.id }`,
+			params: { force: true },
+		} );
+
 		const download = page.waitForEvent( 'download' );
 		await page
 			.getByRole( 'button', { name: 'Download the report (CSV)' } )

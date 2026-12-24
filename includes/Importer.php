@@ -122,6 +122,7 @@ final class Importer {
 			'tec_active' => post_type_exists( TecSource::EVENT ),
 			'state'      => self::public_state(),
 			'redirects'  => self::redirects_enabled(),
+			'calendar'   => CalendarPage::info(),
 		);
 	}
 
