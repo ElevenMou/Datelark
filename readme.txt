@@ -5,7 +5,7 @@ Tags: events, calendar, event calendar, recurring events, ical
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.5.0
+Stable tag: 1.5.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -140,6 +140,9 @@ Datelark's code is free software under the GPL. The Datelark name and logo are t
 
 == Changelog ==
 
+= 1.5.1 =
+* Fixed: "Show map" on event pages showed "Access blocked" instead of the OpenStreetMap map in Chrome and Firefox.
+
 = 1.5.0 =
 * New: a map on event pages, from OpenStreetMap. It loads only after a visitor clicks "Show map".
 * New: links to the previous and next event on event pages.
@@ -151,6 +154,9 @@ Datelark's code is free software under the GPL. The Datelark name and logo are t
 Older versions and changes for developers are in changelog.txt.
 
 == Upgrade Notice ==
+
+= 1.5.1 =
+Fixes the venue map: OpenStreetMap blocked it in Chrome and Firefox. If you use a page cache, empty it after the update.
 
 = 1.5.0 =
 New: venue map on click, links between events, "Go to date", and repeating events shown once. Your calendars and lists stay as they are. If you use a page cache, empty it after the update.

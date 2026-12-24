@@ -157,6 +157,33 @@ test.describe( 'Venue map', () => {
 		} );
 	}
 
+	// OpenStreetMap refuses map images when the browser does not say which page
+	// asks for them, and a sandboxed frame without an origin never says it.
+	test( 'the map in the frame says where its images are asked from', async ( {
+		context,
+		page,
+		requestUtils,
+	} ) => {
+		await requestUtils.activateTheme( 'twentytwentyfive' );
+		await watchOutside( context );
+		await context.route( 'https://www.openstreetmap.org/**', ( route ) =>
+			route.fulfill( {
+				contentType: 'text/html',
+				headers: {
+					'Referrer-Policy': 'strict-origin-when-cross-origin',
+				},
+				body: '<!doctype html><html lang="en"><title>Map</title><img alt="" src="https://tile.openstreetmap.org/16/1/1.png"></html>',
+			} )
+		);
+		await page.goto( event.link );
+		const link = page.locator( '.datelark-details__map-link' );
+		await expect( link ).toHaveAccessibleName( 'Show map of Salle Élan' );
+		const tile = page.waitForRequest( 'https://tile.openstreetmap.org/**' );
+		await link.click();
+		const { referer } = await ( await tile ).allHeaders();
+		expect( referer ).toMatch( /^https:\/\/www\.openstreetmap\.org\// );
+	} );
+
 	test( 'works by keyboard, and a click with Ctrl stays a link', async ( {
 		context,
 		page,

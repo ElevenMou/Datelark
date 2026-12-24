@@ -241,8 +241,8 @@ final class VenueMap {
 		// The frame has no address yet, so the browser asks for nothing. Other
 		// services may need more rights than OpenStreetMap does, so only its
 		// frame is locked down.
-		$host    = (string) wp_parse_url( $map['embed'], PHP_URL_HOST );
-		$sandbox = 'www.openstreetmap.org' === $host ? ' sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"' : '';
+		$sandbox = self::sandbox( $map['embed'] );
+		$sandbox = '' !== $sandbox ? ' sandbox="' . $sandbox . '"' : '';
 		/* translators: %s: venue name. */
 		$title = sprintf( __( 'Map of %s', 'datelark' ), $name );
 
@@ -254,5 +254,25 @@ final class VenueMap {
 			. '<span class="screen-reader-text" role="status" data-wp-text="context.message"></span>'
 			. '<iframe title="' . esc_attr( $title ) . '" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"' . $sandbox . ' hidden data-wp-bind--hidden="!context.src" data-wp-bind--src="context.src"></iframe>'
 			. '</span>';
+	}
+
+	/**
+	 * What the frame of OpenStreetMap may do; '' for other services, whose
+	 * frame is not locked down.
+	 *
+	 * It keeps its own origin (allow-same-origin): without one, browsers do not
+	 * say which page asks for the map images, and OpenStreetMap refuses them.
+	 * On a site at the same address as the map that would undo the lock, so
+	 * there the right is left out.
+	 *
+	 * @param string $embed Address of the frame.
+	 */
+	private static function sandbox( string $embed ): string {
+		$host = strtolower( (string) wp_parse_url( $embed, PHP_URL_HOST ) );
+		if ( 'www.openstreetmap.org' !== $host ) {
+			return '';
+		}
+		$own = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+		return 'allow-scripts ' . ( $own !== $host ? 'allow-same-origin ' : '' ) . 'allow-popups allow-popups-to-escape-sandbox';
 	}
 }
