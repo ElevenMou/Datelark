@@ -520,4 +520,31 @@ class TecMapperTest extends TestCase {
 		$this->assertSame( '2027-03-01 23:59:59', $mapped['meta']['_datelark_end'] );
 		$this->assertSame( array( '2027-03-08 00:00:00' ), $mapped['meta']['_datelark_rdates'] );
 	}
+
+	public function test_other_venues_are_named_in_the_text_and_reported(): void {
+		$links  = array(
+			'venue'       => 5,
+			'more_venues' => array(
+				array(
+					'name'   => 'Online & more',
+					'public' => true,
+				),
+				array(
+					'name'   => 'Secret flat',
+					'public' => false,
+				),
+			),
+		);
+		$mapped = $this->event( array(), array( 'post_content' => 'Plain text.' ), $links );
+		$this->assertSame( "Plain text.\n\nAlso at: Online &amp; more", $mapped['post']['post_content'] );
+		$this->assertSame( 5, $mapped['meta']['_datelark_venue_id'] );
+		$this->assertSame( array( 'more_venues' ), $this->codes( $mapped ) );
+		$this->assertStringContainsString( 'Online & more and Secret flat', $mapped['warnings'][0]['message'] );
+
+		$mapped = $this->event( array(), array( 'post_content' => "<!-- wp:paragraph -->\n<p>Hi</p>\n<!-- /wp:paragraph -->" ), $links );
+		$this->assertCount( 2, array_filter( wp_list_pluck( parse_blocks( $mapped['post']['post_content'] ), 'blockName' ) ) );
+
+		$mapped = $this->event( array(), array( 'post_content' => '' ), $links );
+		$this->assertSame( 'Also at: Online &amp; more', $mapped['post']['post_content'] );
+	}
 }

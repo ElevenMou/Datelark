@@ -373,6 +373,20 @@ function ScanSummary( { scan } ) {
 					) }
 				</li>
 			</ul>
+			{ counts.two_venues > 0 && (
+				<Notice status="info" isDismissible={ false }>
+					{ sprintf(
+						/* translators: %d: number of events. */
+						_n(
+							'%d event has more than one venue. Its first venue is linked, and the others are named at the end of the event text.',
+							'%d events have more than one venue. Their first venue is linked, and the others are named at the end of the event text.',
+							counts.two_venues,
+							'datelark'
+						),
+						counts.two_venues
+					) }
+				</Notice>
+			) }
 			{ counts.tickets > 0 && (
 				<Notice status="warning" isDismissible={ false }>
 					{ sprintf(

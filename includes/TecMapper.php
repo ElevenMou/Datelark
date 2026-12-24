@@ -49,6 +49,7 @@ final class TecMapper {
 	 *    Copies of linked items, found by the caller.
 	 *
 	 *     @type int|null $venue      Copy of the venue; null when the venue is missing; 0 when there is none.
+	 *     @type array    $more_venues The event's other venues: name, and whether it is public.
 	 *     @type int[]    $organizers Copies of the organizers, in order.
 	 *     @type int      $missing_organizers How many linked organizers have no copy.
 	 *     @type string   $rule_set   Repeat rules kept by version 6, or ''.
@@ -138,6 +139,22 @@ final class TecMapper {
 			$venue      = 0;
 			$warnings[] = self::warning( 'venue_missing', __( 'The venue was deleted, so the event has no venue.', 'datelark' ) );
 		}
+		$more = (array) ( $links['more_venues'] ?? array() );
+		if ( $more ) {
+			// A private venue is named to the site owner only.
+			$public = wp_list_pluck( wp_list_filter( $more, array( 'public' => true ) ), 'name' );
+			if ( $public ) {
+				$post_arr['post_content'] = self::add_venues( (string) ( $post_arr['post_content'] ?? '' ), $public );
+			}
+			$warnings[] = self::warning(
+				'more_venues',
+				sprintf(
+					/* translators: %s: names of venues, such as "Room 218 and Online via Zoom". */
+					__( 'The event has more than one venue. Only the first is linked; the event text names the others that are public. Not linked: %s', 'datelark' ),
+					wp_sprintf( '%l', wp_list_pluck( $more, 'name' ) )
+				)
+			);
+		}
 		if ( ! empty( $links['missing_organizers'] ) ) {
 			$warnings[] = self::warning( 'organizer_missing', __( 'An organizer was deleted, so it is not linked.', 'datelark' ) );
 		}
@@ -192,6 +209,27 @@ final class TecMapper {
 			'repeat'   => $repeat,
 			'warnings' => $warnings,
 		);
+	}
+
+	/**
+	 * Adds a line with an event's other venues to the end of its text, as a
+	 * paragraph block when the text is made of blocks.
+	 *
+	 * @param string   $content Event text.
+	 * @param string[] $names   Venue names.
+	 */
+	private static function add_venues( string $content, array $names ): string {
+		// In the site's language, whoever runs the import.
+		$switched = switch_to_locale( get_locale() );
+		/* translators: %s: names of an event's other venues, such as "Online via Zoom". */
+		$line = esc_html( sprintf( __( 'Also at: %s', 'datelark' ), wp_sprintf( '%l', $names ) ) );
+		if ( $switched ) {
+			restore_previous_locale();
+		}
+		if ( has_blocks( $content ) ) {
+			$line = "<!-- wp:paragraph -->\n<p>{$line}</p>\n<!-- /wp:paragraph -->";
+		}
+		return '' === trim( $content ) ? $line : rtrim( $content ) . "\n\n" . $line;
 	}
 
 	/**
