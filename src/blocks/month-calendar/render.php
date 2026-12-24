@@ -401,8 +401,10 @@ $datelark_view_link = static function ( string $view, string $href, string $labe
 	echo $datelark_search_form; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Search::form() and DateField::form().
 	?>
 	<p class="datelark-sr" role="status" data-wp-text="context.announcement"></p>
+	<?php // WordPress 6.9 swaps a region only when it has data-wp-interactive itself. ?>
 	<div
 		class="datelark-month__body"
+		data-wp-interactive="datelark/month"
 		data-wp-router-region="<?php echo esc_attr( 'datelark/month-' . $datelark_key ); ?>"
 		data-wp-bind--aria-busy="context.loading"
 	>

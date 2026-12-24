@@ -77,7 +77,8 @@ if ( $datelark_box ) {
 	<?php if ( $datelark_box ) : ?>
 		<?php echo Search::form( $datelark_term, __( 'Search upcoming events', 'datelark' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Search::form(). ?>
 		<p role="status" data-wp-text="<?php echo esc_attr( 'state.lists.' . $datelark_key ); ?>"><?php echo esc_html( $datelark_result ); ?></p>
-		<div data-wp-router-region="<?php echo esc_attr( 'datelark/list-' . $datelark_key ); ?>">
+		<?php // WordPress 6.9 swaps a region only when it has data-wp-interactive itself. ?>
+		<div data-wp-interactive="datelark/search" data-wp-router-region="<?php echo esc_attr( 'datelark/list-' . $datelark_key ); ?>">
 	<?php elseif ( '' !== $datelark_result ) : ?>
 		<p><?php echo esc_html( $datelark_result ); ?></p>
 	<?php endif; ?>

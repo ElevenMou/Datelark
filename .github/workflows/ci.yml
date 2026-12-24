@@ -148,9 +148,16 @@ jobs:
           build-dir: dist/datelark
 
   e2e:
-    name: Browser test
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Browser test, wp: latest }
+          # Our minimum: its Interactivity API router is stricter than the latest one.
+          - { name: Browser test (WP 6.9), wp: '6.9' }
     steps:
       - uses: actions/checkout@v7
 
@@ -162,6 +169,11 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx playwright install chromium --with-deps
+
+      - name: Pick the WordPress version
+        if: matrix.wp != 'latest'
+        run: echo "WP_ENV_CORE=WordPress/WordPress#${{ matrix.wp }}" >> "$GITHUB_ENV"
+
       - run: npm run test:env
       - run: npm run composer -- install --no-interaction --no-progress
       - run: npm run test:e2e
@@ -170,7 +182,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-artifacts
+          name: playwright-artifacts-${{ matrix.wp }}
           path: artifacts/
           retention-days: 7
           if-no-files-found: ignore

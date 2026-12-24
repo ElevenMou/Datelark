@@ -7,6 +7,10 @@ sidebar:
 
 ## Datelark (free)
 
+### 1.4.2
+
+- **Fixed:** on WordPress 6.9, 7.0 and 7.1, changing the month, the day or the view of the [Event Calendar](/docs/display/calendar-block/) emptied the calendar until the page was loaded again. The same happened when searching in a calendar or in the [Upcoming Events list](/docs/display/upcoming-block/). WordPress 7.2 was not affected. If you use a page cache, empty it after the update.
+
 ### 1.4.1
 
 - **Fixed:** people who [subscribed to your calendar with The Events Calendar](/docs/switching/redirects/#old-subscribe-links) keep getting your events after the switch. Its old calendar addresses now lead to the matching Datelark feed or .ics file.
@@ -63,6 +67,10 @@ sidebar:
 First public release: events, venues, organizers and categories; repeating events; Event Calendar (Month), Upcoming Events and Event Details blocks; single-field blocks and patterns; Add to calendar and subscribe feeds; event data for Google; importer from The Events Calendar.
 
 ## Datelark Pro
+
+### 1.0.4
+
+- **Fixed:** on WordPress 6.9, 7.0 and 7.1, going to another week in the [Week view](/docs/pro/week-view/) emptied it until the page was loaded again, and the [filter bar](/docs/pro/filter-bar/) lost its line with the number of matching events. WordPress 7.2 was not affected. Update the free Datelark to 1.4.2 too, which fixes the same in the other calendar views and lists. If you use a page cache, empty it after the update.
 
 ### 1.0.3
 

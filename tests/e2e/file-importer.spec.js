@@ -107,9 +107,11 @@ test.describe( 'Import from a file', () => {
 		await dryRun.click();
 
 		// The dates can be read two ways, so the screen asks, and moves the focus there.
-		const question = app.getByRole( 'radiogroup', {
-			name: `Which date is 03/04/${ YEAR }?`,
-		} );
+		// WordPress 6.9 gives a set of radio buttons the role "group".
+		const name = `Which date is 03/04/${ YEAR }?`;
+		const question = app
+			.getByRole( 'radiogroup', { name } )
+			.or( app.getByRole( 'group', { name } ) );
 		await expect( question ).toBeVisible();
 		const dayFirst = question.getByRole( 'radio' ).first();
 		await expect( dayFirst ).toBeFocused();
