@@ -44,6 +44,10 @@
 			"type": "boolean",
 			"default": false
 		},
+		"showDayNumbers": {
+			"type": "boolean",
+			"default": false
+		},
 		"showAllLink": {
 			"type": "boolean",
 			"default": false

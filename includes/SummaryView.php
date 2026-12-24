@@ -63,6 +63,38 @@ final class SummaryView {
 	}
 
 	/**
+	 * Splits a page of the list by month, for its month headings.
+	 *
+	 * Sorted again, because an event in another time zone can start earlier
+	 * than its neighbour and still be on a later day.
+	 *
+	 * @param object[] $rows  Occurrence rows, soonest first.
+	 * @param string   $today Today, Y-m-d.
+	 * @return array<string, object[]> Rows by month (Y-m).
+	 */
+	public static function months( array $rows, string $today ): array {
+		$months = array();
+		foreach ( $rows as $row ) {
+			$months[ substr( self::listed_day( $row, $today ), 0, 7 ) ][] = $row;
+		}
+		ksort( $months );
+		return $months;
+	}
+
+	/**
+	 * The day an upcoming event is listed under: its first day, or today when
+	 * it is already under way.
+	 *
+	 * @param object $row   Occurrence row.
+	 * @param string $today Today, Y-m-d.
+	 * @return string Y-m-d; never outside the event's own days.
+	 */
+	public static function listed_day( object $row, string $today ): string {
+		$span = Details::span( $row );
+		return max( $span['start_day'], min( $span['end_day'], $today ) );
+	}
+
+	/**
 	 * The calendar's summary of one month.
 	 *
 	 * @param array<string, array<int, array<string, mixed>>> $days  From group().

@@ -39,6 +39,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 		categories,
 		layout,
 		showExcerpt,
+		showDayNumbers,
 		showVenue,
 		showImage,
 		showAllLink,
@@ -136,6 +137,17 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 								checked={ showExcerpt }
 								onChange={ ( value ) =>
 									setAttributes( { showExcerpt: value } )
+								}
+								__nextHasNoMarginBottom
+							/>
+							<ToggleControl
+								label={ __(
+									'Show day numbers and month headings',
+									'datelark'
+								) }
+								checked={ !! showDayNumbers }
+								onChange={ ( value ) =>
+									setAttributes( { showDayNumbers: value } )
 								}
 								__nextHasNoMarginBottom
 							/>

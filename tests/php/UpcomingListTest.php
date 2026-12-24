@@ -9,6 +9,7 @@ namespace Datelark\Tests;
 
 use Datelark\Blocks;
 use Datelark\PostTypes;
+use Datelark\SummaryView;
 
 /**
  * Renders the list block.
@@ -382,5 +383,96 @@ class UpcomingListTest extends TestCase {
 		$html = $this->render( array( 'count' => 1 ) );
 		$this->assertStringContainsString( '<p>Hello there.</p>', $html );
 		$this->assertSame( 1, substr_count( $html, 'wp-block-datelark-upcoming-list' ) );
+	}
+
+	/**
+	 * A published event.
+	 *
+	 * @param string $title Title.
+	 * @param int    $start Start, as a UTC timestamp.
+	 * @param int    $end   End, as a UTC timestamp.
+	 */
+	private function event( string $title, int $start, int $end ): int {
+		return self::factory()->post->create(
+			array(
+				'post_type'   => PostTypes::EVENT,
+				'post_status' => 'publish',
+				'post_title'  => $title,
+				'meta_input'  => array(
+					'_datelark_start'    => gmdate( 'Y-m-d H:i:s', $start ),
+					'_datelark_end'      => gmdate( 'Y-m-d H:i:s', $end ),
+					'_datelark_timezone' => 'UTC',
+				),
+			)
+		);
+	}
+
+	public function test_day_numbers_come_with_a_heading_for_each_month(): void {
+		$first  = strtotime( gmdate( 'Y-m-01 10:00:00', strtotime( gmdate( 'Y-m-01' ) . ' +2 months' ) ) );
+		$second = strtotime( gmdate( 'Y-m-05 10:00:00', $first + 32 * DAY_IN_SECONDS ) );
+		$this->event( 'One', $first, $first + HOUR_IN_SECONDS );
+		$this->event( 'Two', $first + DAY_IN_SECONDS, $first + DAY_IN_SECONDS );
+		$this->event( 'Three', $second, $second + HOUR_IN_SECONDS );
+
+		$plain = $this->render( array() );
+		$this->assertStringNotContainsString( 'datelark-list__marker', $plain, 'Off by default.' );
+		$this->assertStringNotContainsString( 'datelark-list__day', $plain );
+		$this->assertSame( 1, substr_count( $plain, '<ul class="datelark-list__items">' ) );
+
+		$html = $this->render( array( 'showDayNumbers' => true ) );
+		preg_match_all( '#<h2 class="datelark-list__day">([^<]+)</h2>#', $html, $headings );
+		$this->assertSame( array( gmdate( 'F Y', $first ), gmdate( 'F Y', $second ) ), $headings[1] );
+		$this->assertSame( 2, substr_count( $html, '<ul class="datelark-list__items">' ) );
+		$this->assertSame( 3, substr_count( $html, '<li class="datelark-list__item has-marker' ) );
+		$this->assertStringContainsString( '<span class="datelark-list__marker" aria-hidden="true">' . gmdate( 'D', $first ) . '<b>1</b></span>', $html );
+		$this->assertStringContainsString( gmdate( 'D', $second ) . '<b>5</b></span>', $html );
+		$this->assertStringContainsString( gmdate( 'F j, Y', $second ), $html, 'The full date stays.' );
+
+		foreach ( array( 'compact', 'summary' ) as $layout ) {
+			$other = $this->render(
+				array(
+					'layout'         => $layout,
+					'showDayNumbers' => true,
+				)
+			);
+			$this->assertStringNotContainsString( 'datelark-list__marker', $other );
+		}
+		$this->assertStringContainsString( 'datelark-list__marker', do_shortcode( '[datelark_events day_numbers="yes"]' ) );
+	}
+
+	public function test_an_event_under_way_goes_under_this_month(): void {
+		$this->event( 'Exhibition', time() - 40 * DAY_IN_SECONDS, time() + 40 * DAY_IN_SECONDS );
+		$html = $this->render( array( 'showDayNumbers' => true ) );
+		$this->assertStringContainsString( '<h2 class="datelark-list__day">' . wp_date( 'F Y' ) . '</h2>', $html );
+		$this->assertStringContainsString( wp_date( 'D' ) . '<b>' . wp_date( 'j' ) . '</b>', $html );
+	}
+
+	public function test_a_list_without_events_has_no_month_heading(): void {
+		$html = $this->render( array( 'showDayNumbers' => true ) );
+		$this->assertStringContainsString( 'No upcoming events.', $html );
+		$this->assertStringNotContainsString( 'datelark-list__day', $html );
+	}
+
+	public function test_months_stay_in_order_across_time_zones(): void {
+		$row = static fn( string $start, string $end ): object => (object) array(
+			'all_day'     => 0,
+			'start_local' => $start,
+			'end_local'   => $end,
+		);
+		// The first one starts earlier in UTC, but on a later day where it is.
+		$auckland = $row( '2027-02-01 08:00:00', '2027-02-01 09:00:00' );
+		$new_york = $row( '2027-01-31 20:00:00', '2027-01-31 21:00:00' );
+		$this->assertSame(
+			array(
+				'2027-01' => array( $new_york ),
+				'2027-02' => array( $auckland ),
+			),
+			SummaryView::months( array( $auckland, $new_york ), '2027-01-20' )
+		);
+
+		$fair = $row( '2027-01-30 10:00:00', '2027-02-02 12:00:00' );
+		$this->assertSame( '2027-01-30', SummaryView::listed_day( $fair, '2027-01-20' ) );
+		$this->assertSame( '2027-02-01', SummaryView::listed_day( $fair, '2027-02-01' ) );
+		$this->assertSame( '2027-01-31', SummaryView::listed_day( $new_york, '2027-02-01' ), 'Today here can already be over there.' );
 	}
 }

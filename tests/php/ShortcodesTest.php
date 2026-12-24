@@ -124,12 +124,13 @@ class ShortcodesTest extends TestCase {
 		$this->assertFalse( $attrs['showSubscribe'] );
 		$this->assertSame( 'town', $attrs['calendarId'] );
 
-		$attrs = $this->attrs( '[datelark_events number="12" layout="compact" excerpt="no" venue="no" image="yes" all_link="yes"]' );
+		$attrs = $this->attrs( '[datelark_events number="12" layout="compact" excerpt="no" venue="no" image="yes" day_numbers="yes" all_link="yes"]' );
 		$this->assertSame( 12, $attrs['count'] );
 		$this->assertSame( 'compact', $attrs['layout'] );
 		$this->assertFalse( $attrs['showExcerpt'] );
 		$this->assertFalse( $attrs['showVenue'] );
 		$this->assertTrue( $attrs['showImage'] );
+		$this->assertTrue( $attrs['showDayNumbers'] );
 		$this->assertTrue( $attrs['showAllLink'] );
 	}
 

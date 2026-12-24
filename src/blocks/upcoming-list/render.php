@@ -32,6 +32,7 @@ $datelark_full     = 'list' === $datelark_layout;
 $datelark_show_img = $datelark_full && ! empty( $attributes['showImage'] );
 $datelark_show_ven = $datelark_full && ( $attributes['showVenue'] ?? true );
 $datelark_show_exc = $datelark_full && ! empty( $attributes['showExcerpt'] );
+$datelark_show_day = $datelark_full && ! empty( $attributes['showDayNumbers'] );
 $datelark_once     = ! empty( $attributes['repeatsOnce'] );
 $datelark_page_var = Blocks::list_page_var( (string) ( $attributes['listId'] ?? '' ) );
 $datelark_page     = Blocks::list_page( $datelark_page_var );
@@ -65,6 +66,10 @@ $datelark_rows     = array_slice( $datelark_rows, 0, $datelark_count );
 // Load every event, venue and image of the page in a few queries.
 Blocks::prime_list_caches( $datelark_rows, $datelark_show_img );
 $datelark_ids = array_map( 'intval', array_column( $datelark_rows, 'event_id' ) );
+
+// Under a heading for each month, or all together without one.
+$datelark_today  = wp_date( 'Y-m-d' );
+$datelark_months = $datelark_show_day ? SummaryView::months( $datelark_rows, $datelark_today ) : array( $datelark_rows );
 
 $datelark_wrapper = get_block_wrapper_attributes( array( 'class' => 'datelark-list is-layout-' . $datelark_layout ) );
 
@@ -106,83 +111,97 @@ if ( $datelark_box ) {
 			</ul>
 		<?php endforeach; ?>
 	<?php else : ?>
-		<ul class="datelark-list__items">
-			<?php
-			foreach ( $datelark_rows as $datelark_row ) :
-				$datelark_id      = (int) $datelark_row->event_id;
-				$datelark_all_day = (bool) (int) $datelark_row->all_day;
-				$datelark_date    = Blocks::format_local( $datelark_row->start_local, (string) get_option( 'date_format' ) );
-				$datelark_time    = $datelark_all_day
-					? __( 'All day', 'datelark' )
-					: Details::with_zone(
-						Details::time_range( $datelark_row ),
-						$datelark_id
-					);
-				$datelark_span    = Details::span( $datelark_row );
-				$datelark_days    = $datelark_span['end_day'] > $datelark_span['start_day'];
-				// An event behind a password shows its title and date only.
-				$datelark_open  = ! post_password_required( $datelark_id );
-				$datelark_link  = Permalinks::occurrence_url( $datelark_id, $datelark_row->start_local );
-				$datelark_thumb = $datelark_show_img && $datelark_open ? (int) get_post_thumbnail_id( $datelark_id ) : 0;
-				$datelark_star  = Featured::is( $datelark_id );
-				$datelark_off   = 'cancelled' === get_post_meta( $datelark_id, '_datelark_status', true );
-				$datelark_label = Details::status_label( $datelark_id );
+		<?php
+		foreach ( $datelark_months as $datelark_month => $datelark_month_rows ) :
+			if ( $datelark_show_day ) :
 				?>
-				<li class="datelark-list__item<?php echo $datelark_thumb ? ' has-image' : ''; ?><?php echo $datelark_star ? ' is-featured' : ''; ?><?php echo $datelark_off ? ' is-cancelled' : ''; ?>">
-					<?php if ( $datelark_thumb ) : ?>
-						<a class="datelark-list__image" href="<?php echo esc_url( $datelark_link ); ?>" tabindex="-1" aria-hidden="true">
-							<?php echo wp_get_attachment_image( $datelark_thumb, 'medium', false, array( 'alt' => '' ) ); ?>
-						</a>
-					<?php endif; ?>
-					<?php if ( $datelark_days ) : ?>
-						<?php // Several days: the first and the last, each with its own time, as on the event's page. ?>
-						<span class="datelark-list__when">
-							<span class="datelark-list__date"><?php echo Details::when_items( $datelark_row, $datelark_id )[0][1]; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Details::when_items(). ?></span>
-							<?php if ( $datelark_all_day ) : ?>
-								<span class="datelark-list__time"><?php echo esc_html( $datelark_time ); ?></span>
-							<?php endif; ?>
-						</span>
-					<?php else : ?>
-					<time class="datelark-list__when" datetime="<?php echo esc_attr( str_replace( ' ', 'T', $datelark_row->start_local ) ); ?>">
-						<span class="datelark-list__date"><?php echo esc_html( $datelark_date ); ?></span>
-						<span class="datelark-list__time"><?php echo esc_html( $datelark_time ); ?></span>
-					</time>
-					<?php endif; ?>
-					<a class="datelark-list__title" href="<?php echo esc_url( $datelark_link ); ?>">
-						<?php if ( '' !== $datelark_label ) : ?>
-							<span class="datelark-month__flag"><?php echo esc_html( $datelark_label ); ?></span>
-						<?php endif; ?>
-						<span class="datelark-list__name"><?php echo esc_html( get_the_title( $datelark_id ) ); ?></span>
-					</a>
-					<?php
-					if ( $datelark_star ) {
-						echo Featured::label_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Featured::label_html().
-					}
+				<h2 class="datelark-list__day"><?php echo esc_html( Blocks::format_local( $datelark_month . '-01 00:00:00', _x( 'F Y', 'calendar month heading', 'datelark' ) ) ); ?></h2>
+			<?php endif; ?>
+			<ul class="datelark-list__items">
+				<?php
+				foreach ( $datelark_month_rows as $datelark_row ) :
+					$datelark_id      = (int) $datelark_row->event_id;
+					$datelark_all_day = (bool) (int) $datelark_row->all_day;
+					$datelark_date    = Blocks::format_local( $datelark_row->start_local, (string) get_option( 'date_format' ) );
+					$datelark_time    = $datelark_all_day
+						? __( 'All day', 'datelark' )
+						: Details::with_zone(
+							Details::time_range( $datelark_row ),
+							$datelark_id
+						);
+					$datelark_span    = Details::span( $datelark_row );
+					$datelark_days    = $datelark_span['end_day'] > $datelark_span['start_day'];
+					// An event behind a password shows its title and date only.
+					$datelark_open  = ! post_password_required( $datelark_id );
+					$datelark_link  = Permalinks::occurrence_url( $datelark_id, $datelark_row->start_local );
+					$datelark_thumb = $datelark_show_img && $datelark_open ? (int) get_post_thumbnail_id( $datelark_id ) : 0;
+					$datelark_star  = Featured::is( $datelark_id );
+					$datelark_off   = 'cancelled' === get_post_meta( $datelark_id, '_datelark_status', true );
+					$datelark_label = Details::status_label( $datelark_id );
 					?>
-					<?php
-					$datelark_repeat = $datelark_once && $datelark_open ? Repeats::text( $datelark_id, $datelark_ids ) : '';
-					if ( '' !== $datelark_repeat ) :
-						?>
-						<span class="datelark-list__repeat"><?php echo esc_html( $datelark_repeat ); ?></span>
-					<?php endif; ?>
-					<?php
-					$datelark_venue_id = (int) get_post_meta( $datelark_id, '_datelark_venue_id', true );
-					if ( $datelark_show_ven && $datelark_open && $datelark_venue_id && 'publish' === get_post_status( $datelark_venue_id ) ) :
-						?>
-						<span class="datelark-list__venue"><?php echo esc_html( get_the_title( $datelark_venue_id ) ); ?></span>
-					<?php endif; ?>
-					<?php
-					if ( $datelark_show_exc && $datelark_open ) :
-						// Without an excerpt typed by hand, the start of the description.
-						$datelark_text = wpautop( has_excerpt( $datelark_id ) ? get_the_excerpt( $datelark_id ) : esc_html( Details::opening_text( $datelark_id ) ) );
-						if ( '' !== $datelark_text ) :
+					<li class="datelark-list__item<?php echo $datelark_show_day ? ' has-marker' : ''; ?><?php echo $datelark_thumb ? ' has-image' : ''; ?><?php echo $datelark_star ? ' is-featured' : ''; ?><?php echo $datelark_off ? ' is-cancelled' : ''; ?>">
+						<?php
+						if ( $datelark_show_day ) :
+							$datelark_mark = SummaryView::listed_day( $datelark_row, $datelark_today ) . ' 00:00:00';
+							// Hidden from screen readers, which get the full date right after it.
 							?>
-						<div class="datelark-list__excerpt"><?php echo wp_kses_post( $datelark_text ); ?></div>
+							<span class="datelark-list__marker" aria-hidden="true"><?php echo esc_html( Blocks::format_local( $datelark_mark, 'D' ) ); ?><b><?php echo esc_html( Blocks::format_local( $datelark_mark, 'j' ) ); ?></b></span>
 						<?php endif; ?>
-					<?php endif; ?>
-				</li>
-			<?php endforeach; ?>
-		</ul>
+						<?php if ( $datelark_thumb ) : ?>
+							<a class="datelark-list__image" href="<?php echo esc_url( $datelark_link ); ?>" tabindex="-1" aria-hidden="true">
+								<?php echo wp_get_attachment_image( $datelark_thumb, 'medium', false, array( 'alt' => '' ) ); ?>
+							</a>
+						<?php endif; ?>
+						<?php if ( $datelark_days ) : ?>
+							<?php // Several days: the first and the last, each with its own time, as on the event's page. ?>
+							<span class="datelark-list__when">
+								<span class="datelark-list__date"><?php echo Details::when_items( $datelark_row, $datelark_id )[0][1]; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Details::when_items(). ?></span>
+								<?php if ( $datelark_all_day ) : ?>
+									<span class="datelark-list__time"><?php echo esc_html( $datelark_time ); ?></span>
+								<?php endif; ?>
+							</span>
+						<?php else : ?>
+						<time class="datelark-list__when" datetime="<?php echo esc_attr( str_replace( ' ', 'T', $datelark_row->start_local ) ); ?>">
+							<span class="datelark-list__date"><?php echo esc_html( $datelark_date ); ?></span>
+							<span class="datelark-list__time"><?php echo esc_html( $datelark_time ); ?></span>
+						</time>
+						<?php endif; ?>
+						<a class="datelark-list__title" href="<?php echo esc_url( $datelark_link ); ?>">
+							<?php if ( '' !== $datelark_label ) : ?>
+								<span class="datelark-month__flag"><?php echo esc_html( $datelark_label ); ?></span>
+							<?php endif; ?>
+							<span class="datelark-list__name"><?php echo esc_html( get_the_title( $datelark_id ) ); ?></span>
+						</a>
+						<?php
+						if ( $datelark_star ) {
+							echo Featured::label_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Featured::label_html().
+						}
+						?>
+						<?php
+						$datelark_repeat = $datelark_once && $datelark_open ? Repeats::text( $datelark_id, $datelark_ids ) : '';
+						if ( '' !== $datelark_repeat ) :
+							?>
+							<span class="datelark-list__repeat"><?php echo esc_html( $datelark_repeat ); ?></span>
+						<?php endif; ?>
+						<?php
+						$datelark_venue_id = (int) get_post_meta( $datelark_id, '_datelark_venue_id', true );
+						if ( $datelark_show_ven && $datelark_open && $datelark_venue_id && 'publish' === get_post_status( $datelark_venue_id ) ) :
+							?>
+							<span class="datelark-list__venue"><?php echo esc_html( get_the_title( $datelark_venue_id ) ); ?></span>
+						<?php endif; ?>
+						<?php
+						if ( $datelark_show_exc && $datelark_open ) :
+							// Without an excerpt typed by hand, the start of the description.
+							$datelark_text = wpautop( has_excerpt( $datelark_id ) ? get_the_excerpt( $datelark_id ) : esc_html( Details::opening_text( $datelark_id ) ) );
+							if ( '' !== $datelark_text ) :
+								?>
+							<div class="datelark-list__excerpt"><?php echo wp_kses_post( $datelark_text ); ?></div>
+							<?php endif; ?>
+						<?php endif; ?>
+					</li>
+				<?php endforeach; ?>
+			</ul>
+		<?php endforeach; ?>
 	<?php endif; ?>
 
 	<?php if ( $datelark_page > 1 || $datelark_has_next ) : ?>

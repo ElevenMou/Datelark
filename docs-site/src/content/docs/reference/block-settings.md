@@ -36,6 +36,7 @@ Details: [Event Calendar block](/docs/display/calendar-block/).
 | Show venue | On / Off (List layout) | On |
 | Show excerpt | On / Off (List layout) | On |
 | Only featured events | On / Off | Off |
+| Show day numbers and month headings (from 1.6) | On / Off (List layout) | Off |
 | Show repeating events once (from 1.5) | On / Off | Off |
 | Show "See all events" link | On / Off | Off |
 | Show search box (from 1.3) | On / Off | On for new blocks, off for older ones |
