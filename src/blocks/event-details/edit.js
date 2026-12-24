@@ -117,6 +117,17 @@ export default function Edit( { attributes, setAttributes, context } ) {
 								}
 							/>
 							<ToggleControl
+								label={ __( 'Show categories', 'datelark' ) }
+								help={ __(
+									'The "Single event" template already shows them below the content.',
+									'datelark'
+								) }
+								checked={ !! attributes.showCategories }
+								onChange={ ( showCategories ) =>
+									setAttributes( { showCategories } )
+								}
+							/>
+							<ToggleControl
 								label={ __(
 									'Show "Add to calendar" links',
 									'datelark'

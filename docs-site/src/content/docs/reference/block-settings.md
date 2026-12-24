@@ -54,6 +54,7 @@ Details: [Upcoming Events block](/docs/display/upcoming-block/).
 | Show map (from 1.5) | On / Off | On |
 | Show venue phone (from 1.3) | On / Off | On |
 | Show venue website (from 1.3) | On / Off | On |
+| Show categories (from 1.5.2) | On / Off (Full layout) | Off |
 | Show "Add to calendar" links | On / Off | On |
 
 Details: [Event Details block](/docs/display/details-block/).

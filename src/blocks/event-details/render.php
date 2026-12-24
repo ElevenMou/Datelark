@@ -43,7 +43,7 @@ $datelark_hide    = array_keys(
 		)
 	)
 );
-$datelark_html    = Details::html( $datelark_id, $datelark_compact, ! empty( $attributes['showCalendarLinks'] ), $datelark_hide, ! empty( $attributes['showRepeat'] ) );
+$datelark_html    = Details::html( $datelark_id, $datelark_compact, ! empty( $attributes['showCalendarLinks'] ), $datelark_hide, ! empty( $attributes['showRepeat'] ), ! empty( $attributes['showCategories'] ) );
 if ( '' === $datelark_html ) {
 	return;
 }

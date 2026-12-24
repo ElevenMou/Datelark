@@ -288,7 +288,11 @@ final class Calendar {
 			$lines[]           = 'DTEND;VALUE=DATE:' . $after;
 		} else {
 			$lines[] = 'DTSTART:' . self::utc_stamp( $row->start_utc );
-			$lines[] = 'DTEND:' . self::utc_stamp( $row->end_utc );
+			// An end must be later than the start (RFC 5545, 3.8.2.2). Without
+			// one, the event ends when it starts.
+			if ( $row->end_utc > $row->start_utc ) {
+				$lines[] = 'DTEND:' . self::utc_stamp( $row->end_utc );
+			}
 		}
 
 		$lines[]     = 'SUMMARY:' . self::text( self::event_title( $event_id ) );

@@ -25,7 +25,7 @@ Under **List settings** in the block sidebar:
 | **Layout** | **List**: full entries. **Compact**: date, time and title only, for sidebars. **Summary**: one line per event, grouped under date headings. | List |
 | **Show featured image** | List layout only. | Off |
 | **Show venue** | List layout only. | On |
-| **Show excerpt** | List layout only. | On |
+| **Show excerpt** | List layout only. The excerpt you typed, or the first 30 words of the description when there is none (from 1.5.2). | On |
 | **Only featured events** | Lists only events marked **Featured event**. Good for a highlights box. | Off |
 | **Show repeating events once** (from 1.5) | Lists only the next date of an event that repeats. See [Repeating events](#repeating-events). | Off |
 | **Show "See all events" link** | A link to `/events/` under the list. | Off |

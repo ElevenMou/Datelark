@@ -39,10 +39,16 @@ The last part of the address comes from the event's title when you first publish
 
 ## If /events/ is already used
 
-If your site already has a page with the address `/events/`, WordPress shows your page instead of Datelark's list. Two options:
+If your site has a published page with the address `/events/`, that page shows instead of Datelark's list (from version 1.5.2; before, the list took its place). Two options:
 
 - Keep your page and add an [Upcoming Events](/docs/display/upcoming-block/) or [Event Calendar](/docs/display/calendar-block/) block to it. Event pages still live under `/events/event-name/`.
 - Or change your page's slug (for example to `/whats-on/`) so Datelark's list shows at `/events/`.
+
+The rest of the addresses in the table above stay as they are, `/events/past/` included.
+
+Pages **under** your page work too, such as `/events/hall-rental/`. If a published event has the same name as such a page, the event shows, so choose another address for the page.
+
+If your `/events/` page is the site's **front page**, WordPress shows it at the site's main address, and `/events/` shows Datelark's list.
 
 ## Translated addresses
 

@@ -317,4 +317,166 @@ class PermalinksTest extends TestCase {
 		$this->assertLessThan( array_search( 'events/[^/]+/attachment/([^/]+)/?$', $rules, true ), $dated );
 		$this->assertSame( Permalinks::rules_fingerprint(), get_option( Permalinks::RULES_OPTION ) );
 	}
+
+	/**
+	 * A page.
+	 *
+	 * @param string $slug   Slug.
+	 * @param int    $under  Parent page.
+	 * @param string $status Status.
+	 */
+	private function page( string $slug, int $under = 0, string $status = 'publish' ): int {
+		return self::factory()->post->create(
+			array(
+				'post_type'    => 'page',
+				'post_status'  => $status,
+				'post_title'   => 'Page ' . $slug,
+				'post_name'    => $slug,
+				'post_parent'  => $under,
+				'post_content' => 'One<!--nextpage-->Two',
+			)
+		);
+	}
+
+	/**
+	 * Opens an address and checks that it shows this page.
+	 *
+	 * @param string $path Address.
+	 * @param int    $id   Page ID.
+	 */
+	private function assert_shows_page( string $path, int $id ): void {
+		$this->go_to( home_url( $path ) );
+		$this->assertTrue( is_page( $id ), $path );
+		$this->assertFalse( is_404(), $path );
+		$this->assertFalse( is_post_type_archive(), $path );
+		$this->assertNull( redirect_canonical( home_url( $path ), false ), $path );
+	}
+
+	/**
+	 * Opens an address and checks that it shows Datelark's list.
+	 *
+	 * @param string $path Address.
+	 */
+	private function assert_shows_list( string $path ): void {
+		$this->go_to( home_url( $path ) );
+		$this->assertTrue( is_post_type_archive( PostTypes::EVENT ), $path );
+		$this->assertFalse( is_page(), $path );
+	}
+
+	public function test_the_owners_page_goes_before_the_events_list(): void {
+		$this->series();
+		$this->assert_shows_list( '/events/' );
+
+		$page = $this->page( 'events' );
+		$this->assert_shows_page( '/events/', $page );
+		$this->go_to( home_url( '/events/page/2/' ) );
+		$this->assertTrue( is_page( $page ), 'A list block on the page has pages of its own.' );
+
+		// What Datelark answers under the address stays.
+		$this->assert_shows_list( '/events/past/' );
+		$this->assertSame( '1', (string) get_query_var( Permalinks::PAST_VAR ) );
+		$this->go_to( home_url( '/events/feed/' ) );
+		$this->assertTrue( is_feed() );
+		$this->assertTrue( is_post_type_archive( PostTypes::EVENT ) );
+		$this->go_to( home_url( '/events/feed/datelark-ics/' ) );
+		$this->assertTrue( is_feed( 'datelark-ics' ) );
+		$this->go_to( home_url( '/events/?s=yoga' ) );
+		$this->assertTrue( is_search() );
+		$this->assertFalse( is_page() );
+		$this->go_to( home_url( '/events/yoga/' ) );
+		$this->assertTrue( is_singular( PostTypes::EVENT ) );
+		$this->go_to( home_url( '/events/yoga/2027-01-12/' ) );
+		$this->assertSame( '2027-01-12 19:00:00', Permalinks::current_occurrence()->start_local );
+
+		wp_delete_post( $page, true );
+		$this->assert_shows_list( '/events/' );
+	}
+
+	public function test_a_page_not_everyone_can_see_changes_nothing(): void {
+		foreach ( array( 'draft', 'private', 'pending', 'trash' ) as $status ) {
+			$page = $this->page( 'events', 0, $status );
+			$this->assert_shows_list( '/events/' );
+			wp_delete_post( $page, true );
+		}
+		// Published, but another kind of post.
+		self::factory()->attachment->create( array( 'post_name' => 'events' ) );
+		$this->assert_shows_list( '/events/' );
+	}
+
+	public function test_the_list_stays_when_the_page_is_the_front_page(): void {
+		$page = $this->page( 'events' );
+		update_option( 'show_on_front', 'page' );
+		update_option( 'page_on_front', $page );
+		$this->assert_shows_list( '/events/' );
+
+		// A front page that was turned off does not count.
+		update_option( 'show_on_front', 'posts' );
+		$this->assert_shows_page( '/events/', $page );
+	}
+
+	public function test_pages_under_the_owners_page_open(): void {
+		$this->series();
+		$events = $this->page( 'events' );
+		$hall   = $this->page( 'hall-rental', $events );
+		$prices = $this->page( 'prices', $hall );
+		$deep   = $this->page( 'groups', $prices );
+		$this->assert_shows_page( '/events/hall-rental/', $hall );
+		$this->assert_shows_page( '/events/hall-rental/prices/', $prices );
+		$this->assert_shows_page( '/events/hall-rental/prices/groups/', $deep );
+
+		$this->go_to( home_url( '/events/hall-rental/2/' ) );
+		$this->assertTrue( is_page( $hall ), 'The second part of a page.' );
+		$this->assertSame( 2, (int) get_query_var( 'page' ) );
+
+		$this->go_to( home_url( '/events/nothing-here/' ) );
+		$this->assertTrue( is_404() );
+		$this->go_to( home_url( '/events/hall-rental/nothing/' ) );
+		$this->assertTrue( is_404() );
+
+		wp_update_post(
+			array(
+				'ID'          => $hall,
+				'post_status' => 'draft',
+			)
+		);
+		$this->go_to( home_url( '/events/hall-rental/' ) );
+		$this->assertFalse( is_page() );
+	}
+
+	public function test_a_published_event_goes_before_a_page_of_the_same_name(): void {
+		$event = $this->series();
+		$page  = $this->page( 'yoga', $this->page( 'events' ) );
+		$this->go_to( home_url( '/events/yoga/' ) );
+		$this->assertSame( $event, get_queried_object_id() );
+		$this->go_to( home_url( '/events/yoga/2027-01-12/' ) );
+		$this->assertSame( $event, get_queried_object_id() );
+
+		wp_update_post(
+			array(
+				'ID'          => $event,
+				'post_status' => 'draft',
+			)
+		);
+		$this->assert_shows_page( '/events/yoga/', $page );
+	}
+
+	public function test_other_addresses_and_plain_links_are_left_alone(): void {
+		$other = $this->page( 'about' );
+		$this->page( 'events' );
+		$this->assert_shows_page( '/about/', $other );
+
+		$this->use_permalinks( '' );
+		$this->go_to( home_url( '/?post_type=' . PostTypes::EVENT ) );
+		$this->assertTrue( is_post_type_archive( PostTypes::EVENT ) );
+	}
+
+	public function test_the_owners_page_opens_with_index_php_in_the_address(): void {
+		$page = $this->page( 'events' );
+		$hall = $this->page( 'hall-rental', $page );
+		$this->use_permalinks( '/index.php/%postname%/' );
+		$this->go_to( home_url( '/index.php/events/' ) );
+		$this->assertTrue( is_page( $page ) );
+		$this->go_to( home_url( '/index.php/events/hall-rental/' ) );
+		$this->assertTrue( is_page( $hall ) );
+	}
 }

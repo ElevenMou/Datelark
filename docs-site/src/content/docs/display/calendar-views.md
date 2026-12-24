@@ -45,6 +45,7 @@ Clicking a day number in the Month view opens it in the Day view.
 
 - **Previous / next** buttons change month (or day, in the Day view).
 - The **view switch** above the calendar changes view and keeps the month.
+- Dates follow the order of your site's date format (**Settings > General**), from version 1.5.2: *Wednesday, February 3* or *Wednesday 3 February*.
 - Every month, view and day has its own web address. Visitors can bookmark or share it, and Back and Forward work.
 
 ## Accessibility

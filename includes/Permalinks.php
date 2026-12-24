@@ -15,6 +15,9 @@
  *   day outside the stored rows (old or far) ─► 301 to the series page
  *   anything else ────────────────────────────► 404
  *
+ * A page the owner made at /events/, or under it, goes before the events
+ * list and before "no such event": see prefer_page().
+ *
  * Permalinks::current_occurrence() is the only place that knows which date
  * the page shows; the details block, canonical link and title read it.
  *
@@ -86,6 +89,7 @@ final class Permalinks {
 		add_action( 'init', array( self::class, 'add_rules' ), 20 );
 		add_filter( 'rewrite_rules_array', array( self::class, 'put_rules_first' ) );
 		add_action( 'init', array( self::class, 'maybe_flush' ), 21 );
+		add_filter( 'request', array( self::class, 'prefer_page' ) );
 		add_action( 'wp', array( self::class, 'resolve_request' ) );
 		add_filter( 'do_redirect_guess_404_permalink', array( self::class, 'no_guess_for_bad_date' ) );
 		add_filter( 'wp_unique_post_slug_is_bad_flat_slug', array( self::class, 'reserve_past_slug' ), 10, 3 );
@@ -190,6 +194,94 @@ final class Permalinks {
 		}
 		flush_rewrite_rules( false );
 		update_option( self::RULES_OPTION, self::rules_fingerprint(), true );
+	}
+
+	/**
+	 * On `request`: shows the owner's own page at /events/ or under it, such as
+	 * /events/hall-rental/. WordPress gives the whole /events/ address to the
+	 * event type, and would show the events list or "Page not found" instead.
+	 *
+	 * Looked up on each request and not written in the rules, so a page works
+	 * as soon as it is published, renamed or deleted. A published event goes
+	 * before a page of the same name: links to events never change.
+	 *
+	 * @param array<string, mixed> $vars Query variables.
+	 * @return array<string, mixed>
+	 */
+	public static function prefer_page( $vars ) {
+		global $wp, $wp_rewrite;
+		if ( ! is_array( $vars ) || '' === (string) get_option( 'permalink_structure' ) ) {
+			return $vars;
+		}
+		foreach ( array( self::PAST_VAR, self::DATE_VAR, PostTypes::CATEGORY, 'feed', 'embed', 'tb', 's' ) as $ours ) {
+			if ( isset( $vars[ $ours ] ) && '' !== $vars[ $ours ] ) {
+				return $vars;
+			}
+		}
+
+		$path  = trim( rawurldecode( (string) $wp->request ), '/' );
+		$path  = (string) preg_replace( '#^' . preg_quote( $wp_rewrite->index, '#' ) . '/#', '', $path );
+		$base  = trim( self::event_slug(), '/' );
+		$event = (string) ( $vars[ PostTypes::EVENT ] ?? '' );
+		if ( '' === $event && ! isset( $vars['attachment'] ) ) {
+			// The events list, on its first or a later page.
+			$path = (string) preg_replace( '#/' . preg_quote( $wp_rewrite->pagination_base, '#' ) . '/[0-9]+$#', '', $path );
+			if ( PostTypes::EVENT !== ( $vars['post_type'] ?? '' ) || $path !== $base ) {
+				return $vars;
+			}
+			$page = self::published_page( $path );
+			// WordPress sends the front page's own address to the home page, and
+			// the events list would then have no address left.
+			if ( ! $page || ( 'page' === get_option( 'show_on_front' ) && (int) get_option( 'page_on_front' ) === $page ) ) {
+				return $vars;
+			}
+		} else {
+			if ( ! str_starts_with( $path, $base . '/' ) ) {
+				return $vars;
+			}
+			$page = self::published_page( $path );
+			if ( ! $page && ( ! empty( $vars['page'] ) || ! empty( $vars['paged'] ) || ! empty( $vars['cpage'] ) ) ) {
+				// A later part of the page, or of its comments.
+				$parts = preg_quote( $wp_rewrite->pagination_base, '#' ) . '/|' . preg_quote( $wp_rewrite->comments_pagination_base, '#' ) . '-';
+				$path  = (string) preg_replace( '#/(?:' . $parts . ')?[0-9]+$#', '', $path );
+				$page  = self::published_page( $path );
+			}
+			if ( ! $page || ( '' !== $event && self::is_published_event( $event ) ) ) {
+				return $vars;
+			}
+		}
+
+		unset( $vars['post_type'], $vars['name'], $vars['attachment'], $vars[ PostTypes::EVENT ] );
+		$vars['pagename'] = $path;
+		return $vars;
+	}
+
+	/**
+	 * The published page with exactly this address, or 0.
+	 *
+	 * @param string $path Address after the site's own, such as "events/hall-rental".
+	 */
+	private static function published_page( string $path ): int {
+		$page = get_page_by_path( $path );
+		return $page instanceof \WP_Post && 'page' === $page->post_type && 'publish' === $page->post_status ? $page->ID : 0;
+	}
+
+	/**
+	 * Whether a published event has this name in its address.
+	 *
+	 * @param string $slug Event slug.
+	 */
+	private static function is_published_event( string $slug ): bool {
+		return array() !== get_posts(
+			array(
+				'post_type'        => PostTypes::EVENT,
+				'post_status'      => 'publish',
+				'name'             => $slug,
+				'numberposts'      => 1,
+				'fields'           => 'ids',
+				'suppress_filters' => false,
+			)
+		);
 	}
 
 	/**

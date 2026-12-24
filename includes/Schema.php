@@ -433,8 +433,7 @@ final class Schema {
 	private static function description( int $event_id ): string {
 		$text = (string) get_post_field( 'post_excerpt', $event_id );
 		if ( '' === trim( $text ) ) {
-			$content = (string) get_post_field( 'post_content', $event_id );
-			$text    = wp_trim_words( excerpt_remove_blocks( strip_shortcodes( $content ) ), 55, '…' );
+			$text = Details::opening_text( $event_id, 55 );
 		}
 		$text = wp_strip_all_tags( html_entity_decode( $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
 		return trim( (string) preg_replace( '/\s+/u', ' ', $text ) );

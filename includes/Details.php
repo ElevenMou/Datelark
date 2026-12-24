@@ -53,9 +53,10 @@ final class Details {
 	 * @param bool     $calendar Show the "Add to calendar" links (full layout only).
 	 * @param string[] $hide     Parts of the venue to leave out: "directions", "map", "phone", "website".
 	 * @param bool     $repeats  In the compact details, say how the event repeats. The full ones always do.
+	 * @param bool     $cats     Show the event's categories (full layout only).
 	 * @return string HTML, escaped.
 	 */
-	public static function html( int $event_id, bool $compact = false, bool $calendar = true, array $hide = array(), bool $repeats = false ): string {
+	public static function html( int $event_id, bool $compact = false, bool $calendar = true, array $hide = array(), bool $repeats = false, bool $cats = false ): string {
 		// A password-protected or hidden event keeps its details hidden too.
 		if ( ! Fields::can_show( $event_id ) ) {
 			return '';
@@ -118,6 +119,11 @@ final class Details {
 			}
 			if ( $organizers ) {
 				$items[] = array( _n( 'Organizer', 'Organizers', count( $organizers ), 'datelark' ), implode( ', ', $organizers ) );
+			}
+
+			$categories = $cats ? self::category_links( $event_id ) : array();
+			if ( $categories ) {
+				$items[] = array( _n( 'Category', 'Categories', count( $categories ), 'datelark' ), implode( ', ', $categories ) );
 			}
 
 			$cost = (string) get_post_meta( $event_id, '_datelark_cost', true );
@@ -194,6 +200,24 @@ final class Details {
 	}
 
 	/**
+	 * Links to the pages of an event's categories, by name.
+	 *
+	 * @param int $event_id Event post ID.
+	 * @return string[] HTML, escaped.
+	 */
+	private static function category_links( int $event_id ): array {
+		$terms = get_the_terms( $event_id, PostTypes::CATEGORY );
+		$terms = is_array( $terms ) ? $terms : array();
+		usort( $terms, static fn( \WP_Term $a, \WP_Term $b ): int => strnatcasecmp( $a->name, $b->name ) );
+		$links = array();
+		foreach ( $terms as $term ) {
+			$url     = get_term_link( $term );
+			$links[] = is_string( $url ) ? '<a href="' . esc_url( $url ) . '" rel="tag">' . esc_html( $term->name ) . '</a>' : esc_html( $term->name );
+		}
+		return $links;
+	}
+
+	/**
 	 * The events of the page's own list, such as /events/.
 	 *
 	 * @return int[]
@@ -266,15 +290,46 @@ final class Details {
 		if ( $all_day ) {
 			$items[] = array( __( 'Time', 'datelark' ), esc_html__( 'All day', 'datelark' ) );
 		} else {
-			$time = sprintf(
-				/* translators: 1: start time, 2: end time. */
-				__( '%1$s – %2$s', 'datelark' ),
-				Blocks::format_local( $row->start_local ),
-				Blocks::format_local( $row->end_local )
-			);
+			$time    = self::time_range( $row );
 			$items[] = array( __( 'Time', 'datelark' ), esc_html( self::with_zone( $time, $event_id ) ) );
 		}
 		return $items;
+	}
+
+	/**
+	 * The start and end time of an occurrence within one day, as text. One
+	 * time only when both read the same: no end time was given.
+	 *
+	 * @param object $row Occurrence row.
+	 */
+	public static function time_range( object $row ): string {
+		$start = Blocks::format_local( $row->start_local );
+		$end   = Blocks::format_local( $row->end_local );
+		// From midnight to the next midnight is a whole day, not one moment.
+		if ( $start === $end && substr( $row->start_local, 0, 10 ) === substr( $row->end_local, 0, 10 ) ) {
+			return $start;
+		}
+		/* translators: 1: start time, 2: end time. */
+		return sprintf( __( '%1$s – %2$s', 'datelark' ), $start, $end );
+	}
+
+	/**
+	 * The start of an event's description as plain text, for lists of events
+	 * without an excerpt of their own.
+	 *
+	 * Blocks, shortcodes and `the_content` do not run: an event that holds a
+	 * list of events would otherwise list itself, and themes add their
+	 * "Read more" links there.
+	 *
+	 * @param int $event_id Event post ID.
+	 * @param int $words    Most words.
+	 */
+	public static function opening_text( int $event_id, int $words = 30 ): string {
+		$text = excerpt_remove_blocks( strip_shortcodes( (string) get_post_field( 'post_content', $event_id ) ) );
+		// Lines and paragraphs written without a space between them.
+		$text = (string) preg_replace( '#<(?:br|/p|/div|/li|/h[1-6]|/t[dhr])\b#i', ' $0', $text );
+		$text = html_entity_decode( wp_trim_words( $text, $words, '…' ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		return trim( (string) preg_replace( '/\s+/u', ' ', $text ) );
 	}
 
 	/**

@@ -9,8 +9,12 @@ sidebar:
 
 1. Go to **Settings > Permalinks** and click **Save Changes** (no need to change anything). This rebuilds WordPress's address rules.
 2. Make sure permalinks are not set to *Plain*.
-3. Check that no page uses the address `/events/`. If one does, see [Event pages and addresses](/docs/display/addresses/#if-events-is-already-used).
+3. Is the missing page one of your own, such as `/events/hall-rental/`? Update Datelark: from version 1.5.2, your own pages under `/events/` open.
 4. Is The Events Calendar still active? While it is, it answers at `/events/`. See [Old addresses and redirects](/docs/switching/redirects/).
+
+## /events/ shows my page, or the events list, and I want the other one
+
+A published page with the address `/events/` shows instead of Datelark's list. Change the page's address to get the list, or give your page that address to see the page. See [If /events/ is already used](/docs/display/addresses/#if-events-is-already-used). If nothing changes, clear your page cache.
 
 ## My event does not show in the calendar
 

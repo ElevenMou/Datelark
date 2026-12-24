@@ -107,12 +107,12 @@ class SummaryViewTest extends TestCase {
 		$html = do_blocks( '<!-- wp:datelark/month-calendar {"calendarId":"cal"} /-->' );
 		$this->assertStringContainsString( 'is-view-summary', $html );
 		$this->assertSame( 1, substr_count( $html, '>Festival</a>' ), 'A multi-day event is listed once.' );
-		$this->assertStringContainsString( '3 February 6:00 pm to 5 February 10:00 pm', $html );
+		$this->assertStringContainsString( 'February 3 6:00 pm to February 5 10:00 pm', $html );
 		$this->assertStringContainsString( '<span class="datelark-summary__when">7:00 pm</span> <a class="datelark-summary__name" href="' . home_url( '/events/talk/' ) . '">Talk</a> <span class="datelark-featured">Featured</span>', $html );
 		$this->assertStringContainsString( '<li class="datelark-summary__day" aria-current="date">', $html, 'Today is marked.' );
 		$this->assertStringContainsString( '<span class="datelark-summary__when">All day</span>', $html );
 		$this->assertStringContainsString( '<span class="datelark-month__flag">Cancelled</span>', $html );
-		$this->assertStringContainsString( '<span class="datelark-sr">Wednesday 3 February</span>', $html );
+		$this->assertStringContainsString( '<span class="datelark-sr">Wednesday, February 3</span>', $html );
 		$this->assertStringNotContainsString( 'datelark-month__venue', $html, 'No venue, image or excerpt.' );
 		$this->assertMatchesRegularExpression( '#<a class="datelark-month__view-link" href="[^"]*datelark_view_cal=summary[^"]*" rel="nofollow" aria-current="page"#', $html );
 		$this->assertStringContainsString( '"announce":"Now showing February 2027 as a summary"', wp_json_encode( wp_interactivity_state( 'datelark/month' ) ) );

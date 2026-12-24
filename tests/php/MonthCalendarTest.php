@@ -187,7 +187,7 @@ class MonthCalendarTest extends TestCase {
 		$this->assertStringContainsString( 'data-wp-interactive="datelark/month"', $html );
 		$this->assertMatchesRegularExpression( '~data-wp-interactive="datelark/month"\s+data-wp-router-region="datelark/month-cal"~', $html, 'WordPress 6.9 needs both on one element.' );
 		$this->assertStringContainsString( '<span class="datelark-sr">Monday</span>', $html );
-		$this->assertStringContainsString( 'Tuesday 16 February', $html );
+		$this->assertStringContainsString( 'Tuesday, February 16', $html );
 		$this->assertStringContainsString( 'Choir', $html );
 		$this->assertStringContainsString( '7:00 pm', $html );
 		$this->assertStringContainsString( 'aria-current="date"', $html );
@@ -270,7 +270,7 @@ class MonthCalendarTest extends TestCase {
 		}
 		$html = $this->render( array( 'maxPerDay' => 2 ) );
 		$this->assertStringContainsString( '+2 more', $html );
-		$this->assertStringContainsString( '2 more events on Saturday 20 February', $html );
+		$this->assertStringContainsString( '2 more events on Saturday, February 20', $html );
 		$this->assertStringContainsString( 'datelark_view_cal=list#datelark-cal-2027-02-20', $html );
 		$this->assertStringContainsString( 'id="datelark-cal-2027-02-20"', $html );
 	}

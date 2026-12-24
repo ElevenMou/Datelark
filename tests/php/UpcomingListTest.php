@@ -301,4 +301,86 @@ class UpcomingListTest extends TestCase {
 	public function test_empty_list_says_so(): void {
 		$this->assertStringContainsString( 'No upcoming events.', $this->render( array() ) );
 	}
+
+	public function test_an_event_without_an_end_shows_one_time(): void {
+		$id  = $this->events()[0];
+		$day = gmdate( 'Y-m-d', time() + WEEK_IN_SECONDS );
+		foreach ( $this->others( $id ) as $other ) {
+			wp_delete_post( $other, true );
+		}
+		update_option( 'time_format', 'H:i' );
+		foreach ( array( 'list', 'compact' ) as $layout ) {
+			$this->move( $id, "$day 19:00:00", "$day 19:00:00", array( '_datelark_timezone' => 'UTC' ) );
+			$html = $this->render( array( 'layout' => $layout ) );
+			$this->assertStringContainsString( '19:00', $html );
+			$this->assertStringNotContainsString( '–', $html );
+
+			$this->move( $id, "$day 19:00:00", "$day 19:00:00", array( '_datelark_timezone' => 'America/New_York' ) );
+			$this->assertStringContainsString( '19:00 (America/New York)', $this->render( array( 'layout' => $layout ) ) );
+		}
+	}
+
+	/**
+	 * Rewrites an event's text.
+	 *
+	 * @param int    $id      Event.
+	 * @param string $content Description.
+	 * @param string $excerpt Excerpt.
+	 */
+	private function write( int $id, string $content, string $excerpt = '' ): void {
+		wp_update_post(
+			wp_slash(
+				array(
+					'ID'           => $id,
+					'post_content' => $content,
+					'post_excerpt' => $excerpt,
+				)
+			)
+		);
+	}
+
+	public function test_the_list_shows_the_start_of_the_description(): void {
+		$id    = $this->events()[0];
+		$one   = array( 'count' => 1 );
+		$words = 'w' . implode( ' w', range( 1, 40 ) );
+
+		$this->write( $id, '' );
+		$this->assertStringNotContainsString( 'datelark-list__excerpt', $this->render( $one ), 'Nothing to show.' );
+
+		$this->write( $id, '<!-- wp:paragraph --><p>Bring a &amp; <b>friend</b>.</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>' . $words . '</p><!-- /wp:paragraph -->' );
+		$html = $this->render( $one );
+		$this->assertStringContainsString( '<div class="datelark-list__excerpt"><p>Bring a &amp; friend. w1 ', $html );
+		$this->assertStringContainsString( ' w26…</p>', $html, 'Thirty words.' );
+
+		$this->write( $id, "<p>One</p><p>Two</p>Three<br>Four\nFive &lt;script&gt;x&lt;/script&gt;" );
+		$html = $this->render( $one );
+		$this->assertStringContainsString( '<p>One Two Three Four Five ', $html );
+		$this->assertStringNotContainsString( '<script>x', $html );
+
+		$this->write( $id, 'Long description.', 'Typed by hand.' );
+		$html = $this->render( $one );
+		$this->assertStringContainsString( 'Typed by hand.', $html );
+		$this->assertStringNotContainsString( 'Long description.', $html );
+
+		$this->write( $id, 'Long description.' );
+		$this->assertStringNotContainsString( 'Long description.', $this->render( $one + array( 'showExcerpt' => false ) ) );
+		$this->assertStringNotContainsString( 'Long description.', $this->render( $one + array( 'layout' => 'compact' ) ) );
+		$this->assertStringNotContainsString( 'Long description.', do_shortcode( '[datelark_events number="1" excerpt="no"]' ) );
+
+		wp_update_post(
+			array(
+				'ID'            => $id,
+				'post_password' => 'letmein',
+			)
+		);
+		$this->assertStringNotContainsString( 'Long description.', $this->render( $one ) );
+	}
+
+	public function test_a_list_inside_a_description_does_not_run(): void {
+		$id = $this->events()[0];
+		$this->write( $id, 'Hello [datelark_events] <!-- wp:datelark/upcoming-list /--> there.' );
+		$html = $this->render( array( 'count' => 1 ) );
+		$this->assertStringContainsString( '<p>Hello there.</p>', $html );
+		$this->assertSame( 1, substr_count( $html, 'wp-block-datelark-upcoming-list' ) );
+	}
 }

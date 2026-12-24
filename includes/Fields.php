@@ -220,14 +220,7 @@ final class Fields {
 			);
 		}
 
-		$time = $with_tz(
-			sprintf(
-				/* translators: 1: start time, 2: end time. */
-				__( '%1$s – %2$s', 'datelark' ),
-				Blocks::format_local( $row->start_local ),
-				Blocks::format_local( $row->end_local )
-			)
-		);
+		$time = $with_tz( Details::time_range( $row ) );
 
 		if ( $span['end_day'] > $span['start_day'] ) {
 			$datetime = $with_tz(

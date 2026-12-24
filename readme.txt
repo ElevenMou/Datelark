@@ -5,7 +5,7 @@ Tags: events, calendar, event calendar, recurring events, ical
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.5.1
+Stable tag: 1.5.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -140,23 +140,16 @@ Datelark's code is free software under the GPL. The Datelark name and logo are t
 
 == Changelog ==
 
-= 1.5.1 =
-* Fixed: "Show map" on event pages showed "Access blocked" instead of the OpenStreetMap map in Chrome and Firefox.
-
-= 1.5.0 =
-* New: a map on event pages, from OpenStreetMap. It loads only after a visitor clicks "Show map".
-* New: links to the previous and next event on event pages.
-* New: a "Go to date" field above the calendar.
-* New: the Upcoming Events list can show a repeating event once, with its next date and how it repeats.
-* Fixed: on a shared database server, another site's import could block yours.
-* Fixed: the calendar's arrows pointed the wrong way in right-to-left languages.
+= 1.5.2 =
+* Fixed: your own page at /events/, and pages under it, now open instead of the events list or "Page not found".
+* Fixed: an event that starts and ends at the same time shows one time.
+* Lists and the Day view show the start of an event's description when it has no excerpt.
+* The calendar writes the month first when your site's date format does.
+* Classic themes show an event's categories on its page. The Event Details block has a setting for it.
 
 Older versions and changes for developers are in changelog.txt.
 
 == Upgrade Notice ==
 
-= 1.5.1 =
-Fixes the venue map: OpenStreetMap blocked it in Chrome and Firefox. If you use a page cache, empty it after the update.
-
-= 1.5.0 =
-New: venue map on click, links between events, "Go to date", and repeating events shown once. Your calendars and lists stay as they are. If you use a page cache, empty it after the update.
+= 1.5.2 =
+If you have a page of your own at /events/, it now shows there instead of Datelark's list. Lists show the start of the description when an event has no excerpt. If you use a page cache, empty it after the update.

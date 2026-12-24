@@ -36,7 +36,7 @@ If your theme has its own template for events (named `single-datelark_event`), t
 
 Classic themes keep their own page layouts. Datelark adds:
 
-- the event details (date, venue, cost, calendar buttons…) **above the content** of each event page,
+- the event details (date, venue, cost, categories from 1.5.2, calendar buttons…) **above the content** of each event page,
 - links to the previous and next event **below the content** (from 1.5),
 - the event date to each excerpt in lists,
 - small stylesheets for those parts.

@@ -397,4 +397,14 @@ class CalendarTest extends TestCase {
 		$this->go_to( home_url( '/events/bake-sale/2027-03-10/?datelark_ics=1' ) );
 		$this->assertSame( array( add_query_arg( Calendar::QUERY_VAR, '1', get_permalink( $id ) ) ), $this->redirects );
 	}
+
+	public function test_an_event_without_an_end_has_no_end_in_the_file(): void {
+		$id    = $this->event( array( '_datelark_end' => '2027-03-10 19:00:00' ) );
+		$lines = $this->lines( Calendar::ics( $id, $this->row( $id ) ) );
+		$this->assertContains( 'DTSTART:20270310T180000Z', $lines );
+		$this->assertSame( array(), preg_grep( '/^DTEND/', $lines ), 'RFC 5545: an end must be later than the start.' );
+
+		$id = $this->event( array(), array( 'post_name' => 'with-an-end' ) );
+		$this->assertContains( 'DTEND:20270310T193000Z', $this->lines( Calendar::ics( $id, $this->row( $id ) ) ) );
+	}
 }
