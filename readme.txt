@@ -5,7 +5,7 @@ Tags: events, calendar, event calendar, recurring events, ical
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.5.2
+Stable tag: 1.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -140,16 +140,16 @@ Datelark's code is free software under the GPL. The Datelark name and logo are t
 
 == Changelog ==
 
-= 1.5.2 =
-* Fixed: your own page at /events/, and pages under it, now open instead of the events list or "Page not found".
-* Fixed: an event that starts and ends at the same time shows one time.
-* Lists and the Day view show the start of an event's description when it has no excerpt.
-* The calendar writes the month first when your site's date format does.
-* Classic themes show an event's categories on its page. The Event Details block has a setting for it.
+= 1.6.0 =
+* New: "Show day numbers and month headings" in the Upcoming Events block, for the List layout. It is off unless you turn it on.
+* Fixed: the Twenty Twenty-One theme stretched event images in the list.
 
 Older versions and changes for developers are in changelog.txt.
 
 == Upgrade Notice ==
+
+= 1.6.0 =
+New: day numbers and month headings for the Upcoming Events list, off unless you turn them on. If you use a page cache, empty it after the update.
 
 = 1.5.2 =
 If you have a page of your own at /events/, it now shows there instead of Datelark's list. Lists show the start of the description when an event has no excerpt. If you use a page cache, empty it after the update.

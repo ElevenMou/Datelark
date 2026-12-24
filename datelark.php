@@ -3,7 +3,7 @@
  * Plugin Name:       Datelark
  * Plugin URI:        https://github.com/ElevenMou/Datelark
  * Description:       A light, block-editor-first events calendar with recurring events, month and list blocks, and calendar export.
- * Version:           1.5.2
+ * Version:           1.6.0
  * Requires at least: 6.9
  * Requires PHP:      8.1
  * Author:            Moussa Saidi
@@ -16,7 +16,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'DATELARK_VERSION', '1.5.2' );
+define( 'DATELARK_VERSION', '1.6.0' );
 define( 'DATELARK_FILE', __FILE__ );
 define( 'DATELARK_DIR', plugin_dir_path( __FILE__ ) );
 define( 'DATELARK_URL', plugin_dir_url( __FILE__ ) );

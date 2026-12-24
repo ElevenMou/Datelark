@@ -7,6 +7,13 @@ sidebar:
 
 ## Datelark (free)
 
+### 1.6.0
+
+- **New:** the Upcoming Events block can show [day numbers and month headings](/docs/display/upcoming-block/#day-numbers-and-month-headings) in the List layout, like a wall calendar. It is off unless you turn it on.
+- **Fixed:** the Twenty Twenty-One theme stretched event images in the list.
+
+If you use a page cache, empty it after the update.
+
 ### 1.5.2
 
 - **Fixed:** a page of your own at [`/events/`](/docs/display/addresses/#if-events-is-already-used) opens there. Datelark's list used to take its place. If you have such a page and want the list back, change the page's address.
