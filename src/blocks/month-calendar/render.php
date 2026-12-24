@@ -320,7 +320,8 @@ $datelark_nav = static function ( string $which, ?string $href, string $label ) 
 		. ' data-wp-bind--href="' . $datelark_path . $which . '" data-wp-bind--aria-disabled="' . $datelark_path . $which . 'Off"'
 		. ' data-wp-on--click="actions.go" data-wp-on--mouseenter="actions.prefetch" data-wp-on--focus="actions.prefetch"';
 	$attrs .= null !== $href ? ' href="' . esc_url( $href ) . '"' : ' aria-disabled="true"';
-	$arrow  = 'prev' === $which ? '&lsaquo;' : '&rsaquo;';
+	// Browsers mirror these two characters in right-to-left text themselves.
+	$arrow = 'prev' === $which ? '&lsaquo;' : '&rsaquo;';
 	return '<a ' . $attrs . '><span class="datelark-month__arrow" aria-hidden="true">' . $arrow . '</span>'
 		. '<span class="datelark-sr" data-wp-text="' . $datelark_path . $which . 'Label">' . esc_html( $label ) . '</span></a>';
 };

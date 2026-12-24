@@ -146,8 +146,9 @@ Datelark's code is free software under the GPL. The Datelark name and logo are t
 * New: a "Go to date" field above the calendar.
 * New: the Upcoming Events list can show a repeating event once, with its next date and how it repeats.
 * Fixed: on a shared database server, another site's import could block yours.
+* Fixed: the calendar's arrows pointed the wrong way in right-to-left languages.
 
-Calendars and lists you already use stay as they are. Older versions and changes for developers are in changelog.txt.
+Older versions and changes for developers are in changelog.txt.
 
 == Upgrade Notice ==
 

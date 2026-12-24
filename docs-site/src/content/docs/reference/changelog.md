@@ -16,6 +16,7 @@ sidebar:
 - The [events page](/docs/getting-started/events-page/) and category pages say how an event repeats.
 - [**Get directions**](/docs/display/details-block/) also shows for a venue with a map position but no address.
 - **Fixed:** two sites on the same database server with the same table prefix could block each other's imports, and slow down saving an event.
+- **Fixed:** in right-to-left languages such as Arabic, the arrows above the Event Calendar pointed the wrong way.
 
 ### 1.4.2
 

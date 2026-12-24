@@ -55,11 +55,6 @@
 		order: -1;
 	}
 
-	&__arrow:dir(rtl) {
-		display: inline-block;
-		transform: scaleX(-1);
-	}
-
 	&__views {
 		display: flex;
 		// An add-on can add views: more than a phone has room for in one row.
