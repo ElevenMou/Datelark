@@ -537,18 +537,14 @@ final class ImportCopies {
 	 * Takes the import lock. Every importer shares it, so two batches never run at once.
 	 */
 	public static function lock(): bool {
-		global $wpdb;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		return (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', $wpdb->prefix . 'datelark_import' ) );
+		return Lock::take( 'import' );
 	}
 
 	/**
 	 * Releases the import lock.
 	 */
 	public static function unlock(): void {
-		global $wpdb;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $wpdb->prefix . 'datelark_import' ) );
+		Lock::release( 'import' );
 	}
 
 	/**

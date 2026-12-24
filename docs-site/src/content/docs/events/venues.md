@@ -57,6 +57,8 @@ Give a venue a map position once, and every event held there gets a **Show map**
 
 You can also type the numbers yourself, latitude first, with a point for decimals: *33.5931, -7.6203*.
 
+![The Map position field, below the phone and website of a venue](../../../assets/screens/venue-map-position.png)
+
 - **Short links** (such as *maps.app.goo.gl*) do not hold the position. Open the short link in your browser, then copy the long address it leads to.
 - **Directions links** go from one place to another, so they are refused. Open the place itself.
 - Datelark only reads the text of the link. It never opens it.

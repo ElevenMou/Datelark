@@ -193,9 +193,8 @@ final class Occurrences {
 		$table = Installer::occurrences_table();
 
 		// One rebuild of an event at a time, so a save and the daily job can never mix their rows.
-		$lock = $wpdb->prefix . 'datelark_rebuild_' . $event_id;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$locked = (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 10)', $lock ) );
+		$lock   = 'rebuild_' . $event_id;
+		$locked = Lock::take( $lock, 10 );
 
 		// Read the event inside the lock, so the newest saved rule wins.
 		Continuation::forget();
@@ -236,8 +235,7 @@ final class Occurrences {
 		}
 
 		if ( $locked ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
+			Lock::release( $lock );
 		}
 
 		if ( $flush_cache ) {
@@ -716,7 +714,7 @@ final class Occurrences {
 		}
 		$compare = $after ? '>' : '<';
 		$order   = $after ? 'ASC' : 'DESC';
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- cached in neighbours(); the parts are fixed words and prepared conditions.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- cached in neighbours(); the parts are fixed words (< or >, ASC or DESC) and prepared conditions.
 		$nearest = $wpdb->get_var( $wpdb->prepare( "SELECT o.start_utc FROM %i o FORCE INDEX (start_utc) WHERE o.start_utc {$compare} %s AND ", Installer::occurrences_table(), $start_utc ) . self::other_public_event( $event_id ) . " ORDER BY o.start_utc {$order} LIMIT 1" );
 		return $nearest ? self::first_at( (string) $nearest, $event_id, $after, false ) : null;
 	}
@@ -735,7 +733,7 @@ final class Occurrences {
 		$compare = $after ? '>' : '<';
 		$order   = $after ? 'ASC' : 'DESC';
 		$side    = $beyond ? $wpdb->prepare( "o.event_id {$compare} %d AND ", $event_id ) : ''; // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- "<" or ">".
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- cached in neighbours(); the parts are fixed words and prepared conditions.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- cached in neighbours(); the parts are fixed words (< or >, ASC or DESC) and prepared conditions.
 		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT o.event_id, o.start_utc, o.end_utc, o.start_local, o.end_local, o.all_day FROM %i o WHERE o.start_utc = %s AND ', Installer::occurrences_table(), $start_utc ) . $side . self::other_public_event( $event_id ) . " ORDER BY o.event_id {$order} LIMIT 1" );
 		return $row ? $row : null;
 	}

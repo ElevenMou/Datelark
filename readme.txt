@@ -5,7 +5,7 @@ Tags: events, calendar, event calendar, recurring events, ical
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.4.2
+Stable tag: 1.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -140,12 +140,17 @@ Datelark's code is free software under the GPL. The Datelark name and logo are t
 
 == Changelog ==
 
-= 1.4.2 =
-* Fixed: on WordPress 6.9, 7.0 and 7.1, changing the month, day or view, or searching, emptied the calendar or list until the page was loaded again. If you use a page cache, empty it after the update.
+= 1.5.0 =
+* New: a map on event pages, from OpenStreetMap. It loads only after a visitor clicks "Show map".
+* New: links to the previous and next event on event pages.
+* New: a "Go to date" field above the calendar.
+* New: the Upcoming Events list can show a repeating event once, with its next date and how it repeats.
+* Fixed: on a shared database server, another site's import could block yours.
+* Fixed: the calendar's arrows pointed the wrong way in right-to-left languages.
 
 Older versions and changes for developers are in changelog.txt.
 
 == Upgrade Notice ==
 
-= 1.4.2 =
-Important for WordPress 6.9, 7.0 and 7.1: changing the month or searching no longer empties the calendar. If you use a page cache, empty it after the update.
+= 1.5.0 =
+New: venue map on click, links between events, "Go to date", and repeating events shown once. Your calendars and lists stay as they are. If you use a page cache, empty it after the update.

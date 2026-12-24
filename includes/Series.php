@@ -181,19 +181,15 @@ final class Series {
 	 * @return int|\WP_Error What the work returned.
 	 */
 	public static function locked( int $group, callable $work ) {
-		global $wpdb;
-
-		$lock = $wpdb->prefix . 'datelark_detach_' . $group;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$locked = (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 10)', $lock ) );
+		$lock   = 'detach_' . $group;
+		$locked = Lock::take( $lock, 10 );
 		try {
 			// Another request may have changed the group while this one waited.
 			Continuation::forget();
 			return $work();
 		} finally {
 			if ( $locked ) {
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-				$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
+				Lock::release( $lock );
 			}
 		}
 	}

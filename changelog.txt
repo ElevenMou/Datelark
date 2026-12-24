@@ -3,6 +3,17 @@ Datelark changelog
 
 Every version, newest first. readme.txt holds the current version only.
 
+= 1.5.0 =
+* New: event pages have a "Show map" link when the venue has a map position. The map comes from OpenStreetMap and loads in the page only after a visitor clicks. Set the position in the venue's details: type it, or paste a link from Google Maps or OpenStreetMap. Positions copied by the importer work at once. Developers can turn it off or use another map with the `datelark_venue_map` filter.
+* New: event pages link to the event before and the event after, by date. Block themes get them from the new Event Navigation block in the "Single event" template, and classic themes below the content. A template you changed yourself stays as it is; add the block to it if you want the links.
+* New: a "Go to date" field above the Event Calendar. It is on for new blocks and off for calendars you already use. Shortcode: `jump="yes"`.
+* New: "Show repeating events once" in the Upcoming Events block lists an event once, with its next date and how it repeats. It is off unless you turn it on. Shortcode: `repeats="once"`.
+* The events page and category pages say how an event repeats.
+* "Get directions" also shows for a venue that has a map position but no address, and leads to that position.
+* Fixed: two sites on the same database server with the same table prefix could block each other. An import then said that another step was running, and saving an event could take up to 10 seconds longer.
+* Fixed: in right-to-left languages such as Arabic, the arrows above the Event Calendar pointed the wrong way.
+* For developers: the `once` argument for occurrence queries, `Repeats::text()` and the Event Navigation block's PHP. See docs/extending.md.
+
 = 1.4.2 =
 * Fixed: on WordPress 6.9, 7.0 and 7.1, changing the month, the day or the view of the Event Calendar emptied the calendar until the page was loaded again. The same happened when searching in a calendar or in the Upcoming Events list. WordPress 7.2 was not affected.
 

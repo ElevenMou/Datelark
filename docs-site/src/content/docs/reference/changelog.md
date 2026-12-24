@@ -7,6 +7,17 @@ sidebar:
 
 ## Datelark (free)
 
+### 1.5.0
+
+- **New:** a [map on event pages](/docs/events/venues/#add-a-map), for venues with a map position. It comes from OpenStreetMap and loads only after a visitor clicks **Show map**.
+- **New:** event pages link to the [previous and next event](/docs/display/event-navigation/), by date. If you changed the *Single event* template yourself, [add the block](/docs/display/event-navigation/#add-it-to-a-template-you-changed) to it.
+- **New:** a [**Go to date**](/docs/display/calendar-block/#go-to-date) field above the Event Calendar. It is on for new blocks and off for calendars you already use.
+- **New:** the Upcoming Events block can [show repeating events once](/docs/display/upcoming-block/#repeating-events), with the next date and how the event repeats.
+- The [events page](/docs/getting-started/events-page/) and category pages say how an event repeats.
+- [**Get directions**](/docs/display/details-block/) also shows for a venue with a map position but no address.
+- **Fixed:** two sites on the same database server with the same table prefix could block each other's imports, and slow down saving an event.
+- **Fixed:** in right-to-left languages such as Arabic, the arrows above the Event Calendar pointed the wrong way.
+
 ### 1.4.2
 
 - **Fixed:** on WordPress 6.9, 7.0 and 7.1, changing the month, the day or the view of the [Event Calendar](/docs/display/calendar-block/) emptied the calendar until the page was loaded again. The same happened when searching in a calendar or in the [Upcoming Events list](/docs/display/upcoming-block/). WordPress 7.2 was not affected. If you use a page cache, empty it after the update.

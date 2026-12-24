@@ -266,6 +266,12 @@ test.describe( 'Month calendar', () => {
 					'dir',
 					'rtl'
 				);
+				// The browser mirrors the arrow characters; a flip in the styles would undo that.
+				for ( const arrow of await calendar
+					.locator( '.datelark-month__arrow' )
+					.all() ) {
+					await expect( arrow ).toHaveCSS( 'transform', 'none' );
+				}
 				await requestUtils.updateSiteSettings( { language: '' } );
 			}
 		} );

@@ -15,7 +15,7 @@ Datelark hook is registered.
 
 | Argument   | Type   | Notes                         |
 | ---------- | ------ | ----------------------------- |
-| `$version` | string | Datelark's version, `1.4.2`.  |
+| `$version` | string | Datelark's version, `1.5.0`.  |
 
 ```php
 add_action( 'datelark_loaded', function ( string $version ) {

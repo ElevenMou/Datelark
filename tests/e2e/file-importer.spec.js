@@ -66,6 +66,9 @@ test.describe( 'Import from a file', () => {
 		page,
 		requestUtils,
 	} ) => {
+		// Listen for file choosers from the start: Playwright misses one that opens
+		// at the moment it begins to listen.
+		page.on( 'filechooser', () => {} );
 		await page.goto( SCREEN );
 		const app = page.locator( '#datelark-file-importer' );
 		const status = app.getByRole( 'status' );
