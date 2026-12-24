@@ -52,6 +52,8 @@ The **List** layout is the one in the picture at the top of this page.
 
 Turn on **Show day numbers and month headings** and the **List** layout looks more like a wall calendar. The events are grouped under a heading for each month, such as *January 2027*, and each event has its weekday and day number beside it, such as *Mon 28*. The full date stays in the entry.
 
+![The Upcoming Events block with day numbers: events under the headings January 2027 and February 2027, each with its weekday and day number on the left](../../../assets/screens/upcoming-day-numbers.png)
+
 An event that is already under way shows today's day and goes under the current month.
 
 ## What it lists

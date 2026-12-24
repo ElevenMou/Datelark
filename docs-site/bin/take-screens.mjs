@@ -287,6 +287,15 @@ const visitor = {
 			page.locator( '.entry-content' )
 		);
 	},
+	'upcoming-day-numbers': async ( page, site ) => {
+		await page.goto( site.dayNumbers );
+		await saveAround(
+			page,
+			'upcoming-day-numbers',
+			page.locator( 'h1' ).first(),
+			page.locator( '.entry-content' )
+		);
+	},
 	'featured-list': async ( page, site ) => {
 		await page.goto( site.featured );
 		await saveAround(

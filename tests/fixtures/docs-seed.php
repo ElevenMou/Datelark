@@ -269,11 +269,25 @@ $datelark_summary = datelark_docs_event(
 	(string) ( $datelark_pattern['content'] ?? '' )
 );
 
+// One family event in the following month, so a list of them has two month headings.
+$datelark_next = new DateTimeImmutable( $datelark_month . '-01 +1 month', new DateTimeZone( 'UTC' ) );
+datelark_docs_event(
+	'Half-Term Puppet Show',
+	array(
+		'_datelark_start'    => $datelark_next->format( 'Y-m' ) . '-17 14:00:00',
+		'_datelark_end'      => $datelark_next->format( 'Y-m' ) . '-17 15:00:00',
+		'_datelark_venue_id' => $datelark_venues['hall'],
+		'_datelark_cost'     => '£4',
+	),
+	$datelark_cats['Family']
+);
+
 $datelark_extra = array();
 foreach ( array(
 	'compact-list'     => array( 'Coming up', '{"count":5,"layout":"compact","showSubscribe":false}' ),
 	'summary-list'     => array( 'This month in short', '{"count":10,"layout":"summary","showSubscribe":false}' ),
 	'featured-list'    => array( 'Highlights', '{"count":3,"layout":"compact","onlyFeatured":true,"showSubscribe":false}' ),
+	'day-numbers-list' => array( 'Family events', sprintf( '{"count":5,"categories":[%d],"showDayNumbers":true,"showExcerpt":false,"showSubscribe":false}', $datelark_cats['Family'] ) ),
 	'cancelled-events' => array( 'All events', '{"count":8,"showSubscribe":false}' ),
 ) as $datelark_slug => $datelark_page ) {
 	$datelark_extra[ $datelark_slug ] = (int) wp_insert_post(
@@ -300,6 +314,7 @@ WP_CLI::log(
 			'compact'      => get_permalink( $datelark_extra['compact-list'] ),
 			'summary'      => get_permalink( $datelark_extra['summary-list'] ),
 			'featured'     => get_permalink( $datelark_extra['featured-list'] ),
+			'dayNumbers'   => get_permalink( $datelark_extra['day-numbers-list'] ),
 			'list'         => get_permalink( $datelark_extra['cancelled-events'] ),
 			'fair'         => $datelark_fair,
 			'fairUrl'      => get_permalink( $datelark_fair ),

@@ -30,7 +30,7 @@
 		"description": "Move your WordPress events from The Events Calendar to another plugin: what to check first, the steps with Datelark, what is not copied, and how to go back.",
 		"image": "https://datelark.moussasaidi.dev/assets/social.png",
 		"datePublished": "2026-12-23",
-		"dateModified": "2026-12-23",
+		"dateModified": "2026-12-24",
 		"mainEntityOfPage": "https://datelark.moussasaidi.dev/move-from-the-events-calendar.html",
 		"author": {
 			"@type": "Person",
@@ -82,7 +82,7 @@
 				<div>
 					<h1>How to move from The Events Calendar</h1>
 					<p class="lead">You can keep your events, your old links and a way back. Here is what to ask of any new plugin, then the steps with Datelark.</p>
-					<p class="small">By Moussa Saidi, who makes Datelark. Last checked 23 December 2026, with Datelark 1.4.1.</p>
+					<p class="small">By Moussa Saidi, who makes Datelark. Last checked 24 December 2026, with Datelark 1.7.0.</p>
 				</div>
 				<img class="lark" src="assets/lark.svg" width="1430" height="1070" alt="">
 			</div>
@@ -108,7 +108,7 @@
 				<li><strong>Import.</strong> If the connection drops, you can continue where it stopped.</li>
 				<li><strong>Compare.</strong> Open a few events and one repeating series, and check their dates. If you add events to the old calendar in the meantime, run the import again.</li>
 				<li><strong>Change the pages on the importer's list.</strong> It tells you which pages keep working and which need a Datelark block.</li>
-				<li><strong>Turn The Events Calendar off.</strong> Datelark now answers at <code>/events/</code>. Try an old event link, and empty your page cache if you use one.</li>
+				<li><strong>Turn The Events Calendar off.</strong> Datelark now answers at <code>/events/</code>, unless you have a page of your own there. Try an old event link, and empty your page cache if you use one.</li>
 			</ol>
 			<figure class="wide">
 				<img src="assets/shots/dry-run.webp" width="1622" height="730" loading="lazy" alt="Result of a dry run: Nothing was written. One venue, one organizer and 48 events would be new copies, with an Import now button.">
@@ -126,6 +126,7 @@
 					<tbody>
 						<tr><th scope="row">Events, pictures, venues, organizers, categories, tags</th><td>Copied</td></tr>
 						<tr><th scope="row">Repeating series from the paid version</th><td>One repeating event if the pattern matches the stored dates. If not, all its dates are copied one by one, up to 1,000. The report says which</td></tr>
+						<tr><th scope="row">Events with several venues, from the paid version</th><td>The first venue is kept. A line at the end of the event's text names the others, and the report lists the event</td></tr>
 						<tr><th scope="row">Search titles and descriptions from Yoast SEO or Rank Math</th><td>Copied</td></tr>
 						<tr><th scope="row">Links to old event pages</th><td>Lead to the new pages, with a permanent redirect</td></tr>
 						<tr><th scope="row">Calendar subscriptions</th><td>Continue with Datelark's feed</td></tr>
