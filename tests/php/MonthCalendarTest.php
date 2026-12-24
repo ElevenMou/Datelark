@@ -113,9 +113,10 @@ class MonthCalendarTest extends TestCase {
 
 		$this->assertSame( array( '2027-02-03', '2027-02-04', '2027-02-05' ), array_keys( $days ) );
 		$this->assertTrue( $days['2027-02-03'][0]['first'] );
-		$this->assertFalse( $days['2027-02-04'][0]['first'] );
-		// The long event comes before the one-hour event on the day they share.
-		$this->assertSame( 1, $days['2027-02-04'][0]['row']->id );
+		// Running on from the day before, the long event goes below that day's own event.
+		$this->assertSame( 2, $days['2027-02-04'][0]['row']->id );
+		$this->assertSame( 1, $days['2027-02-04'][1]['row']->id );
+		$this->assertFalse( $days['2027-02-04'][1]['first'] );
 		$this->assertTrue( $days['2027-02-05'][0]['last'] );
 	}
 
@@ -352,5 +353,82 @@ class MonthCalendarTest extends TestCase {
 		$this->assertEqualsWithDelta( 21.0, Colors::contrast( '#000000', '#ffffff' ), 0.001 );
 		$this->assertSame( '', Colors::sanitize( 'red' ) );
 		$this->assertSame( '#abcdef', Colors::sanitize( '#ABCDEF' ) );
+	}
+
+	public function test_a_day_starts_with_what_is_new_and_ends_with_what_runs_on(): void {
+		$this->event( 'Two-week sale', '2027-02-01 00:00:00', '2027-02-14 23:59:59', array( '_datelark_all_day' => true ) );
+		$this->event( 'Morning class', '2027-02-08 09:00:00', '2027-02-08 10:00:00' );
+		$this->event( 'New retreat', '2027-02-08 12:00:00', '2027-02-10 12:00:00' );
+		$html = $this->render( array( 'maxPerDay' => 2 ) );
+		preg_match( '#<td[^>]*data-wp-context=\'{"day":"2027-02-08"}\'.*?</td>#s', $html, $cell );
+		$this->assertMatchesRegularExpression( '#New retreat.*Morning class.*\+1 more#s', $cell[0] );
+		$this->assertStringNotContainsString( 'Two-week sale', $cell[0] );
+	}
+
+	/**
+	 * The chosen days in the markup: grid cells first, then days of the list.
+	 *
+	 * @param string $html Markup.
+	 * @return string[]
+	 */
+	private function picked( string $html ): array {
+		$days = array();
+		$tags = new \WP_HTML_Tag_Processor( $html );
+		while ( $tags->next_tag( array( 'class_name' => 'is-picked' ) ) ) {
+			$days[] = $tags->get_tag() . ' ' . json_decode( (string) $tags->get_attribute( 'data-wp-context' ), true )['day'];
+		}
+		return $days;
+	}
+
+	public function test_phone_view_opens_on_today_or_the_next_day_with_events(): void {
+		$this->event( 'Early', '2027-02-02 10:00:00', '2027-02-02 11:00:00' );
+		$this->event( 'Later', '2027-02-20 10:00:00', '2027-02-20 11:00:00' );
+		$this->event( 'March', '2027-03-05 10:00:00', '2027-03-05 11:00:00' );
+		$this->event( 'January', '2027-01-12 10:00:00', '2027-01-12 11:00:00' );
+		// Today, 10 February, has no events.
+		$this->assertSame( array( 'TD 2027-02-20', 'LI 2027-02-20' ), $this->picked( $this->render() ) );
+
+		$this->event( 'Today', '2027-02-10 18:00:00', '2027-02-10 19:00:00' );
+		$this->assertSame( array( 'TD 2027-02-10', 'LI 2027-02-10' ), $this->picked( $this->render() ) );
+
+		// Another month opens on its first day with events, ahead or past.
+		$_GET['datelark_month_cal'] = '2027-03';
+		$this->assertSame( array( 'TD 2027-03-05', 'LI 2027-03-05' ), $this->picked( $this->render() ) );
+		$_GET['datelark_month_cal'] = '2027-01';
+		$this->assertSame( array( 'TD 2027-01-12', 'LI 2027-01-12' ), $this->picked( $this->render() ) );
+	}
+
+	public function test_phone_view_with_nothing_ahead_opens_on_the_first_day_with_events(): void {
+		$this->event( 'Early', '2027-02-02 10:00:00', '2027-02-02 11:00:00' );
+		$this->event( 'Also early', '2027-02-04 10:00:00', '2027-02-04 11:00:00' );
+		$this->assertSame( array( 'TD 2027-02-02', 'LI 2027-02-02' ), $this->picked( $this->render() ) );
+	}
+
+	public function test_month_list_holds_the_faded_days_but_the_list_view_does_not(): void {
+		update_option( 'start_of_week', 0 ); // The grid runs to 6 March.
+		$this->event( 'In March', '2027-03-03 10:00:00', '2027-03-03 11:00:00' );
+		$html = $this->render();
+		$this->assertStringContainsString( 'id="datelark-cal-2027-03-03"', $html );
+		$this->assertSame( array(), $this->picked( $html ), 'An empty month opens on no day.' );
+		$this->assertSame( 1, substr_count( $html, 'No events in February 2027.' ) );
+
+		$_GET['datelark_view_cal'] = 'list';
+		$html                      = $this->render();
+		$this->assertStringNotContainsString( 'In March', $html );
+		$this->assertStringContainsString( 'No events in February 2027.', $html );
+	}
+
+	public function test_day_numbers_lead_to_the_list_when_the_day_view_is_off(): void {
+		$this->event( 'Talk', '2027-02-12 10:00:00', '2027-02-12 11:00:00' );
+		$html = $this->render( array( 'views' => array( 'month', 'list' ) ) );
+		$this->assertSame( 1, preg_match_all( '#<a class="datelark-month__date" href="([^"]+)"[^>]*aria-label="([^"]+)"#', $html, $links ) );
+		$this->assertStringEndsWith( 'datelark_view_cal=list#datelark-cal-2027-02-12', html_entity_decode( $links[1][0] ) );
+		$this->assertStringContainsString( '1 event', $links[2][0] );
+
+		// A faded day leads to its own month, where the list holds it.
+		update_option( 'start_of_week', 0 );
+		$this->event( 'In March', '2027-03-03 10:00:00', '2027-03-03 11:00:00' );
+		$html = html_entity_decode( $this->render( array( 'views' => array( 'month', 'list' ) ) ) );
+		$this->assertMatchesRegularExpression( '~datelark_month_cal=2027-03&datelark_view_cal=list#datelark-cal-2027-03-03~', $html );
 	}
 }

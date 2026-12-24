@@ -407,14 +407,28 @@ final class Month {
 			usort(
 				$entries,
 				static function ( array $a, array $b ): int {
-					return array( $a['long'] ? 0 : 1, $a['row']->start_local, (int) $a['row']->id )
-						<=> array( $b['long'] ? 0 : 1, $b['row']->start_local, (int) $b['row']->id );
+					return array( self::rank( $a ), $a['row']->start_local, (int) $a['row']->id )
+						<=> array( self::rank( $b ), $b['row']->start_local, (int) $b['row']->id );
 				}
 			);
 		}
 		unset( $entries );
 		ksort( $days );
 		return $days;
+	}
+
+	/**
+	 * Where an entry goes in its day: all-day and long events that start that
+	 * day, then the day's timed events, then events running on from an earlier
+	 * day, so a sale of two weeks never hides what is new that day.
+	 *
+	 * @param array<string, mixed> $entry Placed entry.
+	 */
+	private static function rank( array $entry ): int {
+		if ( ! $entry['first'] ) {
+			return 2;
+		}
+		return $entry['long'] ? 0 : 1;
 	}
 
 	/**

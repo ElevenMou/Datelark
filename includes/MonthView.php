@@ -169,8 +169,10 @@ final class MonthView {
 		}
 
 		$number = esc_html( (string) (int) substr( $day, 8, 2 ) );
-		if ( ! empty( $this->c['day_links'] ) ) {
-			// The day number opens the day view; its name says how busy the day is.
+		if ( $entries || ! empty( $this->c['day_links'] ) ) {
+			// The day number opens the day view, or the day in the list where that
+			// view is off (render.php decides); on a phone it shows the day's
+			// events below the grid. Its name says how busy the day is.
 			$label = $entries
 				? sprintf(
 					/* translators: 1: a day such as "Tuesday 2 February", 2: number of events. */
@@ -183,13 +185,13 @@ final class MonthView {
 					__( '%s, no events', 'datelark' ),
 					self::day_label( $day )
 				);
-			$date = '<a class="datelark-month__date" href="' . esc_url( DayView::token( $day ) ) . '" rel="nofollow" aria-label="' . esc_attr( $label ) . '" data-wp-on--click="actions.go">'
+			$date = '<a class="datelark-month__date" href="' . esc_url( DayView::token( $day ) ) . '" rel="nofollow" aria-label="' . esc_attr( $label ) . '" data-wp-on--click="actions.pick">'
 				. '<span aria-hidden="true">' . $number . '</span></a>';
 		} else {
 			$date = '<span class="datelark-month__date"><span aria-hidden="true">' . $number . '</span>'
 				. '<span class="datelark-sr">' . esc_html( self::day_label( $day ) ) . '</span></span>';
 		}
-		$out = '<td class="' . esc_attr( implode( ' ', $classes ) ) . '"' . $current . '>' . $date;
+		$out = '<td class="' . esc_attr( implode( ' ', $classes ) ) . '"' . $current . self::day_directives( $day ) . '>' . $date;
 
 		if ( $entries ) {
 			$shown = array_slice( $entries, 0, $this->c['max'] );
@@ -209,7 +211,7 @@ final class MonthView {
 				);
 				/* translators: %d: number of events not shown. */
 				$more = sprintf( __( '+%d more', 'datelark' ), $hidden );
-				$out .= '<a class="datelark-month__more" href="' . esc_url( $this->c['list_url'] . '#' . $this->day_anchor( $day ) ) . '" rel="nofollow" aria-label="' . esc_attr( $label ) . '" data-wp-on--click="actions.go">'
+				$out .= '<a class="datelark-month__more" href="' . esc_url( $this->c['list_url'] . '#' . self::day_anchor( $this->c['id'], $day ) ) . '" rel="nofollow" aria-label="' . esc_attr( $label ) . '" data-wp-on--click="actions.go">'
 					. esc_html( $more ) . '</a>';
 			}
 		}
@@ -266,25 +268,77 @@ final class MonthView {
 	}
 
 	/**
-	 * The month as an agenda: a heading for each day with events.
+	 * The month view: the grid, and the list that shows one day of it below the
+	 * grid on narrow screens. The key makes a new month, or a new search, start
+	 * on its own day instead of keeping the day chosen before.
+	 *
+	 * @param string $term What the visitor searched for, or ''.
 	 */
-	public function agenda(): string {
+	public function month( string $term = '' ): string {
+		$context = array(
+			'picked' => $this->opening_day(),
+			'note'   => '',
+		);
+		return '<div data-wp-key="' . esc_attr( $this->c['month']->format( 'Y-m' ) . ' ' . $term ) . '" ' . wp_interactivity_data_wp_context( $context ) . '>'
+			. $this->grid() . $this->agenda( true ) . '</div>';
+	}
+
+	/**
+	 * The day whose events a phone shows first: today or the next day of the
+	 * month with events, else the month's first day with events, else ''.
+	 */
+	private function opening_day(): string {
+		$month = $this->c['month']->format( 'Y-m' );
+		$days  = array_filter( array_keys( $this->c['days'] ), static fn( $day ) => str_starts_with( (string) $day, $month ) );
+		$ahead = array_filter( $days, fn( $day ) => $day >= $this->c['today'] );
+		return (string) ( $ahead ? reset( $ahead ) : reset( $days ) );
+	}
+
+	/**
+	 * What ties a grid cell and its day in the list to the chosen day.
+	 *
+	 * @param string $day Y-m-d.
+	 */
+	private static function day_directives( string $day ): string {
+		return ' ' . wp_interactivity_data_wp_context( array( 'day' => $day ) ) . ' data-wp-class--is-picked="state.isPicked"';
+	}
+
+	/**
+	 * Whether the element being rendered belongs to the chosen day. The server's
+	 * side of `state.isPicked` in view.js: without it WordPress would drop the mark.
+	 */
+	public static function is_picked(): bool {
+		$context = wp_interactivity_get_context();
+		return isset( $context['day'], $context['picked'] ) && $context['day'] === $context['picked'];
+	}
+
+	/**
+	 * The month as an agenda: a heading for each day with events.
+	 *
+	 * @param bool $below_grid Whether it goes below the grid: then every day of the grid is in it.
+	 */
+	public function agenda( bool $below_grid = false ): string {
 		$first = $this->c['month']->format( 'Y-m-d' );
 		$after = $this->c['month']->modify( 'first day of next month' )->format( 'Y-m-d' );
 		$out   = '';
 		foreach ( $this->c['days'] as $day => $entries ) {
-			if ( $day < $first || $day >= $after ) {
+			if ( ! $below_grid && ( $day < $first || $day >= $after ) ) {
 				continue;
 			}
 			$current = $day === $this->c['today'] ? ' aria-current="date"' : '';
-			$out    .= '<li class="datelark-month__list-day"' . $current . '>'
-				. '<h3 class="datelark-month__list-date" id="' . esc_attr( $this->day_anchor( $day ) ) . '" tabindex="-1">' . esc_html( self::day_label( $day ) ) . '</h3><ul class="datelark-month__list-events">';
+			$out    .= '<li class="datelark-month__list-day"' . $current . ( $below_grid ? self::day_directives( $day ) : '' ) . '>'
+				. '<h3 class="datelark-month__list-date" id="' . esc_attr( self::day_anchor( $this->c['id'], $day ) ) . '" tabindex="-1">' . esc_html( self::day_label( $day ) ) . '</h3><ul class="datelark-month__list-events">';
 			foreach ( $entries as $entry ) {
 				$out .= $this->list_event( $entry );
 			}
 			$out .= '</ul></li>';
 		}
 
+		if ( $below_grid ) {
+			// The note names a chosen day that has no events.
+			return '<div class="datelark-month__list"><p class="datelark-month__list-date" tabindex="-1" hidden data-wp-bind--hidden="!context.note" data-wp-text="context.note"></p>'
+				. ( '' === $out ? '' : '<ul class="datelark-month__list-days">' . $out . '</ul>' ) . '</div>';
+		}
 		if ( '' === $out ) {
 			return '<div class="datelark-month__list"><p class="datelark-month__empty">' . $this->empty_html() . '</p></div>';
 		}
@@ -417,10 +471,11 @@ final class MonthView {
 	/**
 	 * The ID of a day's heading in the list, the target of "+2 more".
 	 *
+	 * @param string $id  Calendar ID, or ''.
 	 * @param string $day Y-m-d.
 	 */
-	private function day_anchor( string $day ): string {
-		return 'datelark-' . ( '' !== $this->c['id'] ? $this->c['id'] . '-' : '' ) . $day;
+	public static function day_anchor( string $id, string $day ): string {
+		return 'datelark-' . ( '' !== $id ? $id . '-' : '' ) . $day;
 	}
 
 	/**

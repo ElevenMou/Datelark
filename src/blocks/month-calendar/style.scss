@@ -109,12 +109,7 @@
 
 		th,
 		td {
-			border: 1px solid rgba(127, 127, 127, 0.3);
-
-			// Follows the text color where supported, so dark themes get light lines.
-			@supports (color: color-mix(in srgb, red, red)) {
-				border-color: color-mix(in srgb, currentcolor 25%, transparent);
-			}
+			border: 1px solid color-mix(in srgb, currentcolor 25%, transparent);
 			vertical-align: top;
 			padding: 0.35em;
 		}
@@ -156,7 +151,10 @@
 
 	&__events,
 	&__list-days,
-	&__list-events {
+	&__list-events,
+	.datelark-day__events,
+	.datelark-summary__days,
+	.datelark-summary__events {
 		list-style: none;
 		margin: 0;
 		padding: 0;
@@ -193,7 +191,8 @@
 		font-size: 0.85em;
 	}
 
-	.is-cancelled &__name {
+	// The shared rules here also dress the day and summary views below.
+	.is-cancelled :is(.datelark-month__name, .datelark-day__name, .datelark-summary__name) {
 		text-decoration: line-through;
 	}
 
@@ -201,7 +200,7 @@
 		font-size: 0.8em;
 	}
 
-	// Month view carries the list for narrow screens only.
+	// Month view carries the list for narrow screens only, where it shows one day.
 	&.is-view-month &__list {
 		display: none;
 	}
@@ -221,21 +220,56 @@
 	}
 
 	&__venue,
-	&__cats {
+	&__cats,
+	.datelark-day__venue,
+	.datelark-day__cats {
 		display: block;
 		font-size: 0.9em;
 		opacity: 0.85;
 	}
 
+	// On a phone the month is a small grid: a dot marks a day with events, and
+	// the list below shows the chosen day only.
 	@container (max-width: 600px) {
 
-		&.is-view-month &__grid,
-		&.is-view-month &__grid-note {
+		&__events,
+		&__more,
+		&.is-view-month &__list-day:not(.is-picked) {
 			display: none;
 		}
 
 		&.is-view-month &__list {
 			display: block;
+		}
+
+		&__grid td {
+			height: auto;
+			padding: 0;
+			text-align: center;
+		}
+
+		&__grid &__date.datelark-month__date {
+			display: grid;
+			place-content: center;
+			min-height: 2.75rem;
+			font-size: 1em;
+		}
+
+		// Every day has room for the dot, so all numbers sit on one line.
+		&__date::after {
+			content: "";
+			width: 0.35em;
+			height: 0.35em;
+			margin: 0.15em auto 0;
+			border-radius: 50%;
+		}
+
+		.has-events &__date::after {
+			background: currentcolor;
+		}
+
+		&__day.is-picked {
+			box-shadow: inset 0 0 0 2px;
 		}
 	}
 
@@ -244,11 +278,7 @@
 		display: flex;
 		gap: 0.75em;
 		padding-block: 0.6em;
-		border-block-end: 1px solid rgba(127, 127, 127, 0.3);
-
-		@supports (color: color-mix(in srgb, red, red)) {
-			border-block-end-color: color-mix(in srgb, currentcolor 25%, transparent);
-		}
+		border-block-end: 1px solid color-mix(in srgb, currentcolor 25%, transparent);
 
 		&:last-child {
 			border-block-end: 0;
@@ -257,10 +287,6 @@
 		&.has-color {
 			border-inline-start: 0.25em solid var(--datelark-cat);
 			padding-inline-start: 0.5em;
-		}
-
-		&.is-cancelled .datelark-day__name {
-			text-decoration: line-through;
 		}
 	}
 
@@ -291,27 +317,12 @@
 		font-weight: 600;
 	}
 
-	.datelark-day__venue,
-	.datelark-day__cats {
-		display: block;
-		font-size: 0.9em;
-		opacity: 0.85;
-	}
-
 	.datelark-day__excerpt {
 		margin: 0.25em 0 0;
 		font-size: 0.9em;
 	}
 
-	// Summary view, and the day view's list.
-	.datelark-day__events,
-	.datelark-summary__days,
-	.datelark-summary__events {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-	}
-
+	// Summary view.
 	.datelark-summary__day {
 		display: flex;
 		gap: 0.75em;
@@ -353,9 +364,5 @@
 		min-width: 4.5em;
 		font-weight: 600;
 		font-size: 0.9em;
-	}
-
-	.is-cancelled .datelark-summary__name {
-		text-decoration: line-through;
 	}
 }
