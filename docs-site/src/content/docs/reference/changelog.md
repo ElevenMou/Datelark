@@ -68,6 +68,10 @@ First public release: events, venues, organizers and categories; repeating event
 
 ## Datelark Pro
 
+### 1.0.4
+
+- **Fixed:** on WordPress 6.9, 7.0 and 7.1, going to another week in the [Week view](/docs/pro/week-view/) emptied it until the page was loaded again, and the [filter bar](/docs/pro/filter-bar/) lost its line with the number of matching events. WordPress 7.2 was not affected. Update the free Datelark to 1.4.2 too, which fixes the same in the other calendar views and lists. If you use a page cache, empty it after the update.
+
 ### 1.0.3
 
 - **Fixed:** a visitor who made a mistake in the [Submit Event form](/docs/pro/submit-form/) got *Page not found* and lost what they had typed. The form now comes back with the problems marked, as intended. If you use a page cache, empty it after the update.
