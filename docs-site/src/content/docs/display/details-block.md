@@ -18,6 +18,7 @@ The **Event Details** block shows the practical information of an event, as a li
 | **Venue** | A published venue is chosen, with its address, a **Get directions** link (from 1.3) and a **Show map** link (from 1.5) |
 | **Venue phone** and **Venue website** (from 1.3) | They are filled in on the venue |
 | **Organizer(s)** | Published organizers are chosen |
+| **Category** (from 1.5.2) | The event has categories, each linking to its page. In classic themes, and in the block when **Show categories** is on |
 | **Cost** | Cost is filled in |
 | **Website** | Event website is filled in |
 | **Online** | Online meeting link is filled in (**Join online**) |
@@ -48,6 +49,7 @@ Under **Details settings**:
 | **Show map** (from 1.5) | Turn off to hide **Show map**. |
 | **Show venue phone** | Turn off to hide the venue's phone. |
 | **Show venue website** | Turn off to hide the venue's website. |
+| **Show categories** (from 1.5.2) | **Full** layout: adds a row with the event's categories. Off unless you turn it on, because the *Single event* template already shows them below the content. |
 | **Show "Add to calendar" links** | Turn off to hide the calendar buttons. They only appear for dates that have not ended. |
 
 ## Directions

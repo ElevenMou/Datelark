@@ -115,16 +115,11 @@ if ( $datelark_box ) {
 				$datelark_time    = $datelark_all_day
 					? __( 'All day', 'datelark' )
 					: Details::with_zone(
-						sprintf(
-							/* translators: 1: start time, 2: end time. */
-							__( '%1$s – %2$s', 'datelark' ),
-							Blocks::format_local( $datelark_row->start_local ),
-							Blocks::format_local( $datelark_row->end_local )
-						),
+						Details::time_range( $datelark_row ),
 						$datelark_id
 					);
-				$datelark_span = Details::span( $datelark_row );
-				$datelark_days = $datelark_span['end_day'] > $datelark_span['start_day'];
+				$datelark_span    = Details::span( $datelark_row );
+				$datelark_days    = $datelark_span['end_day'] > $datelark_span['start_day'];
 				// An event behind a password shows its title and date only.
 				$datelark_open  = ! post_password_required( $datelark_id );
 				$datelark_link  = Permalinks::occurrence_url( $datelark_id, $datelark_row->start_local );
@@ -176,8 +171,14 @@ if ( $datelark_box ) {
 						?>
 						<span class="datelark-list__venue"><?php echo esc_html( get_the_title( $datelark_venue_id ) ); ?></span>
 					<?php endif; ?>
-					<?php if ( $datelark_show_exc && $datelark_open && has_excerpt( $datelark_id ) ) : ?>
-						<div class="datelark-list__excerpt"><?php echo wp_kses_post( wpautop( get_the_excerpt( $datelark_id ) ) ); ?></div>
+					<?php
+					if ( $datelark_show_exc && $datelark_open ) :
+						// Without an excerpt typed by hand, the start of the description.
+						$datelark_text = wpautop( has_excerpt( $datelark_id ) ? get_the_excerpt( $datelark_id ) : esc_html( Details::opening_text( $datelark_id ) ) );
+						if ( '' !== $datelark_text ) :
+							?>
+						<div class="datelark-list__excerpt"><?php echo wp_kses_post( $datelark_text ); ?></div>
+						<?php endif; ?>
 					<?php endif; ?>
 				</li>
 			<?php endforeach; ?>

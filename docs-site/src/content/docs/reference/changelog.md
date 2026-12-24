@@ -7,6 +7,17 @@ sidebar:
 
 ## Datelark (free)
 
+### 1.5.2
+
+- **Fixed:** a page of your own at [`/events/`](/docs/display/addresses/#if-events-is-already-used) opens there. Datelark's list used to take its place. If you have such a page and want the list back, change the page's address.
+- **Fixed:** pages under it, such as `/events/hall-rental/`, open instead of *Page not found*.
+- **Fixed:** an event that [starts and ends at the same time](/docs/events/dates-and-times/#events-without-an-end-time) shows one time.
+- The [Upcoming Events](/docs/display/upcoming-block/) list and the [Day view](/docs/display/calendar-views/#day) show the start of the description of an event without an excerpt. **Show excerpt** turns it off in the list.
+- The [calendar](/docs/display/calendar-views/) writes the month first when your site's date format does, such as *Wednesday, February 3*.
+- Classic themes show an event's categories on its page. The [Event Details block](/docs/display/details-block/) has a **Show categories** setting.
+
+If you use a page cache, empty it after the update.
+
 ### 1.5.1
 
 - **Fixed:** in Chrome and Firefox, the [map on event pages](/docs/events/venues/#add-a-map) showed *Access blocked* instead of the map. If you use a page cache, empty it after the update.

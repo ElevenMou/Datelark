@@ -90,7 +90,7 @@ class DayViewTest extends TestCase {
 
 		$this->event( 'Only event', '2027-02-12 10:00:00', '2027-02-12 11:00:00' );
 		$html = $this->render_day( '2031-07-04' );
-		$this->assertStringContainsString( 'Sunday 28 February 2027', $html, 'A day after the last month with events is moved back.' );
+		$this->assertStringContainsString( 'Sunday, February 28, 2027', $html, 'A day after the last month with events is moved back.' );
 		$this->assertMatchesRegularExpression( '#class="datelark-month__nav is-next"[^>]*aria-disabled="true"#', $html, 'Nothing after the last allowed day.' );
 	}
 
@@ -103,22 +103,22 @@ class DayViewTest extends TestCase {
 
 		$html = $this->render_day( '2027-02-03' );
 		$this->assertStringContainsString( 'is-view-day', $html );
-		$this->assertStringContainsString( '>Wednesday 3 February 2027</h2>', $html );
+		$this->assertStringContainsString( '>Wednesday, February 3, 2027</h2>', $html );
 		$this->assertMatchesRegularExpression( '#Fair.*Morning run.*Gone.*Evening talk#s', $html );
 		$this->assertStringNotContainsString( 'Other day', $html );
 		$this->assertStringContainsString( '<span class="datelark-day__when">All day</span>', $html );
 		$this->assertMatchesRegularExpression( '#datelark-day__event is-featured.*Morning run</a> <span class="datelark-featured">Featured</span>#s', $html );
 		$this->assertStringContainsString( '<span class="datelark-month__flag">Cancelled</span>', $html );
 		$this->assertStringContainsString( 'href="' . home_url( '/events/evening-talk/' ) . '"', $html );
-		$this->assertStringContainsString( '"announce":"Now showing Wednesday 3 February"', wp_json_encode( wp_interactivity_state( 'datelark/month' ) ) );
+		$this->assertStringContainsString( '"announce":"Now showing Wednesday, February 3"', wp_json_encode( wp_interactivity_state( 'datelark/month' ) ) );
 	}
 
 	public function test_multi_day_event_shows_on_each_day_with_its_end(): void {
 		$this->event( 'Festival', '2027-02-03 18:00:00', '2027-02-05 22:00:00' );
 		$first = $this->render_day( '2027-02-03' );
-		$this->assertStringContainsString( '6:00 pm, until Friday 5 February', $first );
+		$this->assertStringContainsString( '6:00 pm, until Friday, February 5', $first );
 		$middle = $this->render_day( '2027-02-04' );
-		$this->assertStringContainsString( '<span class="datelark-day__when">until Friday 5 February</span>', $middle );
+		$this->assertStringContainsString( '<span class="datelark-day__when">until Friday, February 5</span>', $middle );
 		$this->assertStringContainsString( 'Festival', $this->render_day( '2027-02-05' ) );
 		$this->assertStringNotContainsString( 'Festival', $this->render_day( '2027-02-06' ) );
 	}
@@ -151,8 +151,8 @@ class DayViewTest extends TestCase {
 		$html = $this->render_day( '2027-02-03' );
 		$this->assertStringContainsString( 'datelark_day_cal=2027-02-02', $html );
 		$this->assertStringContainsString( 'datelark_day_cal=2027-02-04', $html );
-		$this->assertStringContainsString( 'Previous day, Tuesday 2 February', $html );
-		$this->assertStringContainsString( 'Next day, Thursday 4 February', $html );
+		$this->assertStringContainsString( 'Previous day, Tuesday, February 2', $html );
+		$this->assertStringContainsString( 'Next day, Thursday, February 4', $html );
 		$this->assertStringNotContainsString( 'datelark_month_cal', $html, 'Month and List open on this month: no month argument.' );
 		$this->event( 'March talk', '2027-03-03 19:00:00', '2027-03-03 20:00:00' );
 		$this->assertStringContainsString( 'datelark_month_cal=2027-03', $this->render_day( '2027-03-03' ), 'Month and List open on the day\'s month.' );
@@ -163,14 +163,14 @@ class DayViewTest extends TestCase {
 		$this->event( 'Later talk', '2027-02-18 19:00:00', '2027-02-18 20:00:00' );
 		$html = $this->render_day( '2027-02-11' );
 		$this->assertStringContainsString( 'No events on this day.', $html );
-		$this->assertMatchesRegularExpression( '#<p class="datelark-day__next"><a href="[^"]*datelark_day_cal=2027-02-18[^"]*"[^>]*>Next day with events: Thursday 18 February</a>#', $html );
+		$this->assertMatchesRegularExpression( '#<p class="datelark-day__next"><a href="[^"]*datelark_day_cal=2027-02-18[^"]*"[^>]*>Next day with events: Thursday, February 18</a>#', $html );
 		$this->assertStringNotContainsString( DayView::URL_TOKEN, $html );
 	}
 
 	public function test_today_has_a_short_address(): void {
 		$this->event( 'Talk', '2027-02-10 19:00:00', '2027-02-10 20:00:00' );
 		$html = $this->render_day( '' );
-		$this->assertStringContainsString( 'Wednesday 10 February 2027', $html );
+		$this->assertStringContainsString( 'Wednesday, February 10, 2027', $html );
 		$this->assertStringContainsString( 'Talk', $html );
 	}
 
@@ -179,8 +179,8 @@ class DayViewTest extends TestCase {
 		$this->event( 'Two', '2027-02-02 12:00:00', '2027-02-02 13:00:00' );
 		$this->event( 'Three', '2027-02-02 14:00:00', '2027-02-02 15:00:00' );
 		$html = do_blocks( '<!-- wp:datelark/month-calendar {"calendarId":"cal"} /-->' );
-		$this->assertMatchesRegularExpression( '#<a class="datelark-month__date" href="[^"]*datelark_view_cal=day[^"]*datelark_day_cal=2027-02-02[^"]*" rel="nofollow" aria-label="Tuesday 2 February, 3 events" data-wp-on--click="actions.go">#', $html );
-		$this->assertStringContainsString( 'aria-label="Wednesday 3 February, no events"', $html );
+		$this->assertMatchesRegularExpression( '#<a class="datelark-month__date" href="[^"]*datelark_view_cal=day[^"]*datelark_day_cal=2027-02-02[^"]*" rel="nofollow" aria-label="Tuesday, February 2, 3 events" data-wp-on--click="actions.go">#', $html );
+		$this->assertStringContainsString( 'aria-label="Wednesday, February 3, no events"', $html );
 		$this->assertStringNotContainsString( DayView::URL_TOKEN, $html );
 	}
 
@@ -241,5 +241,78 @@ class DayViewTest extends TestCase {
 
 		$_GET = array( 'datelark_day' => '2027-02-03' );
 		$this->assertTrue( Month::robots( array( 'index' => true ) )['noindex'] );
+	}
+
+	public function test_a_day_shows_one_time_and_the_start_of_the_description(): void {
+		$id = $this->event( 'Net', '2027-02-03 19:00:00', '2027-02-03 19:00:00' );
+		wp_update_post(
+			array(
+				'ID'           => $id,
+				'post_content' => '<!-- wp:paragraph --><p>Everyone is welcome.</p><!-- /wp:paragraph -->',
+				'post_excerpt' => '',
+			)
+		);
+		$html = $this->render_day( '2027-02-03' );
+		$this->assertStringContainsString( '<span class="datelark-day__when">7:00 pm</span>', $html );
+		$this->assertStringContainsString( '<p class="datelark-day__excerpt">Everyone is welcome.</p>', $html );
+
+		wp_update_post(
+			array(
+				'ID'           => $id,
+				'post_excerpt' => 'Typed by hand.',
+			)
+		);
+		$html = $this->render_day( '2027-02-03' );
+		$this->assertStringContainsString( '<p class="datelark-day__excerpt">Typed by hand.</p>', $html );
+		$this->assertStringNotContainsString( 'Everyone', $html );
+	}
+
+	/**
+	 * Date formats, and the heading of 3 February 2027.
+	 *
+	 * @return array<string, array{0: string, 1: string}>
+	 */
+	public function data_date_formats(): array {
+		return array(
+			'month first'            => array( 'F j, Y', 'Wednesday, February 3, 2027' ),
+			'month first, numbers'   => array( 'm/d/Y', 'Wednesday, February 3, 2027' ),
+			'week day, month first'  => array( 'l, M jS, Y', 'Wednesday, February 3, 2027' ),
+			'day first'              => array( 'j F Y', 'Wednesday 3 February 2027' ),
+			'day first, numbers'     => array( 'd/m/Y', 'Wednesday 3 February 2027' ),
+			'year first'             => array( 'Y-m-d', 'Wednesday 3 February 2027' ),
+			'words before the day'   => array( '\\F\\o\\r j F Y', 'Wednesday 3 February 2027' ),
+			'letters inside a month' => array( 'F \\d\\e j, Y', 'Wednesday, February 3, 2027' ),
+			'no day'                 => array( 'F Y', 'Wednesday 3 February 2027' ),
+			'empty'                  => array( '', 'Wednesday 3 February 2027' ),
+		);
+	}
+
+	/**
+	 * Headings follow the site's own order of month and day.
+	 *
+	 * @dataProvider data_date_formats
+	 *
+	 * @param string $format  Date format setting.
+	 * @param string $heading Expected heading.
+	 */
+	public function test_headings_follow_the_date_format( string $format, string $heading ): void {
+		$this->event( 'Fair', '2027-02-03 00:00:00', '2027-02-05 23:59:59', array( '_datelark_all_day' => true ) );
+		update_option( 'date_format', $format );
+		$this->assertStringContainsString( '>' . $heading . '</h2>', $this->render_day( '2027-02-03' ) );
+		$short = str_contains( $heading, ',' ) ? array( 'Wednesday, February 3', 'February 3 to February 5' ) : array( 'Wednesday 3 February', '3 February to 5 February' );
+		$_GET  = array( 'datelark_view_cal' => 'summary' );
+		$html  = do_blocks( '<!-- wp:datelark/month-calendar {"calendarId":"cal"} /-->' );
+		$this->assertStringContainsString( '>' . $short[0] . '</span>', $html );
+		$this->assertStringContainsString( $short[1], $html );
+	}
+
+	public function test_a_changed_date_format_shows_at_once(): void {
+		$this->event( 'Talk', '2027-02-03 19:00:00', '2027-02-03 20:00:00' );
+		$block = '<!-- wp:datelark/month-calendar {"calendarId":"cal"} /-->';
+		$this->assertStringContainsString( 'Wednesday, February 3', do_blocks( $block ) );
+		update_option( 'date_format', 'j F Y' );
+		$html = do_blocks( $block );
+		$this->assertStringContainsString( 'Wednesday 3 February', $html );
+		$this->assertStringNotContainsString( 'Wednesday, February 3', $html );
 	}
 }

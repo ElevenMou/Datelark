@@ -182,6 +182,19 @@ class SchemaTest extends TestCase {
 		$this->assertMatchesRegularExpression( '/^2027-03-1[12]$/', $data['endDate'] );
 	}
 
+	public function test_the_description_holds_no_tags_written_as_text(): void {
+		$id   = $this->event(
+			array(),
+			array(
+				'post_excerpt' => '',
+				'post_content' => '<p>Bring a friend.</p><p>&lt;/script&gt;&lt;script&gt;alert(1)&lt;/script&gt;Doors open early.</p>',
+			)
+		);
+		$data = $this->data_on( get_permalink( $id ) );
+		$this->assertStringStartsWith( 'Bring a friend.', $data['description'] );
+		$this->assertStringNotContainsString( '<', $data['description'] );
+	}
+
 	public function test_series_is_described_on_dated_pages_only(): void {
 		$id = $this->event( array( '_datelark_rrule' => 'FREQ=WEEKLY;COUNT=3' ) );
 

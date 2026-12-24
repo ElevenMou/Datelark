@@ -36,7 +36,9 @@ In calendar apps, all-day events show in the all-day strip at the top of the day
 
 ## Events without an end time
 
-Every event needs an end. If you do not know it, leave the default one hour, or pick a likely end. Calendar apps need an end to place the event.
+If you do not want to show an end, set **Ends** to the same day and time as **Starts**. From version 1.5.2, visitors then see one time, such as *7:00 pm*.
+
+If you can, pick a likely end instead. Calendar apps use it to show how long the event takes, and Datelark counts an event as past once its end has passed.
 
 ## Past events
 

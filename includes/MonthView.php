@@ -348,19 +348,19 @@ final class MonthView {
 	public static function when( array $entry, bool $zone = true ): string {
 		$row     = $entry['row'];
 		$all_day = (bool) (int) $row->all_day;
-		/* translators: Date format for the first and last day of a multi-day event, see https://www.php.net/manual/datetime.format.php */
-		$date = _x( 'j F', 'multi-day event day', 'datelark' );
+		if ( Blocks::month_first() ) {
+			/* translators: Date format for the first and last day of a multi-day event, on sites that write the month first, see https://www.php.net/manual/datetime.format.php */
+			$date = _x( 'F j', 'multi-day event day, month first', 'datelark' );
+		} else {
+			/* translators: Date format for the first and last day of a multi-day event, see https://www.php.net/manual/datetime.format.php */
+			$date = _x( 'j F', 'multi-day event day', 'datelark' );
+		}
 
 		if ( $entry['start_day'] === $entry['end_day'] ) {
 			if ( $all_day ) {
 				return __( 'All day', 'datelark' );
 			}
-			$time = sprintf(
-				/* translators: 1: start time, 2: end time. */
-				__( '%1$s – %2$s', 'datelark' ),
-				Blocks::format_local( $row->start_local ),
-				Blocks::format_local( $row->end_local )
-			);
+			$time = Details::time_range( $row );
 			return $zone ? Details::with_zone( $time, (int) $row->event_id ) : $time;
 		}
 
@@ -382,13 +382,36 @@ final class MonthView {
 	}
 
 	/**
-	 * A day written out, such as "Tuesday 2 February" in the site's language.
+	 * A day written out, such as "Tuesday 2 February" in the site's language,
+	 * or "Tuesday, February 2" on a site that writes the month first.
 	 *
 	 * @param string $day Y-m-d.
 	 */
 	public static function day_label( string $day ): string {
-		/* translators: Date format for a calendar day with its week day, see https://www.php.net/manual/datetime.format.php */
-		return Blocks::format_local( $day . ' 00:00:00', _x( 'l j F', 'calendar day', 'datelark' ) );
+		if ( Blocks::month_first() ) {
+			/* translators: Date format for a calendar day with its week day, on sites that write the month first, see https://www.php.net/manual/datetime.format.php */
+			$format = _x( 'l, F j', 'calendar day, month first', 'datelark' );
+		} else {
+			/* translators: Date format for a calendar day with its week day, see https://www.php.net/manual/datetime.format.php */
+			$format = _x( 'l j F', 'calendar day', 'datelark' );
+		}
+		return Blocks::format_local( $day . ' 00:00:00', $format );
+	}
+
+	/**
+	 * A day with its year, the heading of the day view.
+	 *
+	 * @param string $day Y-m-d.
+	 */
+	public static function day_heading( string $day ): string {
+		if ( Blocks::month_first() ) {
+			/* translators: Date format for the day view heading, on sites that write the month first, see https://www.php.net/manual/datetime.format.php */
+			$format = _x( 'l, F j, Y', 'calendar day heading, month first', 'datelark' );
+		} else {
+			/* translators: Date format for the day view heading, see https://www.php.net/manual/datetime.format.php */
+			$format = _x( 'l j F Y', 'calendar day heading', 'datelark' );
+		}
+		return Blocks::format_local( $day . ' 00:00:00', $format );
 	}
 
 	/**

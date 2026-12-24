@@ -51,7 +51,7 @@ In the block editor, use the blocks: you see the result while you edit, and they
 | `featured` | `yes`: only featured events | `no` |
 | `keyword` | Only events with these words in the title, description, venue name or city | None |
 | `repeats` | `once`: only the next date of an event that repeats (from 1.5). `all`: every date | `all` |
-| `excerpt` | Show the excerpt (`list` layout) | `yes` |
+| `excerpt` | Show the excerpt, or the start of the description when there is none (`list` layout) | `yes` |
 | `venue` | Show the venue (`list` layout) | `yes` |
 | `image` | Show the featured image (`list` layout) | `no` |
 | `all_link` | Show a "See all events" link | `no` |

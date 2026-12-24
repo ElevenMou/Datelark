@@ -90,8 +90,7 @@ if ( 'day' === $datelark_view ) {
 	$datelark_next_day = Month::next_day( $datelark_day );
 	$datelark_prev     = $datelark_prev_day >= $datelark_first_day ? $datelark_day_url( $datelark_prev_day ) : null;
 	$datelark_next     = $datelark_next_day <= $datelark_last_day ? $datelark_day_url( $datelark_next_day ) : null;
-	/* translators: Date format for the day view heading, see https://www.php.net/manual/datetime.format.php */
-	$datelark_title = Blocks::format_local( $datelark_day . ' 00:00:00', _x( 'l j F Y', 'calendar day heading', 'datelark' ) );
+	$datelark_title    = MonthView::day_heading( $datelark_day );
 	/* translators: %s: a day such as "Tuesday 2 February". */
 	$datelark_prev_label = sprintf( __( 'Previous day, %s', 'datelark' ), MonthView::day_label( $datelark_prev_day ) );
 	/* translators: %s: a day such as "Thursday 4 February". */

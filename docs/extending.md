@@ -15,7 +15,7 @@ Datelark hook is registered.
 
 | Argument   | Type   | Notes                         |
 | ---------- | ------ | ----------------------------- |
-| `$version` | string | Datelark's version, `1.5.1`.  |
+| `$version` | string | Datelark's version, `1.5.2`.  |
 
 ```php
 add_action( 'datelark_loaded', function ( string $version ) {
@@ -304,6 +304,10 @@ add_filter( 'datelark_event_details_rows', function ( array $items, int $event_i
 	return $items;
 }, 10, 3 );
 ```
+
+On classic event pages, the event's categories are a row too, "Category" or
+"Categories". In the block it is off unless "Show categories" is on, and
+`datelark_event_details()` leaves it out.
 
 The venue's phone and website are rows of their own, after the venue. To leave
 them out in a classic theme, where the block's settings are not available:

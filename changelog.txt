@@ -3,6 +3,14 @@ Datelark changelog
 
 Every version, newest first. readme.txt holds the current version only.
 
+= 1.5.2 =
+* Fixed: a page of your own at /events/ now opens there. Datelark's events list used to take its place, although the user guide said otherwise. To get the list back, change your page's address, unpublish it or delete it. If the page is your front page, /events/ keeps showing the list.
+* Fixed: pages under that page, such as /events/hall-rental/, open instead of "Page not found". An event with the same name goes first, so links to events never change.
+* Fixed: an event that starts and ends at the same time shows one time, for example "7:00 pm" and not "7:00 pm – 7:00 pm". Its calendar file no longer holds an end that is not later than the start, which the iCalendar standard does not allow.
+* The List layout of the Upcoming Events block and the Day view show the first 30 words of the description of an event without an excerpt. They used to show nothing. An excerpt you typed goes first, and "Show excerpt" (shortcode: `excerpt="no"`) still turns it off in the list.
+* The Event Calendar writes dates in the order of your site's date format: "Wednesday, February 3" on a site that writes the month first, "Wednesday 3 February" on others.
+* Classic themes show the categories of an event on its page, with links. The Event Details block has a "Show categories" setting, off by default because the "Single event" template already shows them.
+
 = 1.5.1 =
 * Fixed: after a click on "Show map", an event page showed "Access blocked" instead of the map in Chrome and Firefox. OpenStreetMap only gives map images when the browser says which page asks for them, and Datelark had locked the map's frame down so far that these browsers did not say it. If you use a page cache, empty it after the update.
 

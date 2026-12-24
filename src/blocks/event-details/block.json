@@ -2,7 +2,7 @@
 	"$schema": "https://schemas.wp.org/trunk/block.json",
 	"apiVersion": 3,
 	"name": "datelark/event-details",
-	"version": "1.5.1",
+	"version": "1.5.2",
 	"title": "Event Details",
 	"category": "widgets",
 	"icon": "calendar-alt",
@@ -39,6 +39,10 @@
 		"showVenueWebsite": {
 			"type": "boolean",
 			"default": true
+		},
+		"showCategories": {
+			"type": "boolean",
+			"default": false
 		}
 	},
 	"supports": {

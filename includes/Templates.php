@@ -183,7 +183,7 @@ final class Templates {
 		self::$content_done_for = (int) get_the_ID();
 		// The owner may have placed the links in the event's own content.
 		$links = has_block( EventNavigation::BLOCK, self::$content_done_for ) ? '' : EventNavigation::html( self::$content_done_for );
-		return self::wrap( Details::html( get_the_ID() ), 'is-classic' ) . $content . $links;
+		return self::wrap( Details::html( get_the_ID(), false, true, array(), false, true ), 'is-classic' ) . $content . $links;
 	}
 
 	/**

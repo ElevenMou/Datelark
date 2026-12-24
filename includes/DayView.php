@@ -141,10 +141,12 @@ final class DayView {
 		if ( '' !== $names ) {
 			$out .= ' <span class="datelark-day__cats">' . esc_html( $names ) . '</span>';
 		}
-		if ( $open && has_excerpt( $event_id ) ) {
-			$excerpt = trim( html_entity_decode( wp_strip_all_tags( (string) get_post_field( 'post_excerpt', $event_id ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+		if ( $open ) {
+			$excerpt = has_excerpt( $event_id )
+				? wp_trim_words( trim( html_entity_decode( wp_strip_all_tags( (string) get_post_field( 'post_excerpt', $event_id ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ), 30 )
+				: Details::opening_text( $event_id );
 			if ( '' !== $excerpt ) {
-				$out .= '<p class="datelark-day__excerpt">' . esc_html( wp_trim_words( $excerpt, 30 ) ) . '</p>';
+				$out .= '<p class="datelark-day__excerpt">' . esc_html( $excerpt ) . '</p>';
 			}
 		}
 		return $out . '</div></li>';

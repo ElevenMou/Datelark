@@ -81,6 +81,22 @@ final class Blocks {
 	}
 
 	/**
+	 * Whether the site writes the month before the day, as in "February 2".
+	 *
+	 * Read from its date format, for dates with other parts than that format
+	 * has. A format that starts with the year says nothing about them: those
+	 * dates then follow the translation.
+	 */
+	public static function month_first(): bool {
+		// A letter after a backslash is printed as it is.
+		$format = (string) preg_replace( '/\\\\./u', '', (string) get_option( 'date_format' ) );
+		$month  = strcspn( $format, 'FMmn' );
+		$day    = strcspn( $format, 'dj' );
+		$year   = strcspn( $format, 'YyoXx' );
+		return $day < strlen( $format ) && $month < $day && $month < $year;
+	}
+
+	/**
 	 * Reads a category list from block attributes.
 	 *
 	 * @param mixed $value Attribute value.

@@ -267,4 +267,54 @@ class TemplatesTest extends TestCase {
 		$this->assertStringContainsString( 'datetime="2027-03-12T17:00"', $html );
 		$this->assertStringNotContainsString( '>Time<', $html );
 	}
+
+	public function test_an_event_without_an_end_shows_one_time(): void {
+		$id = $this->event( 'Net', '2027-03-10 19:00:00' );
+		update_post_meta( $id, '_datelark_end', '2027-03-10 19:00:00' );
+		wp_update_post( array( 'ID' => $id ) );
+		$html = Details::html( $id, false, false );
+		$this->assertStringContainsString( '7:00 pm', $html );
+		$this->assertStringNotContainsString( '–', $html );
+		$this->assertSame( '7:00 pm', \Datelark\Fields::value( $id, 'time' ) );
+
+		update_post_meta( $id, '_datelark_timezone', 'Europe/Paris' );
+		wp_update_post( array( 'ID' => $id ) );
+		$this->assertStringContainsString( '7:00 pm (Europe/Paris)', Details::html( $id, false, false ) );
+
+		// A whole day from midnight to midnight is not one moment.
+		update_post_meta( $id, '_datelark_start', '2027-03-10 00:00:00' );
+		update_post_meta( $id, '_datelark_end', '2027-03-11 00:00:00' );
+		wp_update_post( array( 'ID' => $id ) );
+		$this->assertStringContainsString( '12:00 am – 12:00 am', Details::html( $id, false, false ) );
+	}
+
+	public function test_categories_show_in_classic_themes_and_in_the_block_when_asked(): void {
+		$cats = self::factory()->term->create_many( 2, array( 'taxonomy' => PostTypes::CATEGORY ) );
+		wp_update_term( $cats[0], PostTypes::CATEGORY, array( 'name' => 'Nets & talks' ) );
+		wp_update_term( $cats[1], PostTypes::CATEGORY, array( 'name' => 'Meetings' ) );
+		$none  = $this->event( 'None', '2027-03-10 19:00:00' );
+		$one   = $this->event( 'One', '2027-03-11 19:00:00', '', array( $cats[0] ) );
+		$two   = $this->event( 'Two', '2027-03-12 19:00:00', '', $cats );
+		$block = static function ( int $id, string $attributes ): string {
+			return ( new \WP_Block( parse_blocks( '<!-- wp:datelark/event-details ' . $attributes . ' /-->' )[0], array( 'postId' => $id ) ) )->render();
+		};
+
+		$link = static fn( int $term, string $name ): string => '<a href="' . esc_url( get_term_link( $term, PostTypes::CATEGORY ) ) . '" rel="tag">' . $name . '</a>';
+		$html = $block( $one, '{"showCategories":true}' );
+		$this->assertStringContainsString( '>Category<', $html );
+		$this->assertStringContainsString( $link( $cats[0], 'Nets &amp; talks' ), $html );
+		$html = $block( $two, '{"showCategories":true}' );
+		$this->assertStringContainsString( '>Categories<', $html );
+		$this->assertStringContainsString( $link( $cats[1], 'Meetings' ) . ', ' . $link( $cats[0], 'Nets &amp; talks' ), $html );
+
+		$this->assertStringNotContainsString( 'Categor', $block( $none, '{"showCategories":true}' ) );
+		$this->assertStringNotContainsString( 'Categor', $block( $two, '{}' ), 'Off by default: the template shows them already.' );
+		$this->assertStringNotContainsString( 'Categor', $block( $two, '{"layout":"compact","showCategories":true}' ) );
+
+		switch_theme( 'twentytwentyone' );
+		$this->go_to( get_permalink( $two ) );
+		the_post();
+		$html = apply_filters( 'the_content', 'Text' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core hook.
+		$this->assertSame( 1, substr_count( $html, '>Categories<' ) );
+	}
 }
