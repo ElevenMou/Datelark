@@ -45,5 +45,5 @@ Unlike /events/, a page made this way shows **each date** of a repeating event (
 | A small "Coming up" box in a sidebar or on the home page | The [Upcoming Events](/docs/display/upcoming-block/) block, Compact layout |
 
 :::note
-If you already have a page whose address is `/events/`, WordPress shows that page and not Datelark's list. That is fine if your page holds a Datelark block. See [Event pages and addresses](/docs/display/addresses/).
+If you have a published page whose address is `/events/`, that page shows and not Datelark's list (from version 1.5.2). That is fine if your page holds a Datelark block. See [Event pages and addresses](/docs/display/addresses/).
 :::
