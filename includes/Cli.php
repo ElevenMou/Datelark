@@ -368,13 +368,13 @@ final class Cli {
 	}
 
 	/**
-	 * Prints how many venues have no map position, so no map on event pages.
+	 * Prints how many venues have no map position, so no map inside event pages.
 	 *
 	 * @param int $count Venues.
 	 */
 	private static function print_no_position( int $count ): void {
 		if ( $count ) {
-			\WP_CLI::log( sprintf( 'Venues without a map position: %d. You can add one in the venue editor.', $count ) );
+			\WP_CLI::log( sprintf( 'Venues without a map position: %d. Event pages link to Google Maps for those with an address. To show the map in the page, add a position in the venue editor.', $count ) );
 		}
 	}
 

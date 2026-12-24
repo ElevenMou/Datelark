@@ -223,8 +223,8 @@ function NoPosition( { count } ) {
 			{ sprintf(
 				/* translators: %d: number of venues. */
 				_n(
-					'%d venue has no map position, so its event pages show no map. You can add one in the venue editor.',
-					'%d venues have no map position, so their event pages show no map. You can add one in the venue editor.',
+					'%d venue has no map position. If it has an address, its event pages link to Google Maps. To show the map in the page, add a position in the venue editor.',
+					'%d venues have no map position. If they have an address, their event pages link to Google Maps. To show the map in the page, add a position in the venue editor.',
 					count,
 					'datelark'
 				),

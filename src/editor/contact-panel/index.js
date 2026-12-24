@@ -12,7 +12,7 @@ import {
 	PluginDocumentSettingPanel,
 	store as editorStore,
 } from '@wordpress/editor';
-import { TextControl } from '@wordpress/components';
+import { ExternalLink, TextControl } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useEntityProp } from '@wordpress/core-data';
 import { useEffect, useState } from '@wordpress/element';
@@ -21,7 +21,11 @@ import { useEffect, useState } from '@wordpress/element';
  * Internal dependencies
  */
 import { isValidEmail, isValidWebAddress } from '../../shared/contact-settings';
-import { formatPosition, parsePosition } from '../../shared/map-position';
+import {
+	formatPosition,
+	mapSearchUrl,
+	parsePosition,
+} from '../../shared/map-position';
 import './style.scss';
 
 const LOCK = 'datelark-contact-details';
@@ -155,40 +159,52 @@ function positionError( code ) {
  * @param {string}                  props.error    What is wrong with the text.
  */
 function PositionControl( { meta, setMeta, draft, setDraft, error } ) {
+	const title = useSelect(
+		( select ) => select( editorStore ).getEditedPostAttribute( 'title' ),
+		[]
+	);
+	const search = mapSearchUrl( title, meta );
 	return (
-		<TextControl
-			label={ __( 'Map position', 'datelark' ) }
-			value={
-				draft ??
-				formatPosition( meta._datelark_lat, meta._datelark_lng )
-			}
-			onChange={ ( next ) => {
-				const position = parsePosition( next );
-				if ( position?.error ) {
-					setDraft( next );
-					return;
+		<>
+			<TextControl
+				label={ __( 'Map position', 'datelark' ) }
+				value={
+					draft ??
+					formatPosition( meta._datelark_lat, meta._datelark_lng )
 				}
-				setMeta( {
-					...meta,
-					_datelark_lat: position ? position.lat : null,
-					_datelark_lng: position ? position.lng : null,
-				} );
-				// A link gives way to its position at once.
-				setDraft( /[a-z]/i.test( next ) ? null : next );
-			} }
-			onBlur={ () => ! error && setDraft( null ) }
-			help={
-				error ||
-				__(
-					'Shows a map on event pages. Paste a link from OpenStreetMap or Google Maps, or type the latitude and longitude.',
-					'datelark'
-				)
-			}
-			className={ error ? 'datelark-has-error' : undefined }
-			aria-invalid={ error ? true : undefined }
-			__nextHasNoMarginBottom
-			__next40pxDefaultSize
-		/>
+				onChange={ ( next ) => {
+					const position = parsePosition( next );
+					if ( position?.error ) {
+						setDraft( next );
+						return;
+					}
+					setMeta( {
+						...meta,
+						_datelark_lat: position ? position.lat : null,
+						_datelark_lng: position ? position.lng : null,
+					} );
+					// A link gives way to its position at once.
+					setDraft( /[a-z]/i.test( next ) ? null : next );
+				} }
+				onBlur={ () => ! error && setDraft( null ) }
+				help={
+					error ||
+					__(
+						'Shows a map in event pages. Without it, a venue with an address links to Google Maps. Paste a link from OpenStreetMap or Google Maps, or type the latitude and longitude.',
+						'datelark'
+					)
+				}
+				className={ error ? 'datelark-has-error' : undefined }
+				aria-invalid={ error ? true : undefined }
+				__nextHasNoMarginBottom
+				__next40pxDefaultSize
+			/>
+			{ search && (
+				<ExternalLink href={ search }>
+					{ __( 'Find on the map', 'datelark' ) }
+				</ExternalLink>
+			) }
+		</>
 	);
 }
 

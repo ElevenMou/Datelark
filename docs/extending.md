@@ -348,8 +348,8 @@ add_filter( 'datelark_directions_url', '__return_empty_string' );
 
 Filters the map of a venue on event pages: the "Show map" link and the map a
 click on it puts in the page. Use it for another map service, or return `''`
-for no map. It runs only for a published venue with a map position, and not
-for an event that moved online.
+for no map. It runs only for a published venue with a map position or (from
+1.8) a street, city or postcode, and not for an event that moved online.
 
 | Argument    | Type  | Notes                                             |
 | ----------- | ----- | ------------------------------------------------- |
@@ -357,6 +357,7 @@ for an event that moved online.
 | `$position` | array | `lat` and `lng`, in degrees, as numbers.          |
 | `$venue_id` | int   | Venue post ID.                                    |
 | `$event_id` | int   | Event post ID.                                    |
+| `$address`  | string | From 1.8: the venue's name and address as plain text when it has no map position, else `''`. |
 
 - `link`: the address opened in a new tab, also without JavaScript. Without
   it there is no map.
@@ -368,6 +369,12 @@ Only full `http` and `https` addresses are used, and on an `https` page the
 frame must be `https` too. The page never contacts the map service before the
 visitor clicks. Update your privacy policy when you change the service.
 
+From 1.8, a venue with an address but no map position has a link to Google
+Maps, with no `embed`. For such a venue `$address` is set, and `lat` and `lng`
+are both `0`. To replace its map, return an array that also holds
+`'address' => $address`. Without that key Datelark keeps its own link, so code
+written for positions never leads visitors to 0, 0.
+
 ```php
 // Another map service.
 add_filter( 'datelark_venue_map', function ( $map, array $position ) {
@@ -378,6 +385,23 @@ add_filter( 'datelark_venue_map', function ( $map, array $position ) {
 		'service' => 'Example Maps',
 	);
 }, 10, 2 );
+
+// Another map service for venues that only have an address.
+add_filter( 'datelark_venue_map', function ( $map, array $position, int $venue_id, int $event_id, string $address ) {
+	if ( '' === $address ) {
+		return $map;
+	}
+	return array(
+		'link'    => 'https://www.openstreetmap.org/search?query=' . rawurlencode( $address ),
+		'service' => 'OpenStreetMap',
+		'address' => $address,
+	);
+}, 10, 5 );
+
+// No map for venues that only have an address.
+add_filter( 'datelark_venue_map', function ( $map, array $position, int $venue_id, int $event_id, string $address ) {
+	return '' === $address ? $map : '';
+}, 10, 5 );
 
 // No map anywhere.
 add_filter( 'datelark_venue_map', '__return_empty_string' );

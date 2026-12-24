@@ -40,6 +40,34 @@ final class Directions {
 	}
 
 	/**
+	 * A Google Maps address for a venue's name and address, and those as plain
+	 * text. Both are '' when the venue has no real address: a region or a
+	 * country alone is not a place to go to. Only the first is '' when the
+	 * venue's address is too long for Google Maps, because part of an address
+	 * could lead to the wrong place.
+	 *
+	 * @param string $base     Address up to the place.
+	 * @param int    $venue_id Venue post ID.
+	 * @return array{0: string, 1: string}
+	 */
+	public static function to_address( string $base, int $venue_id ): array {
+		$real = '';
+		foreach ( array( '_datelark_address', '_datelark_city', '_datelark_postcode' ) as $key ) {
+			$real .= trim( (string) get_post_meta( $venue_id, $key, true ) );
+		}
+		if ( '' === $real ) {
+			return array( '', '' );
+		}
+		$address = Fields::venue_address( $venue_id );
+		$place   = trim( Calendar::plain_title( $venue_id ) . ', ' . $address, ', ' );
+		if ( strlen( $base . rawurlencode( $place ) ) > self::MAX_LENGTH ) {
+			$place = $address;
+		}
+		$url = $base . rawurlencode( $place );
+		return array( strlen( $url ) > self::MAX_LENGTH ? '' : $url, $place );
+	}
+
+	/**
 	 * The address of the directions link, or '' for no link: the venue is not
 	 * published or has neither a real address nor a map position, or the event
 	 * has moved online.
@@ -51,27 +79,14 @@ final class Directions {
 		if ( ! self::applies( $venue_id, $event_id ) ) {
 			return '';
 		}
-		// A region or a country alone is not a place to go to.
-		$place = '';
-		foreach ( array( '_datelark_address', '_datelark_city', '_datelark_postcode' ) as $key ) {
-			$place .= trim( (string) get_post_meta( $venue_id, $key, true ) );
-		}
-		if ( '' !== $place ) {
-			$address     = Fields::venue_address( $venue_id );
-			$destination = trim( Calendar::plain_title( $venue_id ) . ', ' . $address, ', ' );
-			if ( strlen( self::BASE . rawurlencode( $destination ) ) > self::MAX_LENGTH ) {
-				$destination = $address;
-			}
-		} else {
+		list( $url, $destination ) = self::to_address( self::BASE, $venue_id );
+		if ( '' === $destination ) {
 			$position = VenueMap::position( $venue_id );
 			if ( ! $position ) {
 				return '';
 			}
 			$destination = VenueMap::text( $position );
-		}
-		$url = self::BASE . rawurlencode( $destination );
-		if ( strlen( $url ) > self::MAX_LENGTH ) {
-			$url = ''; // Part of an address could lead to the wrong place.
+			$url         = self::BASE . rawurlencode( $destination );
 		}
 
 		/**

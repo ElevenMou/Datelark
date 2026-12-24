@@ -40,6 +40,7 @@ async function watchOutside( context ) {
 test.describe( 'Venue map', () => {
 	const trash = [];
 	let event = null;
+	let addressed = null;
 	let calendar = null;
 	let list = null;
 
@@ -68,6 +69,19 @@ test.describe( 'Venue map', () => {
 				_datelark_end: `${ next } 21:00:00`,
 				_datelark_timezone: 'UTC',
 				_datelark_venue_id: venue.id,
+			},
+		} );
+		const hall = await make( VENUES, {
+			title: 'Village hall',
+			meta: { _datelark_city: 'Reims', _datelark_postcode: '51100' },
+		} );
+		addressed = await make( EVENTS, {
+			title: 'Concert at an address',
+			meta: {
+				_datelark_start: `${ next } 17:00:00`,
+				_datelark_end: `${ next } 18:00:00`,
+				_datelark_timezone: 'UTC',
+				_datelark_venue_id: hall.id,
 			},
 		} );
 		// So the event page always has an event to link to, and its stylesheet.
@@ -184,6 +198,34 @@ test.describe( 'Venue map', () => {
 		expect( referer ).toMatch( /^https:\/\/www\.openstreetmap\.org\// );
 	} );
 
+	test( 'a venue with only an address opens Google Maps in a new tab', async ( {
+		context,
+		page,
+		requestUtils,
+	} ) => {
+		await requestUtils.activateTheme( 'twentytwentyfive' );
+		const asked = await watchOutside( context );
+		await page.goto( addressed.link, { waitUntil: 'networkidle' } );
+		const map = page.locator( '.datelark-details__map' );
+		const link = map.getByRole( 'link' );
+		await expect( link ).toHaveAccessibleName(
+			'Show map of Village hall (opens in a new tab)'
+		);
+		await expect( map ).toContainText( 'Google Maps opens in a new tab.' );
+		expect( asked.filter( ( url ) => /google/.test( url ) ) ).toEqual( [] );
+		const results = await new AxeBuilder( { page } )
+			.include( '.datelark-details' )
+			.analyze();
+		expect( results.violations ).toEqual( [] );
+
+		const popup = context.waitForEvent( 'page' );
+		await link.click();
+		expect( ( await popup ).url() ).toBe(
+			'https://www.google.com/maps/search/?api=1&query=Village%20hall%2C%20Reims%2C%2051100'
+		);
+		expect( page.url() ).toBe( addressed.link );
+	} );
+
 	test( 'works by keyboard, and a click with Ctrl stays a link', async ( {
 		context,
 		page,
@@ -276,6 +318,15 @@ test.describe( 'Venue map', () => {
 			}
 		} );
 		const field = page.getByRole( 'textbox', { name: 'Map position' } );
+		// The link to look the address up follows what is typed.
+		const find = page.getByRole( 'link', { name: /^Find on the map/ } );
+		await expect( field ).toBeVisible();
+		await expect( find ).toBeHidden();
+		await page.getByRole( 'textbox', { name: 'City' } ).fill( 'Reims' );
+		await expect( find ).toHaveAttribute(
+			'href',
+			'https://www.google.com/maps/search/?api=1&query=Position+hall%2C+Reims'
+		);
 		const isLocked = () =>
 			page.evaluate( () =>
 				window.wp.data.select( 'core/editor' ).isPostSavingLocked()

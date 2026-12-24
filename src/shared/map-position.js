@@ -174,6 +174,35 @@ export function parsePosition( text ) {
 }
 
 /**
+ * The address of a Google Maps search for a venue, to look its position up
+ * by hand. It needs no key:
+ * https://developers.google.com/maps/documentation/urls/get-started
+ *
+ * @param {string}  title Venue name.
+ * @param {?Object} meta  Venue meta.
+ * @return {string} Address, or an empty string when the venue has no street, city or postcode, or too long an address.
+ */
+export function mapSearchUrl( title, meta ) {
+	const text = ( key ) =>
+		String( meta?.[ `_datelark_${ key }` ] || '' ).trim();
+	if ( ! text( 'address' ) && ! text( 'city' ) && ! text( 'postcode' ) ) {
+		return '';
+	}
+	const address = [ 'address', 'city', 'region', 'postcode', 'country' ]
+		.map( text )
+		.filter( Boolean );
+	const url = ( parts ) =>
+		'https://www.google.com/maps/search/?' +
+		new URLSearchParams( { api: 1, query: parts.join( ', ' ) } );
+	const name = ( title || '' ).trim();
+	return (
+		[ [ name, ...address ].filter( Boolean ), address ]
+			.map( url )
+			.find( ( link ) => link.length <= 2048 ) || ''
+	);
+}
+
+/**
  * A saved position as text, or an empty string. The REST API gives 0 for a
  * number that was never saved.
  *

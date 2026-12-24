@@ -215,6 +215,163 @@ class VenueMapTest extends TestCase {
 		$this->assertStringNotContainsString( self::FRAME, Details::html( $event ) );
 	}
 
+	/**
+	 * Creates a venue with an address and no map position.
+	 *
+	 * @param array<string, string> $meta   Meta without the prefix.
+	 * @param string                $title  Name.
+	 * @param string                $status Post status.
+	 */
+	private function addressed( array $meta, string $title = 'City Hall', string $status = 'publish' ): int {
+		$venue = $this->venue( null, null, $status, $title );
+		foreach ( $meta as $key => $value ) {
+			update_post_meta( $venue, '_datelark_' . $key, $value );
+		}
+		return $venue;
+	}
+
+	/**
+	 * What a Google Maps link looks for, decoded.
+	 *
+	 * @param string $url Address.
+	 */
+	private function query( string $url ): string {
+		$this->assertStringStartsWith( 'https://www.google.com/maps/search/?api=1&query=', $url );
+		$this->assertMatchesRegularExpression( '#^[\x21-\x7e]+$#', $url, 'Fully encoded.' );
+		$this->assertLessThanOrEqual( 2048, strlen( $url ) );
+		parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $query );
+		$this->assertSame( array( 'api', 'query' ), array_keys( $query ) );
+		return $query['query'];
+	}
+
+	public function test_an_address_without_a_position_links_to_google_maps(): void {
+		$venue = $this->addressed(
+			array(
+				'address'  => '12 Rue d\'Été & Co #3',
+				'city'     => 'Reims',
+				'postcode' => '51100',
+				'country'  => 'France',
+			),
+			'Salle Élan'
+		);
+		$event = $this->event( $venue );
+		$map   = VenueMap::get( $venue, $event );
+		$this->assertSame( "Salle Élan, 12 Rue d'Été & Co #3, Reims, 51100, France", $this->query( $map['link'] ) );
+		$this->assertSame( '', $map['embed'] );
+
+		$html = Details::html( $event );
+		$text = preg_replace( '/\s+/', ' ', wp_strip_all_tags( $html ) );
+		$this->assertStringContainsString( 'Show map of Salle Élan (opens in a new tab)', $text );
+		$this->assertStringContainsString( 'Google Maps opens in a new tab.', $text );
+		$this->assertStringNotContainsString( 'loads when you click', $text );
+		$this->assertStringContainsString( 'rel="nofollow noopener" target="_blank"', $html );
+		$this->assertStringNotContainsString( self::FRAME, $html );
+		$this->assertFalse( $this->script_loads() );
+
+		// The same setting hides it, and the short form never has it.
+		$this->assertStringNotContainsString( 'maps/search', Details::html( $event, false, true, array( 'map' ) ) );
+		$this->assertStringNotContainsString( 'maps/search', Details::html( $event, true ) );
+
+		// A venue with no name is named by its address.
+		$text = wp_strip_all_tags( Details::html( $this->event( $this->addressed( array( 'city' => 'Reims' ), '' ) ) ) );
+		$this->assertStringContainsString( 'Show map of Reims (opens', $text );
+	}
+
+	public function test_a_position_goes_before_the_address(): void {
+		$venue = $this->venue();
+		update_post_meta( $venue, '_datelark_city', 'Casablanca' );
+		$html = Details::html( $this->event( $venue ) );
+		$this->assertStringContainsString( 'www.openstreetmap.org', $html );
+		$this->assertStringNotContainsString( 'maps/search', $html );
+	}
+
+	public function test_no_address_link_when_it_would_lead_nowhere(): void {
+		foreach ( array( array(), array( 'region' => 'Marne' ), array( 'country' => 'France' ), array( 'city' => '  ' ) ) as $meta ) {
+			$this->assertStringNotContainsString( 'maps/search', Details::html( $this->event( $this->addressed( $meta ) ) ) );
+		}
+		$city = array( 'city' => 'Reims' );
+		foreach ( array( 'draft', 'private', 'trash' ) as $status ) {
+			$this->assertStringNotContainsString( 'maps/search', Details::html( $this->event( $this->addressed( $city, 'City Hall', $status ) ) ), $status );
+		}
+		$this->assertStringNotContainsString( 'maps/search', Details::html( $this->event( $this->addressed( $city ), array( 'status' => 'moved_online' ) ) ) );
+	}
+
+	public function test_long_addresses_are_never_cut(): void {
+		// Too long with the name: the address alone.
+		$street = str_repeat( 'é', 330 );
+		$venue  = $this->addressed( array( 'address' => $street ), 'The long name of a hall' );
+		$this->assertSame( $street, $this->query( VenueMap::get( $venue, $this->event( $venue ) )['link'] ) );
+
+		// Too long by itself: no link, unless a filter has one.
+		$venue = $this->addressed( array( 'address' => str_repeat( 'é', 400 ) ) );
+		$event = $this->event( $venue );
+		$this->assertNull( VenueMap::get( $venue, $event ) );
+		add_filter(
+			'datelark_venue_map',
+			static fn( $map, $position, $venue_id, $event_id, $address ) => array(
+				'link'    => 'https://maps.example/' . strlen( $address ),
+				'address' => $address,
+			),
+			10,
+			5
+		);
+		$this->assertStringStartsWith( 'https://maps.example/', VenueMap::get( $venue, $event )['link'] );
+	}
+
+	public function test_callbacks_made_for_positions_do_not_lead_into_the_sea(): void {
+		$venue = $this->addressed( array( 'city' => 'Reims' ) );
+		$event = $this->event( $venue );
+		// As in the documentation of 1.5, with its two arguments and strict types.
+		$old = static fn( $map, array $position ) => array( 'link' => 'https://maps.example/?at=' . $position['lat'] . ',' . $position['lng'] );
+		add_filter( 'datelark_venue_map', $old, 10, 2 );
+		$this->assertSame( 'City Hall, Reims', $this->query( VenueMap::get( $venue, $event )['link'] ) );
+		$placed = $this->venue();
+		$this->assertSame( 'https://maps.example/?at=33.5931,-7.6203', VenueMap::get( $placed, $this->event( $placed ) )['link'] );
+		remove_filter( 'datelark_venue_map', $old );
+
+		// One that changes only part of the map.
+		$old = static function ( $map, $position ) {
+			$map['link'] = 'https://maps.example/?at=' . $position['lat'];
+			return $map;
+		};
+		add_filter( 'datelark_venue_map', $old, 10, 2 );
+		$this->assertSame( 'City Hall, Reims', $this->query( VenueMap::get( $venue, $event )['link'] ) );
+		remove_filter( 'datelark_venue_map', $old );
+
+		// Taking the map away still does.
+		foreach ( array( '__return_empty_string', '__return_empty_array', '__return_null', '__return_false' ) as $none ) {
+			add_filter( 'datelark_venue_map', $none );
+			$this->assertNull( VenueMap::get( $venue, $event ), $none );
+			remove_filter( 'datelark_venue_map', $none );
+		}
+	}
+
+	public function test_a_callback_may_map_an_address(): void {
+		$venue = $this->addressed( array( 'city' => 'Reims' ) );
+		$event = $this->event( $venue );
+		$seen  = array();
+		add_filter(
+			'datelark_venue_map',
+			static function ( ...$args ) use ( &$seen ) {
+				$seen = $args;
+				return array(
+					'link'    => 'https://maps.example/?q=' . rawurlencode( $args[4] ),
+					'embed'   => 'https://maps.example/embed',
+					'service' => 'Example Maps',
+					'address' => $args[4],
+				);
+			},
+			10,
+			5
+		);
+		$html = Details::html( $event );
+		$this->assertStringContainsString( 'https://maps.example/?q=City%20Hall%2C%20Reims', $html );
+		$this->assertStringContainsString( 'The map comes from Example Maps and loads when you click.', $html );
+		$this->assertStringContainsString( self::FRAME, $html );
+		$this->assertSame( array( 'lat' => 0.0, 'lng' => 0.0 ), $seen[1] ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$this->assertSame( array( $venue, $event, 'City Hall, Reims' ), array_slice( $seen, 2 ) );
+	}
+
 	public function test_venues_screen_shows_which_venues_have_a_position(): void {
 		$columns = VenueList::columns(
 			array(
