@@ -9,6 +9,8 @@ sidebar:
 
 Below its content, each event page links to the event before it and the event after it, by date. Each link shows the event's title and date, and its status when it has one, such as **Cancelled**.
 
+![The links at the bottom of an event page, each with the event's title and date](../../../assets/screens/event-navigation.png)
+
 ## Where it is used
 
 - **Block themes:** Datelark's *Single event* template has the **Event Navigation** block, after the content and categories and before the comments.

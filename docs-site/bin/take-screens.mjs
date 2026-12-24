@@ -296,6 +296,16 @@ const visitor = {
 			page.locator( '.entry-content' )
 		);
 	},
+	'event-navigation': async ( page, site ) => {
+		await page.goto( site.fairUrl );
+		await saveAround(
+			page,
+			'event-navigation',
+			page.locator( '.datelark-nav' ).first(),
+			undefined,
+			{ pad: 12 }
+		);
+	},
 	'event-cancelled': async ( page, site ) => {
 		await page.goto( site.cancelledUrl );
 		await saveAround(
@@ -471,6 +481,11 @@ const admin = {
 			page.getByRole( 'button', { name: 'Venue details' } )
 		);
 		await savePanel( page, 'venue-details' );
+	},
+	'venue-map-position': async ( page, site ) => {
+		await openEditor( page, site.venue, CONTACT_PANEL );
+		await scrollPanel( page, page.getByLabel( 'Map position' ).first() );
+		await savePanel( page, 'venue-map-position' );
 	},
 	'organizer-details': async ( page, site ) => {
 		await openEditor( page, site.organizer, CONTACT_PANEL );

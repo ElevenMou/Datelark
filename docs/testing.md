@@ -122,7 +122,7 @@ On 18 December 2026 the feed passed this table in both zones when read with Mozi
 
 | Workflow | When | What |
 | --- | --- | --- |
-| CI | Every pull request and every push to main | Lint, JS tests, PHP tests on WordPress 6.8 and latest with PHP 8.1 and 8.6, Plugin Check, browser test |
+| CI | Every pull request and every push to main | Lint, JS tests, PHP tests on WordPress 6.9 and latest with PHP 8.1 and 8.6, Plugin Check, browser tests on WordPress 6.9 and latest |
 | Next WordPress | Mondays, or by hand | PHP and browser tests on the WordPress version in development, plus the browser tests on WordPress 6.8 (our minimum, with the older editor sidebar). Never blocks anything |
 | TEC sample data | By hand | Builds `tec-sample.xml` |
 | TEC import check | By hand | Imports the sample from the current release of The Events Calendar three times, turns it off and checks that old addresses answer with 301 redirects |
