@@ -17,7 +17,7 @@ The "Add to calendar" and "Subscribe" links are plain links. Nothing is sent to 
 
 The **Get directions** link on event pages works the same way: only when a visitor clicks does their browser open Google Maps, which receives the venue's name and address, or its map position.
 
-The **Show map** link (from 1.5) loads a map from **OpenStreetMap** in the page, only when a visitor clicks it. OpenStreetMap then receives the visitor's IP address, the venue's position, your site's address and what a browser sends to any website. It may set a cookie of its own that lasts one hour. See its [privacy policy](https://osmfoundation.org/wiki/Privacy_Policy). If you do not want this, turn **Show map** off in the [Event Details block](/docs/display/details-block/#map).
+The **Show map** link (from 1.5) loads a map from **OpenStreetMap** in the page, only when a visitor clicks it. OpenStreetMap then receives the visitor's IP address, the venue's position, your site's address and what a browser sends to any website. It may set a cookie of its own that lasts one hour. See its [privacy policy](https://osmfoundation.org/wiki/Privacy_Policy). From 1.8, a venue with an address but no map position has the same link, and it opens **Google Maps** in a new tab. Google then receives the venue's name and address, and nothing before the click. If you do not want these links, turn **Show map** off in the [Event Details block](/docs/display/details-block/#map).
 
 The **Get Pro** page in the dashboard (administrators only) has a button that opens the Freemius checkout in a new tab. Nothing is sent from your site.
 
@@ -31,9 +31,9 @@ Go to **Settings > Privacy** and open the **Policy Guide**. Datelark offers a su
 >
 > Event pages can have a "Get directions" link. Only when you click it does your browser open Google Maps, which then receives the name and address of the venue, along with the information your browser sends to any website. The privacy policy of Google applies from then on.
 >
-> Event pages can have a "Show map" link. Only when you click it does your browser load a map from OpenStreetMap, which then receives your IP address, the position of the venue, the address of our website, and the other information your browser sends to any website, and may set a cookie. The privacy policy of the OpenStreetMap Foundation applies to it.
+> Event pages can have a "Show map" link. Only when you click it does your browser load a map from OpenStreetMap, which then receives your IP address, the position of the venue, the address of our website, and the other information your browser sends to any website, and may set a cookie. The privacy policy of the OpenStreetMap Foundation applies to it. For some venues the link opens Google Maps in a new tab instead, which then receives the name and address of the venue.
 
-The paragraph about the map is there from 1.5.
+The paragraph about the map is there from 1.5, and its last sentence from 1.8. If your policy already has the paragraph, add that sentence.
 
 Copy the text into your policy and adjust it.
 

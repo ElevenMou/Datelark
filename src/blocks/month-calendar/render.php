@@ -132,10 +132,11 @@ if ( 'day' === $datelark_view ) {
 	/* translators: %s: a day such as "Thursday 4 February". */
 	$datelark_next_label = sprintf( __( 'Next day, %s', 'datelark' ), MonthView::day_label( $datelark_next_day ) );
 } elseif ( $datelark_is_next ) {
-	$datelark_title = $datelark_is_dated
+	$datelark_title = __( 'Upcoming events', 'datelark' );
+	if ( $datelark_is_dated ) {
 		/* translators: %s: a day such as "Tuesday 2 February". */
-		? sprintf( __( 'Events from %s', 'datelark' ), MonthView::day_with_year( $datelark_day, $datelark_today ) )
-		: __( 'Upcoming events', 'datelark' );
+		$datelark_title = sprintf( __( 'Events from %s', 'datelark' ), MonthView::day_with_year( $datelark_day, $datelark_today ) );
+	}
 	if ( $datelark_page > 1 ) {
 		/* translators: 1: heading of the list, such as "Upcoming events", 2: page number. */
 		$datelark_title = sprintf( __( '%1$s, page %2$s', 'datelark' ), $datelark_title, number_format_i18n( $datelark_page ) );

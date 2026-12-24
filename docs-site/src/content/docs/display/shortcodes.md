@@ -30,6 +30,8 @@ In the block editor, use the blocks: you see the result while you edit, and they
 | `date` | Where the calendar opens: `2027-03` or `2027-03-15` | Today |
 | `week_start` | `sunday` to `saturday`, or `0` (Sunday) to `6` | Site setting |
 | `per_day` | Events shown per day in the month grid, 1 to 10 | `3` |
+| `list` | What the List view shows (from 1.8). `month`: one month. `upcoming`: the next events | `month` |
+| `list_count` | Events per page of the list with `list="upcoming"`, 1 to 50 (from 1.8) | `10` |
 | `past` | Show events that have ended | `yes` |
 | `colors` | Show category colors | `yes` |
 | `search` | Show the search box | `yes` |
