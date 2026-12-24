@@ -193,9 +193,8 @@ final class Occurrences {
 		$table = Installer::occurrences_table();
 
 		// One rebuild of an event at a time, so a save and the daily job can never mix their rows.
-		$lock = $wpdb->prefix . 'datelark_rebuild_' . $event_id;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$locked = (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 10)', $lock ) );
+		$lock   = 'rebuild_' . $event_id;
+		$locked = Lock::take( $lock, 10 );
 
 		// Read the event inside the lock, so the newest saved rule wins.
 		Continuation::forget();
@@ -236,8 +235,7 @@ final class Occurrences {
 		}
 
 		if ( $locked ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
+			Lock::release( $lock );
 		}
 
 		if ( $flush_cache ) {
