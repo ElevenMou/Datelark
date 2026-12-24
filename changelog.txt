@@ -3,6 +3,9 @@ Datelark changelog
 
 Every version, newest first. readme.txt holds the current version only.
 
+= 1.4.2 =
+* Fixed: on WordPress 6.9, 7.0 and 7.1, changing the month, the day or the view of the Event Calendar emptied the calendar until the page was loaded again. The same happened when searching in a calendar or in the Upcoming Events list. WordPress 7.2 was not affected.
+
 = 1.4.1 =
 * Fixed: people who subscribed to your calendar with The Events Calendar keep getting your events after the switch. Its old calendar addresses (with `?ical=1` or `?outlook-ical=1`) now lead to the matching Datelark file: the feed of all events, the feed of one category, or the .ics file of one event or date. They used to return a web page, which calendar apps cannot read. An address for a tag, a venue, an organizer, a search or an unknown category never leads to the feed of all events.
 * Fixed: old category addresses that end in a view, a date or a page number, such as /events/category/music/list/, lead to the category instead of the events page.

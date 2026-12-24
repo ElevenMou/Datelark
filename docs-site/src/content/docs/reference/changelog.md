@@ -7,6 +7,10 @@ sidebar:
 
 ## Datelark (free)
 
+### 1.4.2
+
+- **Fixed:** on WordPress 6.9, 7.0 and 7.1, changing the month, the day or the view of the [Event Calendar](/docs/display/calendar-block/) emptied the calendar until the page was loaded again. The same happened when searching in a calendar or in the [Upcoming Events list](/docs/display/upcoming-block/). WordPress 7.2 was not affected. If you use a page cache, empty it after the update.
+
 ### 1.4.1
 
 - **Fixed:** people who [subscribed to your calendar with The Events Calendar](/docs/switching/redirects/#old-subscribe-links) keep getting your events after the switch. Its old calendar addresses now lead to the matching Datelark feed or .ics file.

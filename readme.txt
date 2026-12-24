@@ -5,7 +5,7 @@ Tags: events, calendar, event calendar, recurring events, ical
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.4.1
+Stable tag: 1.4.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -140,17 +140,12 @@ Datelark's code is free software under the GPL. The Datelark name and logo are t
 
 == Changelog ==
 
-= 1.4.1 =
-* Fixed: calendar subscriptions made with The Events Calendar go on after the switch. Old addresses with ?ical=1 now lead to the matching Datelark feed or .ics file.
-* Fixed: postponed, moved online and sold out events are labelled in every calendar view and list, and in calendar apps, not only on their own page.
-* Fixed: the Upcoming Events list shows the last day of an event over several days.
-* Fixed: calendars and lists name the time zone of an event that is not in the site's own zone.
-* Fixed: password-protected events are left out of the events page, category pages and RSS feeds.
-* Fixed: the occurrences REST route gives every status.
+= 1.4.2 =
+* Fixed: on WordPress 6.9, 7.0 and 7.1, changing the month, day or view, or searching, emptied the calendar or list until the page was loaded again. If you use a page cache, empty it after the update.
 
 Older versions and changes for developers are in changelog.txt.
 
 == Upgrade Notice ==
 
-= 1.4.1 =
-Calendar subscriptions made with The Events Calendar go on working. Postponed, moved and sold out events are labelled everywhere, lists show the last day of longer events, and password-protected events no longer show on the events page.
+= 1.4.2 =
+Important for WordPress 6.9, 7.0 and 7.1: changing the month or searching no longer empties the calendar. If you use a page cache, empty it after the update.
