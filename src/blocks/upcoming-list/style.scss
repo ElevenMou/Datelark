@@ -60,6 +60,7 @@
 		justify-self: start;
 	}
 
+	&__repeat,
 	&__venue {
 		font-size: 0.9em;
 		opacity: 0.85;
@@ -114,6 +115,19 @@
 
 	&.is-layout-compact &__title {
 		font-size: 1em;
+	}
+
+	// Right under the title, beside the date.
+	&.is-layout-compact &__repeat {
+		grid-column: 2;
+	}
+
+	&.is-layout-compact &__item:has(.datelark-list__repeat) {
+		grid-template-rows: auto auto 1fr;
+
+		.datelark-list__when {
+			grid-row: span 3;
+		}
 	}
 
 	&__day {

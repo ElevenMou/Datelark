@@ -62,6 +62,19 @@ export default function Edit( { attributes, setAttributes, context } ) {
 						] }
 						onChange={ ( layout ) => setAttributes( { layout } ) }
 					/>
+					{ attributes.layout === 'compact' && (
+						<ToggleControl
+							label={ __( 'Show how it repeats', 'datelark' ) }
+							help={ __(
+								'For lists that show a repeating event once, such as "Every Tuesday".',
+								'datelark'
+							) }
+							checked={ !! attributes.showRepeat }
+							onChange={ ( showRepeat ) =>
+								setAttributes( { showRepeat } )
+							}
+						/>
+					) }
 					{ attributes.layout === 'full' && (
 						<>
 							<ToggleControl

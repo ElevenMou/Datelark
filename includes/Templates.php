@@ -187,7 +187,7 @@ final class Templates {
 	}
 
 	/**
-	 * Classic themes: the date and venue above each excerpt in the events lists.
+	 * Classic themes: the date, repeat and venue above each excerpt in the events lists.
 	 * Uses the display filter only, so SEO descriptions and feeds are untouched.
 	 *
 	 * @param string $excerpt Excerpt HTML.
@@ -199,7 +199,7 @@ final class Templates {
 		if ( ! is_post_type_archive( PostTypes::EVENT ) && ! is_tax( PostTypes::CATEGORY ) ) {
 			return $excerpt;
 		}
-		return self::wrap( Details::html( (int) get_the_ID(), true ), 'is-compact' ) . $excerpt;
+		return self::wrap( Details::html( (int) get_the_ID(), true, true, array(), true ), 'is-compact' ) . $excerpt;
 	}
 
 	/**

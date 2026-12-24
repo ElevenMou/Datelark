@@ -36,6 +36,7 @@ Details: [Event Calendar block](/docs/display/calendar-block/).
 | Show venue | On / Off (List layout) | On |
 | Show excerpt | On / Off (List layout) | On |
 | Only featured events | On / Off | Off |
+| Show repeating events once (from 1.5) | On / Off | Off |
 | Show "See all events" link | On / Off | Off |
 | Show search box (from 1.3) | On / Off | On for new blocks, off for older ones |
 | Show subscribe links | On / Off | On |
@@ -48,6 +49,7 @@ Details: [Upcoming Events block](/docs/display/upcoming-block/).
 | Setting | Values | Default |
 | --- | --- | --- |
 | Layout | Full, Date and venue only | Full |
+| Show how it repeats (from 1.5) | On / Off (Date and venue only layout) | Off |
 | Show directions link (from 1.3) | On / Off | On |
 | Show map (from 1.5) | On / Off | On |
 | Show venue phone (from 1.3) | On / Off | On |

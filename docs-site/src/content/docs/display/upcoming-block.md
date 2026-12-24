@@ -27,6 +27,7 @@ Under **List settings** in the block sidebar:
 | **Show venue** | List layout only. | On |
 | **Show excerpt** | List layout only. | On |
 | **Only featured events** | Lists only events marked **Featured event**. Good for a highlights box. | Off |
+| **Show repeating events once** (from 1.5) | Lists only the next date of an event that repeats. See [Repeating events](#repeating-events). | Off |
 | **Show "See all events" link** | A link to `/events/` under the list. | Off |
 | **Show search box** | A search field above the list (from version 1.3). See [Search box](#search-box). | On for new blocks, off for blocks added before 1.3 |
 | **Show subscribe links** | A **Subscribe to calendar** menu under the list. | On |
@@ -46,13 +47,26 @@ The **List** layout is the one in the picture at the top of this page.
 
 ## What it lists
 
-- Every **date** of a repeating event is its own entry, so a weekly class appears each week.
+- Every **date** of a repeating event is its own entry, so a weekly class appears each week. To list it once, see [Repeating events](#repeating-events).
 - Events that already started but have not ended are still listed.
 - Up to two years ahead.
 - An event over several days shows its first and last day, each with its time (from version 1.4.1), for example *5 June 2027, 18:00 to 7 June 2027, 12:00*.
 - An event in another [time zone](/docs/events/time-zones/) than your site shows the zone after its time.
 - Cancelled events stay in the list, crossed out with a **Cancelled** label, so people know. Postponed, moved online and sold out events are labelled too.
 - Events protected by a password are left out.
+
+## Repeating events
+
+*New in Datelark 1.5.*
+
+With many weekly classes, a list of every date fills up fast. Turn on **Show repeating events once** and each event appears once, with its next date.
+
+In the **List** and **Compact** layouts, the entry also says how the event repeats, in the same words as its page, such as *Every Tuesday until 30 June 2027*. An event with extra dates but no repeat rule says **More dates**. The **Summary** layout stays one short line per event.
+
+- A date you [edited on its own](/docs/events/edit-one-date/) keeps its own entry, because it differs from the others.
+- After [Change this and later dates](/docs/events/change-later-dates/), the two events each have their own entry.
+- A date stays in the list until the end of the hour in which it ends. Then the event moves to its next date.
+- Page links and the number of search results count events, not dates.
 
 ## Search box
 
@@ -71,6 +85,7 @@ Under the list, **Sooner events** and **Later events** links move through pages 
 | Goal | Set |
 | --- | --- |
 | Events page | List layout, 10 per page, featured image on, "See all events" on |
+| Weekly classes and courses | Show repeating events once |
 | Sidebar "Coming up" | Compact layout, 3 to 5 per page, search box and subscribe links off |
 | Home page highlights | Only featured events, Compact, 3 per page |
 | A category page | Categories: tick one |

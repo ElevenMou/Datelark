@@ -19,6 +19,7 @@ use Datelark\Featured;
 use Datelark\Occurrences;
 use Datelark\Permalinks;
 use Datelark\PostTypes;
+use Datelark\Repeats;
 use Datelark\Search;
 use Datelark\Subscribe;
 use Datelark\SummaryView;
@@ -31,6 +32,7 @@ $datelark_full     = 'list' === $datelark_layout;
 $datelark_show_img = $datelark_full && ! empty( $attributes['showImage'] );
 $datelark_show_ven = $datelark_full && ( $attributes['showVenue'] ?? true );
 $datelark_show_exc = $datelark_full && ! empty( $attributes['showExcerpt'] );
+$datelark_once     = ! empty( $attributes['repeatsOnce'] );
 $datelark_page_var = Blocks::list_page_var( (string) ( $attributes['listId'] ?? '' ) );
 $datelark_page     = Blocks::list_page( $datelark_page_var );
 $datelark_utc      = new DateTimeZone( 'UTC' );
@@ -47,6 +49,7 @@ $datelark_query    = array(
 	'meta'       => empty( $attributes['onlyFeatured'] ) ? array() : Featured::query_meta(),
 	'search'     => $datelark_term,
 	'keyword'    => is_string( $attributes['keyword'] ?? null ) ? $attributes['keyword'] : '',
+	'once'       => $datelark_once,
 );
 $datelark_rows     = Occurrences::between(
 	$datelark_from,
@@ -61,6 +64,7 @@ $datelark_rows     = array_slice( $datelark_rows, 0, $datelark_count );
 
 // Load every event, venue and image of the page in a few queries.
 Blocks::prime_list_caches( $datelark_rows, $datelark_show_img );
+$datelark_ids = array_map( 'intval', array_column( $datelark_rows, 'event_id' ) );
 
 $datelark_wrapper = get_block_wrapper_attributes( array( 'class' => 'datelark-list is-layout-' . $datelark_layout ) );
 
@@ -160,6 +164,12 @@ if ( $datelark_box ) {
 						echo Featured::label_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Featured::label_html().
 					}
 					?>
+					<?php
+					$datelark_repeat = $datelark_once && $datelark_open ? Repeats::text( $datelark_id, $datelark_ids ) : '';
+					if ( '' !== $datelark_repeat ) :
+						?>
+						<span class="datelark-list__repeat"><?php echo esc_html( $datelark_repeat ); ?></span>
+					<?php endif; ?>
 					<?php
 					$datelark_venue_id = (int) get_post_meta( $datelark_id, '_datelark_venue_id', true );
 					if ( $datelark_show_ven && $datelark_open && $datelark_venue_id && 'publish' === get_post_status( $datelark_venue_id ) ) :

@@ -43,6 +43,7 @@ Under **Details settings**:
 | Setting | What it does |
 | --- | --- |
 | **Layout** | **Full**: all rows. **Date and venue only**: a short version for lists and cards. |
+| **Show how it repeats** (from 1.5) | **Date and venue only** layout: adds a **Repeats** row, for lists that show a repeating event once. Off unless you turn it on; Datelark's own lists have it on. |
 | **Show directions link** | Turn off to hide **Get directions**. |
 | **Show map** (from 1.5) | Turn off to hide **Show map**. |
 | **Show venue phone** | Turn off to hide the venue's phone. |
