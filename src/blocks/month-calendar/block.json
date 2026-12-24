@@ -13,7 +13,7 @@
 			"name": "with-search",
 			"title": "Event Calendar (Month)",
 			"isDefault": true,
-			"attributes": { "showSearch": true, "showDateField": true }
+			"attributes": { "showSearch": true, "showDateField": true, "listShows": "upcoming" }
 		}
 	],
 	"textdomain": "datelark",
@@ -40,6 +40,15 @@
 			"type": "array",
 			"items": { "type": "string", "enum": [ "month", "list", "day", "summary" ] },
 			"default": [ "month", "list", "day", "summary" ]
+		},
+		"listShows": {
+			"type": "string",
+			"enum": [ "month", "upcoming" ],
+			"default": "month"
+		},
+		"listCount": {
+			"type": "integer",
+			"default": 10
 		},
 		"showPast": {
 			"type": "boolean",

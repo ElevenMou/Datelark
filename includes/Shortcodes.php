@@ -90,6 +90,8 @@ final class Shortcodes {
 				'date'       => '',
 				'week_start' => '',
 				'per_day'    => '3',
+				'list'       => 'month', // Calendars placed before 1.8 do not change.
+				'list_count' => '10',
 				'past'       => 'yes',
 				'colors'     => 'yes',
 				'search'     => 'yes',
@@ -108,6 +110,8 @@ final class Shortcodes {
 			'defaultView'   => in_array( $view, Month::VIEWS, true ) ? $view : 'month',
 			'startOfWeek'   => false === $week ? self::number( $atts['week_start'], -1 ) : $week,
 			'maxPerDay'     => self::number( $atts['per_day'], 3 ),
+			'listShows'     => 'upcoming' === strtolower( trim( (string) $atts['list'] ) ) ? 'upcoming' : 'month',
+			'listCount'     => self::number( $atts['list_count'], 10 ),
 			'showPast'      => self::flag( $atts['past'], true ),
 			'showColors'    => self::flag( $atts['colors'], true ),
 			'onlyFeatured'  => self::flag( $atts['featured'], false ),

@@ -134,7 +134,8 @@ const { state, actions: own } = store( 'datelark/month', {
 			target?.focus();
 		} ),
 		/**
-		 * "Go to date": opens the date's month, or its day in the day view.
+		 * "Go to date": opens the date's month, or its day in the day view
+		 * and in a list of the next events.
 		 * The browser checks the date before this runs, unless the page turned
 		 * that off or the browser shows a text field: then only a date counts.
 		 */
@@ -144,7 +145,7 @@ const { state, actions: own } = store( 'datelark/month', {
 			const context = getContext();
 			// The newest page's: the view or month may have changed in place.
 			const { base, arg, home, now } = state.calendars[ context.id ].goto;
-			// The month of the date, or the whole date in the day view.
+			// The month of the date, or the whole date where the view takes a day.
 			const target = form
 				.querySelector( '[type="date"]' )
 				.value.slice( 0, now.length );

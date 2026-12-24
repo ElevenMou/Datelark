@@ -22,7 +22,9 @@ final class SummaryView {
 
 	/**
 	 * Groups occurrence rows by the day each one is listed on: its first
-	 * day, or the first day shown when it began earlier.
+	 * day, or the first day shown when it began earlier. With no last day, an
+	 * event that ended before the first day shown is on its own last day: "now"
+	 * can already be the next day here while it still runs in its time zone.
 	 *
 	 * @param array<int, object> $rows      Occurrence rows.
 	 * @param string             $first_day First day shown, Y-m-d; '' for no limit.
@@ -36,7 +38,9 @@ final class SummaryView {
 			$start = $span['start_day'];
 			$end   = $span['end_day'] < $start ? $start : $span['end_day'];
 			$day   = '' !== $first_day ? max( $start, $first_day ) : $start;
-			if ( ( '' !== $after_day && $day >= $after_day ) || ( '' !== $first_day && $end < $first_day ) ) {
+			if ( '' === $after_day ) {
+				$day = min( $day, $end );
+			} elseif ( $day >= $after_day || ( '' !== $first_day && $end < $first_day ) ) {
 				continue;
 			}
 			$days[ $day ][] = array(

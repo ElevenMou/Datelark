@@ -36,12 +36,13 @@ final class DayView {
 	/**
 	 * Replaces every day stand-in in cached markup with a real address.
 	 *
-	 * @param string                   $html Markup with escaped stand-ins.
-	 * @param callable(string): string $url  Day (Y-m-d) => address.
+	 * @param string                   $html  Markup with escaped stand-ins.
+	 * @param callable(string): string $url   Day (Y-m-d) => address.
+	 * @param string                   $token The stand-in, without its day.
 	 */
-	public static function fill_urls( string $html, callable $url ): string {
+	public static function fill_urls( string $html, callable $url, string $token = self::URL_TOKEN ): string {
 		return (string) preg_replace_callback(
-			'#' . preg_quote( esc_url( self::URL_TOKEN ), '#' ) . '(\d{4}-\d{2}-\d{2})#',
+			'#' . preg_quote( esc_url( $token ), '#' ) . '(\d{4}-\d{2}-\d{2})#',
 			static fn( array $m ): string => esc_url( $url( $m[1] ) ),
 			$html
 		);

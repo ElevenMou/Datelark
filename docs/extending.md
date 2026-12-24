@@ -66,6 +66,7 @@ Keys of `$args` (anything else is dropped):
 | `meta`       | array<string, string> | Event meta key => exact value; every pair must match. Keys go through `sanitize_key()`, so use lowercase keys. |
 | `from_utc`   | string                | `Y-m-d H:i:s` UTC. Narrows the range: only occurrences that end at or after it. Never widens it. |
 | `to_utc`     | string                | `Y-m-d H:i:s` UTC. Narrows the range: only occurrences that start before it. Never widens it. |
+| `from_day`   | string                | From 1.8. `Y-m-d`. Only dates that are on this day or later, by the event's own local days. Never widens the range. |
 | `once`       | bool                  | From 1.5, default false. Only the first date of each event within the range, after `from_utc` and `to_utc` have narrowed it. A count then counts events, not dates. |
 | `limit`      | int                   | Most rows, default 500. Ignored for counts.                  |
 | `offset`     | int                   | Rows to skip. Ignored for counts.                            |
@@ -182,6 +183,14 @@ the built-in views it shows).
 The day view reads its day (`Y-m-d`) from `datelark_day_<calendar ID>`, or
 `datelark_day` (`Month::day_arg()`).
 
+From 1.8, the List view has two forms. With the block's `listShows` attribute
+set to `month`, the default, it shows one month. With `upcoming`, which the
+default variation sets, it shows the next events, `listCount` (10) to a page. It then reads the
+day it starts on from the day argument, and its page from
+`datelark_listpage_<calendar ID>`, or `datelark_listpage`
+(`Month::page_arg()`), up to `Blocks::MAX_LIST_PAGES`. An address with only a
+month starts the list on that month's first day.
+
 ```php
 add_filter( 'datelark_calendar_views', function ( array $views, array $context ) {
 	$views['week'] = array(
@@ -272,7 +281,7 @@ From 1.5, the Event Calendar block has a "Show date field" setting
 it to true). `[datelark_calendar]` has the field only with `jump="yes"`.
 
 The form sends the date in the calendar's own argument: `datelark_month_<id>`, or
-`datelark_day_<id>` in the day view. A month argument may hold a whole date, such
+`datelark_day_<id>` in the day view and in a list of the next events. A month argument may hold a whole date, such
 as `datelark_month=2027-03-14`. Datelark then redirects (302) to the month's
 normal address, `datelark_month=2027-03`. Months outside the calendar's range go
 to its first or last month.

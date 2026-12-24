@@ -368,6 +368,7 @@ final class Occurrences {
 	 *     @type string                $search     Words the event's title or description, or its published venue's name or city, must contain.
 	 *     @type string                $keyword    The same match, set by the calendar's owner; applies together with $search.
 	 *     @type array<string, string> $meta       Event meta key => exact value, all of which must match.
+	 *     @type string                $from_day   Only dates that are on this day (Y-m-d) or later, by their own local days.
 	 *     @type bool                  $once       Only the first date of each event within the range, default false.
 	 *     @type int                   $limit      Max rows, default 500.
 	 *     @type int                   $offset     Rows to skip.
@@ -472,6 +473,7 @@ final class Occurrences {
 			'meta'       => array(),
 			'from_utc'   => '',
 			'to_utc'     => '',
+			'from_day'   => '',
 			'once'       => false,
 			'limit'      => 500,
 			'offset'     => 0,
@@ -482,7 +484,7 @@ final class Occurrences {
 		 * before its cache key is made. Used by the calendar and list blocks
 		 * and by the datelark/v1/occurrences REST route.
 		 *
-		 * @param array<string, mixed> $args      Arguments: categories, venue, search, keyword, meta, from_utc, to_utc, once, limit, offset.
+		 * @param array<string, mixed> $args      Arguments: categories, venue, search, keyword, meta, from_utc, to_utc, from_day, once, limit, offset.
 		 * @param string               $start_utc Range start, Y-m-d H:i:s UTC.
 		 * @param string               $end_utc   Range end, Y-m-d H:i:s UTC.
 		 * @param string               $context   "between" for rows, "count" for a count.
@@ -516,6 +518,7 @@ final class Occurrences {
 			'meta'       => $meta,
 			'from_utc'   => $bound( $args['from_utc'] ),
 			'to_utc'     => $bound( $args['to_utc'] ),
+			'from_day'   => is_string( $args['from_day'] ) && Permalinks::is_day( $args['from_day'] ) ? $args['from_day'] : '',
 			'once'       => (bool) $args['once'],
 			'limit'      => absint( $args['limit'] ),
 			'offset'     => absint( $args['offset'] ),
@@ -568,7 +571,8 @@ final class Occurrences {
 	private static function first_dates_join( string $start_utc, string $end_utc, array $args ): string {
 		global $wpdb;
 		[ $start_utc, $end_utc ] = self::narrowed( $start_utc, $end_utc, $args );
-		return $wpdb->prepare( ' INNER JOIN ( SELECT event_id, MIN(start_utc) AS start_utc FROM %i WHERE start_utc < %s AND end_utc >= %s GROUP BY event_id ) f ON f.event_id = o.event_id AND f.start_utc = o.start_utc', Installer::occurrences_table(), $end_utc, $start_utc );
+		$midnight                = '' !== $args['from_day'] ? $args['from_day'] . ' 00:00:00' : '';
+		return $wpdb->prepare( ' INNER JOIN ( SELECT event_id, MIN(start_utc) AS start_utc FROM %i WHERE start_utc < %s AND end_utc >= %s AND ( start_local >= %s OR end_local > %s ) GROUP BY event_id ) f ON f.event_id = o.event_id AND f.start_utc = o.start_utc', Installer::occurrences_table(), $end_utc, $start_utc, $midnight, $midnight );
 	}
 
 	/**
@@ -591,6 +595,11 @@ final class Occurrences {
 				$wpdb->prepare( 'o.end_utc >= %s', $start_utc ),
 			)
 		);
+		if ( '' !== $args['from_day'] ) {
+			// As in Details::span(): a date that ends at midnight is not on the day that begins then.
+			$midnight = $args['from_day'] . ' 00:00:00';
+			$where[]  = $wpdb->prepare( '( o.start_local >= %s OR o.end_local > %s )', $midnight, $midnight );
+		}
 
 		$categories = array_filter( array_map( 'absint', (array) $args['categories'] ) );
 		if ( $categories ) {

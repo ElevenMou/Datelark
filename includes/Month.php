@@ -35,6 +35,14 @@ final class Month {
 	public const DAY_ARG = 'datelark_day';
 
 	/**
+	 * Address argument holding the page of the list of next events. A calendar
+	 * with an ID reads `datelark_listpage_<id>` first. A new search drops every
+	 * argument that starts with `datelark_list`, so it opens on page one; with
+	 * no underscore after "list" it is never an Upcoming Events block's own.
+	 */
+	public const PAGE_ARG = 'datelark_listpage';
+
+	/**
 	 * The views the block changes between in place, in switch order.
 	 */
 	public const VIEWS = array( 'month', 'list', 'day', 'summary' );
@@ -116,6 +124,26 @@ final class Month {
 	}
 
 	/**
+	 * The page argument of one calendar's list of next events.
+	 *
+	 * @param string $calendar_id Calendar ID; '' for the shared argument.
+	 */
+	public static function page_arg( string $calendar_id ): string {
+		return '' !== $calendar_id ? self::PAGE_ARG . '_' . $calendar_id : self::PAGE_ARG;
+	}
+
+	/**
+	 * The page of the list of next events a visitor asked for, from 1 to
+	 * Blocks::MAX_LIST_PAGES.
+	 *
+	 * @param string $calendar_id Calendar ID.
+	 */
+	public static function requested_page( string $calendar_id ): int {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only paging.
+		return Blocks::list_page( isset( $_GET[ self::page_arg( $calendar_id ) ] ) ? self::page_arg( $calendar_id ) : self::PAGE_ARG );
+	}
+
+	/**
 	 * The views a calendar shows, from its "Views to show" setting, in
 	 * switch order. Every view when the setting is missing or empty.
 	 *
@@ -149,6 +177,19 @@ final class Month {
 	 * @param string             $start_day   Day the calendar opens on (Y-m-d); '' for today.
 	 */
 	public static function requested_day( string $calendar_id, ?\DateTimeZone $tz = null, string $start_day = '' ): string {
+		$asked = self::asked_day( $calendar_id );
+		if ( '' !== $asked ) {
+			return $asked;
+		}
+		return '' !== $start_day ? $start_day : Clock::now()->setTimezone( $tz ?? wp_timezone() )->format( 'Y-m-d' );
+	}
+
+	/**
+	 * The day in the address (Y-m-d), or '' when there is none.
+	 *
+	 * @param string $calendar_id Calendar ID.
+	 */
+	public static function asked_day( string $calendar_id ): string {
 		foreach ( array_unique( array( self::day_arg( $calendar_id ), self::DAY_ARG ) ) as $arg ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only navigation.
 			$raw = isset( $_GET[ $arg ] ) && is_string( $_GET[ $arg ] ) ? sanitize_text_field( wp_unslash( $_GET[ $arg ] ) ) : '';
@@ -156,7 +197,7 @@ final class Month {
 				return $raw;
 			}
 		}
-		return '' !== $start_day ? $start_day : Clock::now()->setTimezone( $tz ?? wp_timezone() )->format( 'Y-m-d' );
+		return '';
 	}
 
 	/**
@@ -511,7 +552,7 @@ final class Month {
 	public static function robots( array $robots ): array {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only check of argument names.
 		foreach ( array_keys( $_GET ) as $name ) {
-			if ( is_string( $name ) && ( str_starts_with( $name, self::MONTH_ARG ) || str_starts_with( $name, self::VIEW_ARG ) || str_starts_with( $name, self::DAY_ARG ) || Search::ARG === $name ) ) {
+			if ( is_string( $name ) && ( str_starts_with( $name, self::MONTH_ARG ) || str_starts_with( $name, self::VIEW_ARG ) || str_starts_with( $name, self::DAY_ARG ) || str_starts_with( $name, self::PAGE_ARG ) || Search::ARG === $name ) ) {
 				$robots['noindex'] = true;
 				$robots['follow']  = true;
 				unset( $robots['index'] );

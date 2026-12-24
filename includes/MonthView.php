@@ -29,6 +29,12 @@ final class MonthView {
 	public const LIST_URL_TOKEN = 'https://datelark.invalid/list';
 
 	/**
+	 * Stand-in for the address of the list of next events from a day on,
+	 * followed by the day (Y-m-d).
+	 */
+	public const FROM_URL_TOKEN = 'https://datelark.invalid/from/';
+
+	/**
 	 * Everything both layouts need.
 	 *
 	 * @var array{month: \DateTimeImmutable, start: \DateTimeImmutable, end: \DateTimeImmutable, days: array<string, array<int, array<string, mixed>>>, today: string, max: int, colors: bool, list_url: string, id: string, title: string}
@@ -44,7 +50,8 @@ final class MonthView {
 
 	/**
 	 * Sets up the view. An optional `empty` key holds what to say, as escaped
-	 * HTML, when the month has no events.
+	 * HTML, when the month has no events. With an optional `list_from` key,
+	 * "+2 more" opens the list of next events on its day.
 	 *
 	 * @param array{month: \DateTimeImmutable, start: \DateTimeImmutable, end: \DateTimeImmutable, days: array<string, array<int, array<string, mixed>>>, today: string, max: int, colors: bool, list_url: string, id: string, title: string} $c View data.
 	 */
@@ -211,7 +218,8 @@ final class MonthView {
 				);
 				/* translators: %d: number of events not shown. */
 				$more = sprintf( __( '+%d more', 'datelark' ), $hidden );
-				$out .= '<a class="datelark-month__more" href="' . esc_url( $this->c['list_url'] . '#' . self::day_anchor( $this->c['id'], $day ) ) . '" rel="nofollow" aria-label="' . esc_attr( $label ) . '" data-wp-on--click="actions.go">'
+				$list = empty( $this->c['list_from'] ) ? $this->c['list_url'] : self::FROM_URL_TOKEN . $day;
+				$out .= '<a class="datelark-month__more" href="' . esc_url( $list . '#' . self::day_anchor( $this->c['id'], $day ) ) . '" rel="nofollow" aria-label="' . esc_attr( $label ) . '" data-wp-on--click="actions.go">'
 					. esc_html( $more ) . '</a>';
 			}
 		}
@@ -325,13 +333,7 @@ final class MonthView {
 			if ( ! $below_grid && ( $day < $first || $day >= $after ) ) {
 				continue;
 			}
-			$current = $day === $this->c['today'] ? ' aria-current="date"' : '';
-			$out    .= '<li class="datelark-month__list-day"' . $current . ( $below_grid ? self::day_directives( $day ) : '' ) . '>'
-				. '<h3 class="datelark-month__list-date" id="' . esc_attr( self::day_anchor( $this->c['id'], $day ) ) . '" tabindex="-1">' . esc_html( self::day_label( $day ) ) . '</h3><ul class="datelark-month__list-events">';
-			foreach ( $entries as $entry ) {
-				$out .= $this->list_event( $entry );
-			}
-			$out .= '</ul></li>';
+			$out .= $this->list_day( $day, $entries, self::day_label( $day ), $below_grid ? self::day_directives( $day ) : '' );
 		}
 
 		if ( $below_grid ) {
@@ -343,6 +345,40 @@ final class MonthView {
 			return '<div class="datelark-month__list"><p class="datelark-month__empty">' . $this->empty_html() . '</p></div>';
 		}
 		return '<div class="datelark-month__list"><ul class="datelark-month__list-days">' . $out . '</ul></div>';
+	}
+
+	/**
+	 * The next events, whatever their month: a heading for each day with
+	 * events, with its year when it is not the current one.
+	 *
+	 * @return string HTML, escaped.
+	 */
+	public function upcoming(): string {
+		$out = '';
+		foreach ( $this->c['days'] as $day => $entries ) {
+			$out .= $this->list_day( (string) $day, $entries, self::day_with_year( (string) $day, $this->c['today'] ) );
+		}
+		return '<div class="datelark-month__list">'
+			. ( '' === $out ? '<p class="datelark-month__empty">' . $this->empty_html() . '</p>' : '<ul class="datelark-month__list-days">' . $out . '</ul>' )
+			. '</div>';
+	}
+
+	/**
+	 * One day of the agenda: its heading and events.
+	 *
+	 * @param string                           $day        Y-m-d.
+	 * @param array<int, array<string, mixed>> $entries    Placed entries.
+	 * @param string                           $heading    Heading, plain text.
+	 * @param string                           $directives Attributes for the list item, escaped.
+	 */
+	private function list_day( string $day, array $entries, string $heading, string $directives = '' ): string {
+		$current = $day === $this->c['today'] ? ' aria-current="date"' : '';
+		$out     = '<li class="datelark-month__list-day"' . $current . $directives . '>'
+			. '<h3 class="datelark-month__list-date" id="' . esc_attr( self::day_anchor( $this->c['id'], $day ) ) . '" tabindex="-1">' . esc_html( $heading ) . '</h3><ul class="datelark-month__list-events">';
+		foreach ( $entries as $entry ) {
+			$out .= $this->list_event( $entry );
+		}
+		return $out . '</ul></li>';
 	}
 
 	/**
@@ -466,6 +502,16 @@ final class MonthView {
 			$format = _x( 'l j F Y', 'calendar day heading', 'datelark' );
 		}
 		return Blocks::format_local( $day . ' 00:00:00', $format );
+	}
+
+	/**
+	 * A day written out, with its year unless that is the current one.
+	 *
+	 * @param string $day   Y-m-d.
+	 * @param string $today Today, Y-m-d.
+	 */
+	public static function day_with_year( string $day, string $today ): string {
+		return substr( $day, 0, 4 ) === substr( $today, 0, 4 ) ? self::day_label( $day ) : self::day_heading( $day );
 	}
 
 	/**

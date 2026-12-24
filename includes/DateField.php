@@ -1,8 +1,8 @@
 <?php
 /**
  * The "Go to date" field of the Event Calendar block: a date field and a
- * button above the calendar that open the month, or in the day view the day,
- * of the date a visitor picks.
+ * button above the calendar that open the month, or in the day view and the
+ * list of next events the day, of the date a visitor picks.
  *
  * A date field, not a month field: Firefox and Safari on computers have no
  * month picker. The field is empty on every page, so it never shows another
@@ -33,7 +33,7 @@ final class DateField {
 	 * the date in the calendar's own month or day argument.
 	 *
 	 * @param string $base  Address of the view shown, without a month or day.
-	 * @param string $arg   The calendar's month argument, or its day argument in the day view.
+	 * @param string $arg   The calendar's month argument, or its day argument in the day view and the list of next events.
 	 * @param string $first First day that can be picked, Y-m-d.
 	 * @param string $last  Last day that can be picked, Y-m-d.
 	 * @return string HTML, escaped.
