@@ -234,15 +234,19 @@ if ( 'day' === $datelark_view ) {
 				)
 			);
 
-			// The month view also carries the list, which takes over on narrow screens.
-			return 'list' === $datelark_view ? $view->agenda() : $view->grid() . $view->agenda();
+			// The month view also carries the list: on narrow screens it shows the chosen day.
+			return 'list' === $datelark_view ? $view->agenda() : $view->month( $datelark_term );
 		}
 	);
 }
 // The cached markup holds stand-ins for the list and day addresses, which
 // depend on the page's own address and are filled in on every render.
 $datelark_inner = str_replace( esc_url( MonthView::LIST_URL_TOKEN ), esc_url( $datelark_list ), $datelark_inner );
-$datelark_inner = DayView::fill_urls( $datelark_inner, $datelark_day_url );
+// Without the day view, a day number leads to that day in its month's list.
+$datelark_inner = DayView::fill_urls(
+	$datelark_inner,
+	$datelark_day_links ? $datelark_day_url : static fn( string $day ): string => $datelark_url( new DateTimeImmutable( substr( $day, 0, 7 ) . '-01', $datelark_tz ), 'list' ) . '#' . MonthView::day_anchor( $datelark_id, $day )
+);
 
 $datelark_key = '' !== $datelark_id ? $datelark_id : 'main';
 if ( 'list' === $datelark_view ) {
@@ -295,7 +299,13 @@ foreach ( Month::VIEWS as $datelark_each ) {
 	$datelark_calendar[ 'is' . ucfirst( $datelark_each ) ] = $datelark_each === $datelark_view;
 	$datelark_calendar[ $datelark_each . 'Now' ]           = $datelark_each === $datelark_view ? 'page' : null;
 }
-wp_interactivity_state( 'datelark/month', array( 'calendars' => array( $datelark_key => $datelark_calendar ) ) );
+wp_interactivity_state(
+	'datelark/month',
+	array(
+		'calendars' => array( $datelark_key => $datelark_calendar ),
+		'isPicked'  => static fn(): bool => MonthView::is_picked(),
+	)
+);
 
 $datelark_context = array(
 	'id'           => $datelark_key,

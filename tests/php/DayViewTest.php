@@ -179,7 +179,7 @@ class DayViewTest extends TestCase {
 		$this->event( 'Two', '2027-02-02 12:00:00', '2027-02-02 13:00:00' );
 		$this->event( 'Three', '2027-02-02 14:00:00', '2027-02-02 15:00:00' );
 		$html = do_blocks( '<!-- wp:datelark/month-calendar {"calendarId":"cal"} /-->' );
-		$this->assertMatchesRegularExpression( '#<a class="datelark-month__date" href="[^"]*datelark_view_cal=day[^"]*datelark_day_cal=2027-02-02[^"]*" rel="nofollow" aria-label="Tuesday, February 2, 3 events" data-wp-on--click="actions.go">#', $html );
+		$this->assertMatchesRegularExpression( '#<a class="datelark-month__date" href="[^"]*datelark_view_cal=day[^"]*datelark_day_cal=2027-02-02[^"]*" rel="nofollow" aria-label="Tuesday, February 2, 3 events" data-wp-on--click="actions.pick">#', $html );
 		$this->assertStringContainsString( 'aria-label="Wednesday, February 3, no events"', $html );
 		$this->assertStringNotContainsString( DayView::URL_TOKEN, $html );
 	}
@@ -189,7 +189,7 @@ class DayViewTest extends TestCase {
 
 		$html = do_blocks( '<!-- wp:datelark/month-calendar {"calendarId":"cal","views":["month","list"]} /-->' );
 		$this->assertStringNotContainsString( '>Day</a>', $html );
-		$this->assertStringNotContainsString( '<a class="datelark-month__date"', $html, 'No day links without the day view.' );
+		$this->assertStringNotContainsString( 'datelark_day_cal=', $html, 'No links to the day view without it.' );
 
 		$_GET = array( 'datelark_view_cal' => 'day' );
 		$this->assertStringContainsString( 'is-view-month', do_blocks( '<!-- wp:datelark/month-calendar {"calendarId":"cal","views":["month","list"]} /-->' ), 'An unticked view is not served.' );

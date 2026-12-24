@@ -226,6 +226,132 @@ test.describe( 'Month calendar', () => {
 		expect( await axeViolations( page ) ).toEqual( [] );
 	} );
 
+	test.describe( 'on a phone', () => {
+		test.use( { viewport: { width: 390, height: 844 } } );
+
+		const url = ( args ) =>
+			`${ pageUrl }${ pageUrl.includes( '?' ) ? '&' : '?' }${ args }`;
+		const cell = ( page, day ) =>
+			page.locator( `td[data-wp-context*="${ day }"] a` ).first();
+		const shown = ( page ) =>
+			page.locator( '.datelark-month__list-day:visible' );
+
+		test( 'a tapped day shows its events below the grid', async ( {
+			page,
+		} ) => {
+			await page.goto( url( `datelark_month_e2e=${ next }` ) );
+			const address = page.url();
+			// The month opens on its first day with events.
+			await expect( shown( page ) ).toHaveCount( 1 );
+			await expect( shown( page ) ).toContainText( 'Spring concert' );
+
+			await cell( page, `${ next }-20` ).click();
+			await expect( shown( page ) ).toHaveCount( 1 );
+			await expect( shown( page ) ).toContainText( 'Workshop 4' );
+			await expect(
+				page.locator( `#datelark-e2e-${ next }-20` )
+			).toBeFocused();
+			await expect( page.locator( 'td.is-picked' ) ).toHaveCount( 1 );
+
+			// A day without events says so.
+			const empty = cell( page, `${ next }-21` );
+			const name = await empty.getAttribute( 'aria-label' );
+			expect( name ).toContain( 'no events' );
+			await empty.click();
+			await expect( shown( page ) ).toHaveCount( 0 );
+			const note = page.locator(
+				'.datelark-month__list > p.datelark-month__list-date'
+			);
+			await expect( note ).toHaveText( name );
+			await expect( note ).toBeFocused();
+			expect( await axeViolations( page ) ).toEqual( [] );
+
+			await cell( page, `${ next }-13` ).click();
+			await expect( note ).toBeHidden();
+			await expect( shown( page ) ).toContainText( 'Weekend retreat' );
+			expect( page.url() ).toBe( address );
+		} );
+
+		test( 'every month starts on its own day', async ( { page } ) => {
+			await page.goto( url( `datelark_month_e2e=${ next }` ) );
+			await cell( page, `${ next }-20` ).click();
+			await expect( shown( page ) ).toContainText( 'Workshop 1' );
+
+			await page.locator( '.datelark-month__nav.is-next' ).click();
+			await expect( shown( page ) ).toContainText( 'Summer fair' );
+			await expect( shown( page ) ).toHaveCount( 1 );
+			await expect( page.locator( 'td.is-picked' ) ).toHaveCount( 1 );
+
+			await page.goBack();
+			await expect( shown( page ) ).toContainText( 'Spring concert' );
+			await expect( page.locator( 'td.is-picked' ) ).toHaveCount( 1 );
+
+			// The List view still shows every day.
+			await page
+				.getByRole( 'link', { name: 'List', exact: true } )
+				.click();
+			await expect( page ).toHaveURL( /datelark_view_e2e=list/ );
+			await expect( shown( page ) ).toHaveCount( 5 );
+		} );
+
+		test( 'without JavaScript a day opens its own page', async ( {
+			browser,
+		} ) => {
+			const context = await browser.newContext( {
+				javaScriptEnabled: false,
+				viewport: { width: 390, height: 844 },
+			} );
+			const page = await context.newPage();
+			await page.goto( url( `datelark_month_e2e=${ next }` ) );
+			await expect( shown( page ) ).toContainText( 'Spring concert' );
+			await cell( page, `${ next }-20` ).click();
+			await expect( page ).toHaveURL(
+				new RegExp( `datelark_day_e2e=${ next }-20` )
+			);
+			await context.close();
+		} );
+
+		test( 'two calendars on a page keep their own day', async ( {
+			page,
+			requestUtils,
+		} ) => {
+			const two = await requestUtils.rest( {
+				method: 'POST',
+				path: '/wp/v2/pages',
+				data: {
+					title: 'Two calendars',
+					status: 'publish',
+					content:
+						`<!-- wp:datelark/month-calendar {"calendarId":"one","startDate":"${ next }-01"} /-->` +
+						`<!-- wp:datelark/month-calendar {"calendarId":"two","startDate":"${ next }-01","views":["month"]} /-->`,
+				},
+			} );
+			try {
+				await page.goto( two.link );
+				const [ one, other ] = [ 0, 1 ].map( ( n ) =>
+					page.locator( '.datelark-month' ).nth( n )
+				);
+				// The second has no Day view: only its days with events are links.
+				await other
+					.locator( `td[data-wp-context*="${ next }-20"] a` )
+					.first()
+					.click();
+				await expect(
+					other.locator( '.datelark-month__list-day:visible' )
+				).toContainText( 'Workshop 1' );
+				await expect(
+					one.locator( '.datelark-month__list-day:visible' )
+				).toContainText( 'Spring concert' );
+			} finally {
+				await requestUtils.rest( {
+					method: 'DELETE',
+					path: `/wp/v2/pages/${ two.id }`,
+					params: { force: true },
+				} );
+			}
+		} );
+	} );
+
 	for ( const locale of [ 'en_US', 'ar' ] ) {
 		test( `fits 320 px wide in ${ locale }`, async ( {
 			page,
@@ -247,13 +373,23 @@ test.describe( 'Month calendar', () => {
 				}datelark_month_e2e=${ next }`
 			);
 			const calendar = page.locator( '.datelark-month' );
-			// Narrow screens get the list, whatever the view.
+			// Narrow screens get a small grid, and one day of the list below it.
 			await expect(
 				calendar.locator( '.datelark-month__grid' )
+			).toBeVisible();
+			await expect(
+				calendar.locator( '.datelark-month__events' ).first()
 			).toBeHidden();
 			await expect(
-				calendar.locator( '.datelark-month__list' )
-			).toBeVisible();
+				calendar.locator( '.datelark-month__list-day:visible' )
+			).toHaveCount( 1 );
+			// Every day is a fair target for a finger.
+			const day = await calendar
+				.locator( 'a.datelark-month__date' )
+				.first()
+				.boundingBox();
+			expect( day.width ).toBeGreaterThanOrEqual( 24 );
+			expect( day.height ).toBeGreaterThanOrEqual( 44 );
 			const overflow = await page.evaluate(
 				() =>
 					document.documentElement.scrollWidth >

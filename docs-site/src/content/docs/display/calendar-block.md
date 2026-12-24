@@ -60,7 +60,7 @@ You can place several calendars on one page, for example one per category. Each 
 
 - Go to the previous or next month with the arrows. The page does not reload, and each month has its own address, so the Back button and shared links work.
 - Switch view with the **Month / List / Day / Summary** buttons.
-- Click a day number to open that day in the Day view (when Day is one of the views).
+- Click a day number to open that day in the Day view (when Day is one of the views). Without the Day view, it opens that day in the list.
 - Click **+2 more** on a busy day to see all its events.
 - Search events, when the search box is on.
 - Go straight to a date, when the date field is on.
@@ -70,10 +70,16 @@ Everything also works without JavaScript and with the keyboard alone. See [Calen
 
 ## On phones
 
-When the calendar is narrower than about 600 pixels, the Month view shows the month as a list of days with events instead of a tiny grid. Other views are already made for small screens.
+When the calendar is narrower than about 600 pixels, the Month view becomes a small grid with a dot under each day that has events. The events of one day are listed below it. Tap another day to see its events there, without loading a page.
 
-![The month calendar on a phone, shown as a list of days](../../../assets/screens/screenshot-5.png)
+The calendar opens on today, or on the next day with events in that month. In a month that is over, it opens on the first day with events. The faded days at the edges of the grid work too.
+
+The other views are already made for small screens. To give visitors the whole month as a list, offer the **List** view, or choose it as the first view.
+
+*From Datelark 1.7. Before, the Month view was a long list on phones. If you added your own CSS for that list, look at your calendar on a phone after the update.*
+
+![The month calendar on a phone: a small grid with dots, and the chosen day's events below it](../../../assets/screens/screenshot-5.png)
 
 ## Speed
 
-Each month is built once and kept ready, so the calendar stays fast. The stored copy is refreshed automatically whenever you change an event, venue or category. Searches are never stored. The script that changes months is about 1.8 KB, and the search box adds about 1.2 KB.
+Each month is built once and kept ready, so the calendar stays fast. The stored copy is refreshed automatically whenever you change an event, venue or category. Searches are never stored. The script that changes months is about 2.2 KB, and the search box adds about 1.2 KB.

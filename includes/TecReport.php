@@ -54,6 +54,7 @@ final class TecReport {
 				'Series'            => $counts['series'],
 				'Pro series pages'  => TecSource::count_posts( self::PRO_SERIES ),
 				'Venues'            => $counts['venues'],
+				'Several venues'    => $counts['two_venues'],
 				'Organizers'        => $counts['organizers'],
 				'Categories'        => $counts['categories'],
 				'Tickets and RSVPs' => $counts['tickets'],

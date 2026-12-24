@@ -64,8 +64,40 @@ const nextFrame = () =>
 		window.requestAnimationFrame( () => window.setTimeout( resolve ) )
 	);
 
-const { state } = store( 'datelark/month', {
+const { state, actions: own } = store( 'datelark/month', {
+	state: {
+		/**
+		 * Whether this grid cell, or this day of the list, is the chosen day.
+		 * MonthView::is_picked() is the same for the first render.
+		 */
+		get isPicked() {
+			const { day, picked } = getContext();
+			return day === picked;
+		},
+	},
 	actions: {
+		/**
+		 * A day number. On a phone, where the list sits below the grid, it
+		 * shows that day's events there; elsewhere it opens its address.
+		 */
+		pick: withSyncEvent( function* ( event ) {
+			const link = event.currentTarget;
+			const list = link
+				.closest( '.datelark-month__body' )
+				.querySelector( '.datelark-month__list' );
+			if ( isSpecialClick( event ) || ! list?.offsetParent ) {
+				yield own.go( event );
+				return;
+			}
+			event.preventDefault();
+			const context = getContext();
+			const heading = list.querySelector( `[id$="-${ context.day }"]` );
+			context.picked = context.day;
+			// A day without events: its name says so.
+			context.note = heading ? '' : link.getAttribute( 'aria-label' );
+			yield nextFrame();
+			( heading ?? list.firstElementChild ).focus();
+		} ),
 		go: withSyncEvent( function* ( event ) {
 			const link = event.currentTarget;
 			if ( link.getAttribute( 'aria-disabled' ) === 'true' ) {

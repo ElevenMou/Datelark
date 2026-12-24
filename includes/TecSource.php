@@ -59,26 +59,14 @@ final class TecSource {
 	/**
 	 * What the scan shows: how much old data there is.
 	 *
-	 * @return array{events: int, upcoming: int, past: int, series: int, venues: int, organizers: int, categories: int, tickets: int}
+	 * @return array{events: int, upcoming: int, past: int, series: int, venues: int, two_venues: int, organizers: int, categories: int, tickets: int}
 	 */
 	public static function counts(): array {
 		global $wpdb;
 		$now = Clock::now()->format( Meta::DATETIME_FORMAT );
 
-		// Events that are not one date of an old-style series. Upcoming means the end (UTC) is not past.
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$upcoming = (int) $wpdb->get_var(
-			$wpdb->prepare(
-				"SELECT COUNT(DISTINCT p.ID) FROM {$wpdb->posts} p
-				LEFT JOIN {$wpdb->posts} parent ON parent.ID = p.post_parent AND parent.post_type = %s
-				INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key IN ('_EventEndDateUTC')
-				WHERE p.post_type = %s AND p.post_status IN ('publish', 'future', 'draft', 'pending', 'private') AND parent.ID IS NULL AND m.meta_value >= %s",
-				self::EVENT,
-				self::EVENT,
-				$now
-			)
-		);
 		$events   = self::count_events();
+		$upcoming = self::count_upcoming( $now );
 
 		return array(
 			'events'     => $events,
@@ -86,10 +74,77 @@ final class TecSource {
 			'past'       => max( 0, $events - $upcoming ),
 			'series'     => count( self::series_ids() ),
 			'venues'     => self::count_posts( self::VENUE ),
+			'two_venues' => self::count_several_venues(),
 			'organizers' => self::count_posts( self::ORGANIZER ),
 			'categories' => count( self::categories() ),
 			'tickets'    => self::count_tickets(),
 		);
+	}
+
+	/**
+	 * How many of the events to copy have a date that is not over: their own,
+	 * or for a series any of its dates, which newer versions keep in the
+	 * occurrences table and older ones as child events.
+	 *
+	 * @param string $now Current UTC time, Y-m-d H:i:s.
+	 */
+	private static function count_upcoming( string $now ): int {
+		global $wpdb;
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$ids = (array) $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT DISTINCT COALESCE(parent.ID, p.ID) FROM {$wpdb->posts} p
+				LEFT JOIN {$wpdb->posts} parent ON parent.ID = p.post_parent AND parent.post_type = %s
+				INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = '_EventEndDateUTC'
+				WHERE p.post_type = %s AND p.post_status IN ('publish', 'future', 'draft', 'pending', 'private')
+				AND (parent.ID IS NULL OR parent.post_status IN ('publish', 'future', 'draft', 'pending', 'private')) AND m.meta_value >= %s",
+				self::EVENT,
+				self::EVENT,
+				$now
+			)
+		);
+
+		$table = self::occurrences_table();
+		if ( null !== $table ) {
+			$more = (array) $wpdb->get_col(
+				$wpdb->prepare(
+					"SELECT DISTINCT o.post_id FROM %i o
+					INNER JOIN {$wpdb->posts} p ON p.ID = o.post_id AND p.post_type = %s AND p.post_status IN ('publish', 'future', 'draft', 'pending', 'private')
+					LEFT JOIN {$wpdb->posts} parent ON parent.ID = p.post_parent AND parent.post_type = %s
+					WHERE parent.ID IS NULL AND o.end_date_utc >= %s",
+					$table,
+					self::EVENT,
+					self::EVENT,
+					$now
+				)
+			);
+			$ids  = array_merge( $ids, $more );
+		}
+		// phpcs:enable
+		return count( array_unique( array_map( 'intval', $ids ) ) );
+	}
+
+	/**
+	 * How many of the events to copy have more than one venue, which the old
+	 * Pro plugin allows. Venues that were deleted do not count.
+	 */
+	private static function count_several_venues(): int {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$found = (array) $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT p.ID FROM {$wpdb->posts} p
+				LEFT JOIN {$wpdb->posts} parent ON parent.ID = p.post_parent AND parent.post_type = %s
+				INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = '_EventVenueID'
+				INNER JOIN {$wpdb->posts} v ON v.ID = m.meta_value AND v.post_type = %s AND v.post_status <> 'trash'
+				WHERE p.post_type = %s AND p.post_status IN ('publish', 'future', 'draft', 'pending', 'private') AND parent.ID IS NULL
+				GROUP BY p.ID HAVING COUNT(DISTINCT v.ID) > 1",
+				self::EVENT,
+				self::VENUE,
+				self::EVENT
+			)
+		);
+		return count( $found );
 	}
 
 	/**

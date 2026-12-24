@@ -9,7 +9,7 @@ Datelark is built to be light:
 
 - **Dates in their own table.** Every date of every event is stored as one row in a small table, so a calendar month is one quick lookup, even with thousands of repeating dates.
 - **Ready-made months.** A rendered month is kept and reused until an event, venue or category changes.
-- **Tiny scripts.** The calendar's script is about 1.8 KB and only loads on pages with a calendar. Lists need no script at all. The search box, where you turn it on, adds about 1.2 KB. The venue map (from 1.5) loads only when a visitor asks for it.
+- **Tiny scripts.** The calendar's script is about 2.2 KB and only loads on pages with a calendar. Lists need no script at all. The search box, where you turn it on, adds about 1.2 KB. The venue map (from 1.5) loads only when a visitor asks for it.
 - **No outside files.** No fonts, icons or libraries from other servers.
 - **Styles only where used.** Each block loads its small stylesheet only on pages that show it.
 

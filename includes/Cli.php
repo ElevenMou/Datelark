@@ -85,6 +85,9 @@ final class Cli {
 
 		$counts = TecSource::counts();
 		\WP_CLI::log( sprintf( 'Found %d events (%d upcoming, %d past, %d series), %d venues, %d organizers, %d categories.', $counts['events'], $counts['upcoming'], $counts['past'], $counts['series'], $counts['venues'], $counts['organizers'], $counts['categories'] ) );
+		if ( $counts['two_venues'] ) {
+			\WP_CLI::warning( sprintf( '%d events have more than one venue. The first is linked, and the event text names the others.', $counts['two_venues'] ) );
+		}
 		if ( $counts['tickets'] ) {
 			\WP_CLI::warning( sprintf( '%d tickets and RSVPs were found. They are not copied.', $counts['tickets'] ) );
 		}

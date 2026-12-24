@@ -7,6 +7,16 @@ sidebar:
 
 ## Datelark (free)
 
+### 1.7.0
+
+- **New:** on phones, the calendar's Month view is a [small grid with dots](/docs/display/calendar-block/#on-phones). Tap a day to see its events below. The long list is still there as the List view.
+- **Changed:** in the [Month view](/docs/display/calendar-views/#month), events that run on from an earlier day come last in the day.
+- **Changed:** the Upcoming Events list shows the whole featured image instead of cutting it.
+- **Fixed:** the importer names the [other venues](/docs/switching/overview/#events-with-several-venues) of an event that has more than one. Run the import again to add them to events you have not edited.
+- **Fixed:** the importer's first scan counted too few upcoming events when a series had started in the past.
+
+If you added your own CSS for the calendar on phones, check it after the update. If you use a page cache, empty it.
+
 ### 1.6.0
 
 - **New:** the Upcoming Events block can show [day numbers and month headings](/docs/display/upcoming-block/#day-numbers-and-month-headings) in the List layout, like a wall calendar. It is off unless you turn it on.

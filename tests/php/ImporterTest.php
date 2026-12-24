@@ -1039,4 +1039,61 @@ class ImporterTest extends TestCase {
 		self::factory()->post->create( array( 'post_type' => 'tec_tc_ticket' ) );
 		$this->assertSame( 2, TecSource::counts()['tickets'] );
 	}
+
+	public function test_the_first_venue_that_exists_is_linked_and_the_others_named(): void {
+		$gone = TecData::add_place( 'tribe_venue', 'Gone Hall' );
+		$room = TecData::add_place( 'tribe_venue', 'Room 218' );
+		$zoom = TecData::add_place( 'tribe_venue', 'Online via Zoom' );
+		wp_delete_post( $gone, true );
+		$two   = TecData::add_event( array( 'post_content' => 'Join us.' ), array( '_EventVenueID' => array( $room, $zoom ) ) );
+		$first = TecData::add_event( array( 'post_content' => 'Join us.' ), array( '_EventVenueID' => array( $gone, $zoom ) ) );
+		$same  = TecData::add_event( array( 'post_content' => 'Join us.' ), array( '_EventVenueID' => array( $room, $room ) ) );
+		$this->assertSame( 1, TecSource::counts()['two_venues'] );
+
+		$codes = array();
+		foreach ( $this->import()['items'] as $item ) {
+			$codes[ $item['old_id'] ] = wp_list_pluck( $item['warnings'], 'code' );
+		}
+		$this->assertSame( array( $two => array( 'more_venues' ) ), $codes );
+		$copy = $this->copy_of( 'event', $two );
+		$this->assertSame( $this->copy_of( 'venue', $room ), (int) get_post_meta( $copy, '_datelark_venue_id', true ) );
+		$this->assertSame( "Join us.\n\nAlso at: Online via Zoom", get_post_field( 'post_content', $copy ) );
+		$this->assertSame( $this->copy_of( 'venue', $zoom ), (int) get_post_meta( $this->copy_of( 'event', $first ), '_datelark_venue_id', true ) );
+		$this->assertSame( 'Join us.', get_post_field( 'post_content', $this->copy_of( 'event', $first ) ) );
+		$this->assertSame( 'Join us.', get_post_field( 'post_content', $this->copy_of( 'event', $same ) ) );
+
+		// A second run changes nothing, and an edited copy stays as the owner left it.
+		$this->import();
+		$this->assertSame( "Join us.\n\nAlso at: Online via Zoom", get_post_field( 'post_content', $copy ) );
+		wp_update_post(
+			array(
+				'ID'           => $copy,
+				'post_content' => 'My own words.',
+			)
+		);
+		$this->edit( $copy );
+		$this->import();
+		$this->assertSame( 'My own words.', get_post_field( 'post_content', $copy ) );
+	}
+
+	public function test_a_series_with_a_date_ahead_counts_as_upcoming(): void {
+		$past = array(
+			'_EventStartDateUTC' => '2020-01-06 18:00:00',
+			'_EventEndDateUTC'   => '2020-01-06 19:00:00',
+		);
+		$new  = TecData::add_event( array(), $past );
+		$over = TecData::add_event( array(), $past );
+		$old  = TecData::add_event( array(), $past );
+		TecData::add_event(
+			array( 'post_parent' => $old ),
+			array(
+				'_EventStartDateUTC' => '2099-01-06 18:00:00',
+				'_EventEndDateUTC'   => '2099-01-06 19:00:00',
+			)
+		);
+		TecData::add_occurrences( $new, array( array( '2020-01-06 18:00:00', '2020-01-06 19:00:00' ), array( '2099-01-06 18:00:00', '2099-01-06 19:00:00' ) ) );
+		TecData::add_occurrences( $over, array( array( '2020-01-06 18:00:00', '2020-01-06 19:00:00' ), array( '2020-01-13 18:00:00', '2020-01-13 19:00:00' ) ) );
+		$counts = TecSource::counts();
+		$this->assertSame( array( 3, 2, 1 ), array( $counts['events'], $counts['upcoming'], $counts['past'] ) );
+	}
 }

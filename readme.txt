@@ -5,7 +5,7 @@ Tags: events, calendar, event calendar, recurring events, ical
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.6.0
+Stable tag: 1.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -27,7 +27,7 @@ Documentation: [the Datelark user guide](https://datelark.moussasaidi.dev/docs/)
 
 = Blocks =
 
-* **Event Calendar (Month)**: a month grid that changes month without reloading the page, with List, Day and Summary views and category colors. On phones it becomes a list.
+* **Event Calendar (Month)**: a month grid that changes month without reloading the page, with List, Day and Summary views and category colors. On phones, tap a day to see its events.
 * **Upcoming Events**: a list of the next events, with pages and three layouts, for every date or once per event, or featured events only
 * A search box in both, which finds events by title, description, venue or city, and a "Go to date" field above the calendar
 * **Event Details**: date, time, venue with map, directions, phone and website, organizers, cost and links
@@ -56,7 +56,7 @@ Add events from a CSV spreadsheet or a calendar file (.ics). A dry run shows eve
 
 = Light =
 
-No page builder, no notices outside Datelark's own screens, no tracking. The calendar loads about 1.8 KB of script, and the search box about 1.2 KB.
+No page builder, no notices outside Datelark's own screens, no tracking. The calendar loads about 2.2 KB of script, and the search box about 1.2 KB.
 
 = Datelark Pro =
 
@@ -111,7 +111,7 @@ Please email contact@moussasaidi.dev and do not post it in the forums. You will 
 2. The upcoming events list with images and subscribe links.
 3. Setting dates and a weekly repeat in the Event details panel.
 4. An event page with its details and "Add to calendar" links.
-5. The month calendar as a list on a phone.
+5. The month calendar on a phone, with the chosen day's events.
 
 == External services ==
 
@@ -140,16 +140,16 @@ Datelark's code is free software under the GPL. The Datelark name and logo are t
 
 == Changelog ==
 
-= 1.6.0 =
-* New: "Show day numbers and month headings" in the Upcoming Events block, for the List layout. It is off unless you turn it on.
-* Fixed: the Twenty Twenty-One theme stretched event images in the list.
+= 1.7.0 =
+* New: on phones, the Month view is a small grid with dots. Tap a day to see its events below it.
+* Changed: events that run on from an earlier day come last in a day of the Month view.
+* Changed: the Upcoming Events list shows the whole featured image.
+* Fixed: importing an event with several venues now names them all.
+* Fixed: the importer counted too few upcoming events.
 
 Older versions and changes for developers are in changelog.txt.
 
 == Upgrade Notice ==
 
-= 1.6.0 =
-New: day numbers and month headings for the Upcoming Events list, off unless you turn them on. If you use a page cache, empty it after the update.
-
-= 1.5.2 =
-If you have a page of your own at /events/, it now shows there instead of Datelark's list. Lists show the start of the description when an event has no excerpt. If you use a page cache, empty it after the update.
+= 1.7.0 =
+On phones, the Month view is now a small grid with dots and the chosen day's events. If you added your own CSS for the calendar on phones, check it after the update. If you use a page cache, empty it.

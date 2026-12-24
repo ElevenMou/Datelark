@@ -717,19 +717,35 @@ final class Importer {
 	 *
 	 * @param array<string, string[]> $meta    Old event meta.
 	 * @param bool                    $dry_run In a dry run nothing is copied yet, so links stay empty.
-	 * @return array{venue: int|null, organizers: int[], missing_organizers: int}
+	 * @return array{venue: int|null, more_venues: array<int, array{name: string, public: bool}>, organizers: int[], missing_organizers: int}
 	 */
 	private static function event_links( array $meta, bool $dry_run ): array {
-		$venue    = 0;
-		$venue_id = absint( $meta['_EventVenueID'][0] ?? 0 );
-		if ( $venue_id ) {
-			$copy  = self::post_copy( 'tec:venue:' . $venue_id );
-			$venue = $copy ? $copy : ( TecSource::post( $venue_id ) ? 0 : null );
+		// An event of the old Pro plugin can have several venues. The first one
+		// that still exists is linked; the others are named in the event's text.
+		$venue = null;
+		$found = false;
+		$more  = array();
+		$ids   = self::linked_ids( $meta['_EventVenueID'] ?? array() );
+		foreach ( $ids as $venue_id ) {
+			$copy = self::post_copy( 'tec:venue:' . $venue_id );
+			$old  = TecSource::post( $venue_id );
+			if ( ! $copy && ! $old ) {
+				continue;
+			}
+			if ( ! $found ) {
+				$venue = $copy;
+				$found = true;
+			} elseif ( $old && '' !== trim( $old->post_title ) ) {
+				$more[] = array(
+					'name'   => (string) $old->post_title,
+					'public' => 'publish' === $old->post_status,
+				);
+			}
 		}
 
 		$organizers = array();
 		$missing    = 0;
-		foreach ( self::organizer_ids( $meta['_EventOrganizerID'] ?? array() ) as $organizer_id ) {
+		foreach ( self::linked_ids( $meta['_EventOrganizerID'] ?? array() ) as $organizer_id ) {
 			$copy = self::post_copy( 'tec:organizer:' . $organizer_id );
 			if ( $copy ) {
 				$organizers[] = $copy;
@@ -740,19 +756,20 @@ final class Importer {
 			}
 		}
 		return array(
-			'venue'              => $venue,
+			'venue'              => $ids ? $venue : 0,
+			'more_venues'        => $more,
 			'organizers'         => array_values( array_unique( $organizers ) ),
 			'missing_organizers' => $missing,
 		);
 	}
 
 	/**
-	 * Organizer IDs from the saved values: one per row, or an old serialized list.
+	 * Venue or organizer IDs from the saved values: one per row, or an old serialized list.
 	 *
 	 * @param string[] $values Saved values.
 	 * @return int[]
 	 */
-	private static function organizer_ids( array $values ): array {
+	private static function linked_ids( array $values ): array {
 		$ids = array();
 		foreach ( $values as $value ) {
 			if ( is_serialized( $value ) ) {

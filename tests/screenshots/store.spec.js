@@ -190,7 +190,7 @@ test.describe( 'Store screenshots', () => {
 		await page.context().close();
 	} );
 
-	test( '5: month calendar as a list on a phone', async ( { browser } ) => {
+	test( '5: month calendar on a phone', async ( { browser } ) => {
 		const page = await visitorPage( browser, {
 			width: 390,
 			height: 844,
