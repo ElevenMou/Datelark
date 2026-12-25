@@ -30,6 +30,13 @@ final class Occurrences {
 	private static array $next_memo = array();
 
 	/**
+	 * Answers of shared_days() for this request.
+	 *
+	 * @var array<string, array<string, string[]>>
+	 */
+	private static array $days_memo = array();
+
+	/**
 	 * Daily job that tops up open-ended series.
 	 */
 	public const CRON_HOOK = 'datelark_extend_occurrences';
@@ -186,6 +193,7 @@ final class Occurrences {
 	 * @return int Number of rows written.
 	 */
 	public static function rebuild( int $event_id, bool $flush_cache = true ): int {
+		self::$days_memo = array();
 		global $wpdb;
 		self::$next_memo = array();
 		Fields::reset();
@@ -254,6 +262,7 @@ final class Occurrences {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$wpdb->delete( Installer::occurrences_table(), array( 'event_id' => $event_id ), array( '%d' ) );
 		self::$next_memo = array();
+		self::$days_memo = array();
 		Fields::reset();
 		self::flush_cache();
 	}
@@ -760,7 +769,8 @@ final class Occurrences {
 	}
 
 	/**
-	 * The event's occurrence that starts on a local day, or null.
+	 * The event's occurrence that starts on a local day, or null. The first one
+	 * when several do: see all_on_day().
 	 *
 	 * Uses the unique (event_id, start_local) key.
 	 *
@@ -774,6 +784,84 @@ final class Occurrences {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- one indexed lookup per date page; the table name is ours.
 		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT start_utc, end_utc, start_local, end_local, all_day FROM %i WHERE event_id = %d AND start_local >= %s AND start_local < %s ORDER BY start_local ASC LIMIT 1', Installer::occurrences_table(), $event_id, $day . ' 00:00:00', $next . ' 00:00:00' ) );
 		return $row ? $row : null;
+	}
+
+	/**
+	 * Every occurrence of an event that starts on a local day, in order.
+	 *
+	 * @param int    $event_id Event post ID.
+	 * @param string $day      Local day, Y-m-d.
+	 * @return object[] Rows as in on_day().
+	 */
+	public static function all_on_day( int $event_id, string $day ): array {
+		global $wpdb;
+		$next = gmdate( 'Y-m-d', (int) strtotime( $day . ' 00:00:00 UTC +1 day' ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- one indexed lookup, for an address with a time; the table name is ours.
+		return (array) $wpdb->get_results( $wpdb->prepare( 'SELECT start_utc, end_utc, start_local, end_local, all_day FROM %i WHERE event_id = %d AND start_local >= %s AND start_local < %s ORDER BY start_local ASC', Installer::occurrences_table(), $event_id, $day . ' 00:00:00', $next . ' 00:00:00' ) );
+	}
+
+	/**
+	 * The event's occurrence that starts at one time of a local day, or null.
+	 *
+	 * @param int    $event_id Event post ID.
+	 * @param string $day      Local day, Y-m-d.
+	 * @param string $time     Local time as in addresses, H-i.
+	 * @return object|null Row as in on_day().
+	 */
+	public static function at( int $event_id, string $day, string $time ): ?object {
+		foreach ( self::all_on_day( $event_id, $day ) as $row ) {
+			if ( self::address_time( $row->start_local ) === $time ) {
+				return $row;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * The time of a local start as written in addresses: 13-30.
+	 *
+	 * @param string $start_local Local start, Y-m-d H:i:s.
+	 */
+	public static function address_time( string $start_local ): string {
+		return str_replace( ':', '-', substr( $start_local, 11, 5 ) );
+	}
+
+	/**
+	 * The local days on which an event starts more than once, with their starts
+	 * in order. Every link to a date asks this, so events that cannot have such
+	 * a day are answered without a query: a rule gives one start a day, and only
+	 * an extra date (or an add-on's filter) can bring another.
+	 *
+	 * @param int $event_id Event post ID.
+	 * @return array<string, string[]> Day (Y-m-d) => local starts.
+	 */
+	public static function shared_days( int $event_id ): array {
+		global $wpdb;
+		$rule   = (string) get_post_meta( $event_id, '_datelark_rrule', true );
+		$starts = array_filter( (array) get_post_meta( $event_id, '_datelark_rdates', true ), 'is_string' );
+		if ( '' !== $rule ) {
+			if ( ! $starts && ! has_filter( 'datelark_expand_rrule' ) ) {
+				return array();
+			}
+		} else {
+			$starts[] = (string) get_post_meta( $event_id, '_datelark_start', true );
+			$days     = array_map( static fn( string $start ): string => substr( $start, 0, 10 ), $starts );
+			if ( count( array_unique( $days ) ) === count( $days ) ) {
+				return array();
+			}
+		}
+
+		$memo_key = get_current_blog_id() . '|' . $event_id;
+		if ( ! isset( self::$days_memo[ $memo_key ] ) ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- one indexed lookup, kept for the request; the table name is ours.
+			$rows = $wpdb->get_col( $wpdb->prepare( 'SELECT start_local FROM %i WHERE event_id = %d ORDER BY start_local ASC', Installer::occurrences_table(), $event_id ) );
+			$days = array();
+			foreach ( $rows as $start ) {
+				$days[ substr( (string) $start, 0, 10 ) ][] = (string) $start;
+			}
+			self::$days_memo[ $memo_key ] = array_filter( $days, static fn( array $on_day ): bool => count( $on_day ) > 1 );
+		}
+		return self::$days_memo[ $memo_key ];
 	}
 
 	/**
@@ -844,6 +932,7 @@ final class Occurrences {
 	 */
 	public static function flush_cache(): void {
 		self::$next_memo = array();
+		self::$days_memo = array();
 		Continuation::forget();
 		Fields::reset();
 		// Autoloaded: every calendar, list and feed reads it.

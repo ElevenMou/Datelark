@@ -248,8 +248,13 @@ final class Rest {
 				static fn( $row ) => $row['end_utc'] >= $now
 			)
 		);
-		$limit  = (int) $request['limit'];
-		$dates  = array_map(
+		// The editor says so: skipping and one-date edits work by day, on all its times.
+		$days  = array_map( static fn( $row ) => substr( $row['start_local'], 0, 10 ), $coming );
+		$today = Clock::now()->setTimezone( $timezone )->format( 'Y-m-d' );
+		$away  = array_filter( array_merge( $fields['exdates'], $fields['detached'] ), static fn( $day ) => $day >= $today && isset( $extra[ $day ] ) );
+		$often = count( array_unique( $days ) ) < count( $days ) || array() !== $away;
+		$limit = (int) $request['limit'];
+		$dates = array_map(
 			static fn( $row ) => array(
 				'start_local' => $row['start_local'],
 				'end_local'   => $row['end_local'],
@@ -262,8 +267,9 @@ final class Rest {
 
 		return rest_ensure_response(
 			array(
-				'dates'    => $dates,
-				'has_more' => count( $coming ) > $limit,
+				'dates'         => $dates,
+				'has_more'      => count( $coming ) > $limit,
+				'several_times' => $often,
 			)
 		);
 	}

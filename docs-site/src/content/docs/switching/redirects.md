@@ -20,6 +20,7 @@ The Events Calendar keeps serving its own pages, **including the events list at 
 | --- | --- |
 | `/event/summer-fair/` | The copied event |
 | `/event/yoga/2027-03-14/` | That date of the copied series, or its own page if you used [Edit only this date](/docs/events/edit-one-date/) |
+| `/event/yoga/2027-03-14/2/` | The second time on that date, when the event starts more than once that day (from 1.8.1; before, the first time) |
 | `/event/yoga/all/` | The copied event |
 | `/events/category/music/`, also with `list/`, `month/` or a date after it | The Datelark category page |
 | `/events/tag/outdoor/` | The tag page |
@@ -53,6 +54,7 @@ Visitors may have subscribed to your calendar with The Events Calendar. Their ap
 | `/events/category/music/?ical=1` | The feed of that category |
 | `/event/summer-fair/?ical=1` | The .ics file of that event |
 | `/event/yoga/2027-03-14/?ical=1` | The .ics file of that date |
+| `/event/yoga/2027-03-14/2/?ical=1` | The .ics file of the second time on that date (from 1.8.1) |
 
 An app may show the events as new ones the first time, because the calendar file now comes from another plugin.
 

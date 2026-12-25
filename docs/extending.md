@@ -164,6 +164,11 @@ views (Month, List, Day and Summary) change in place without a page load; any ot
 view is a plain link, and the add-on that adds it renders it (for example from
 `pre_render_block` when the calendar's view argument holds its key).
 
+The view switch stays on the page when the calendar changes in place. From
+1.8.1, every link in it is refreshed from the filtered list of the new page, in
+the calendar's state as `<key>Url`. An add-on that prints the same links itself
+does the same when they are outside its router region.
+
 `Month::views()` runs the filter. Before it does, it drops the built-in views
 the block's "Views to show" setting leaves out, and adds Day and Summary
 links when they are missing, so a switch an add-on builds for its own view offers the same
@@ -673,5 +678,13 @@ changelog.
   colors, and the date and time texts.
 - `Blocks::category_ids()`, `Blocks::prime_list_caches()`: the category filter
   and cache priming for lists.
-- `Permalinks::occurrence_url()`: the address of one occurrence.
+- `Permalinks::occurrence_url()`: the address of one occurrence. Give it the
+  whole `start_local`: from 1.8.1, the second and later times of a day have
+  their time in the address (`/events/yoga/2027-03-14/13-30/`, or the query
+  argument `Permalinks::TIME_VAR` with plain permalinks).
+- `Permalinks::later_time()`: that time (`13-30`), or `''` for the first or only
+  occurrence of its day.
+- `Occurrences::all_on_day()`: every occurrence of an event that starts on a
+  day, in order.
+- `Occurrences::shared_days()`: the days on which an event starts more than once.
 - `Details::span()`: the first and last local day of an occurrence.

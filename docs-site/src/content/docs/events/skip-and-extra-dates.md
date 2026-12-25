@@ -21,6 +21,10 @@ The date moves to **Skipped dates**. It disappears from calendars, lists, feeds 
 
 If you want visitors to see that the date is **cancelled** instead of gone, do not skip it: use [Edit only this date](/docs/events/edit-one-date/) and set that date's **Status** to *Cancelled*.
 
+## Days with more than one time
+
+An event can start more than once on a day, for example after an import from The Events Calendar. **Skip** and **Edit only this date** work by day: a skipped day loses all its times, and a one-date copy replaces all of them. The list does not offer the two links on a day with an extra time. To drop one time, remove it under **Extra dates**. From version 1.8.1, a note under **Next dates** says so when your event has such a day.
+
 ## Bring a skipped date back
 
 Under **Skipped dates**, click **Restore** next to the date, then save.

@@ -5,7 +5,7 @@ Tags: events, calendar, event calendar, recurring events, ical
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.8.0
+Stable tag: 1.8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -140,15 +140,15 @@ Datelark's code is free software under the GPL. The Datelark name and logo are t
 
 == Changelog ==
 
-= 1.8.0 =
-* New: the calendar's List view can show the next events, page by page, instead of one month. New calendars do; yours keep one month until you change "List shows".
-* New: a venue with only an address has a "Show map" link that opens Google Maps.
-* New: after a switch from The Events Calendar, the old calendar's own address leads to your events list, or to a page the importer makes.
-* Fixed: "Next day with events" could lead to an empty day.
+= 1.8.1 =
+* Fixed: an event that starts more than once on a day has a page for each time, with links between them. No existing address changes.
+* Fixed: calendar apps could show only one of the times of a day.
+* Fixed: old addresses from The Events Calendar such as /event/yoga/2027-03-14/2/ lead to the right time.
+* Fixed: with Datelark Pro, the Week and Photo links of a calendar keep the chosen filter.
 
 Older versions and changes for developers are in changelog.txt.
 
 == Upgrade Notice ==
 
-= 1.8.0 =
-Event pages of venues with an address but no map position now have a "Show map" link to Google Maps. To hide it, turn off "Show map" in the Event Details block. If you use a page cache, empty it.
+= 1.8.1 =
+Fixes events that start more than once on a day: each time has its own page and shows in calendar apps. If you use a page cache, empty it.

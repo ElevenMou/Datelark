@@ -429,14 +429,6 @@ foreach ( Month::VIEWS as $datelark_each ) {
 	$datelark_calendar[ 'is' . ucfirst( $datelark_each ) ] = $datelark_each === $datelark_view;
 	$datelark_calendar[ $datelark_each . 'Now' ]           = $datelark_each === $datelark_view ? 'page' : null;
 }
-wp_interactivity_state(
-	'datelark/month',
-	array(
-		'calendars' => array( $datelark_key => $datelark_calendar ),
-		'isPicked'  => static fn(): bool => MonthView::is_picked(),
-	)
-);
-
 $datelark_context = array(
 	'id'           => $datelark_key,
 	'loading'      => false,
@@ -495,6 +487,19 @@ $datelark_views = Month::views(
 	)
 );
 
+// Views added by add-ons too: their links are outside the router region, so
+// they follow the month, the filters and the search through the state as well.
+foreach ( $datelark_views as $datelark_each => $datelark_view_item ) {
+	$datelark_calendar[ $datelark_each . 'Url' ] = $datelark_view_item['url'];
+}
+wp_interactivity_state(
+	'datelark/month',
+	array(
+		'calendars' => array( $datelark_key => $datelark_calendar ),
+		'isPicked'  => static fn(): bool => MonthView::is_picked(),
+	)
+);
+
 $datelark_view_link = static function ( string $view, string $href, string $label, bool $current ) use ( $datelark_path ): string {
 	return '<a class="datelark-month__view-link" href="' . esc_url( $href ) . '" rel="nofollow"'
 		. ( $current ? ' aria-current="page"' : '' )
@@ -525,7 +530,7 @@ $datelark_view_link = static function ( string $view, string $href, string $labe
 					echo $datelark_view_link( $datelark_view_key, $datelark_view_item['url'], $datelark_view_item['label'], $datelark_view_key === $datelark_view ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				} else {
 					// Views added by add-ons load their own page.
-					echo '<a class="datelark-month__view-link is-' . esc_attr( $datelark_view_key ) . '" href="' . esc_url( $datelark_view_item['url'] ) . '" rel="nofollow">' . esc_html( $datelark_view_item['label'] ) . '</a>';
+					echo '<a class="datelark-month__view-link is-' . esc_attr( $datelark_view_key ) . '" href="' . esc_url( $datelark_view_item['url'] ) . '" rel="nofollow" data-wp-bind--href="' . esc_attr( $datelark_path . $datelark_view_key ) . 'Url">' . esc_html( $datelark_view_item['label'] ) . '</a>';
 				}
 			}
 			?>

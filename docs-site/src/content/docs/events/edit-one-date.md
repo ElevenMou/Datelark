@@ -23,6 +23,8 @@ While the copy is a draft, visitors still see the normal date. Once it is publis
 
 The one-date copy cannot repeat; the Repeat part of the panel is replaced by the note.
 
+If the event starts [more than once that day](/docs/events/skip-and-extra-dates/#days-with-more-than-one-time), the copy replaces all the times of the day.
+
 ## Find and manage edited dates
 
 - On the main event, the **Edited dates** list shows every date you changed, with **Open** to edit it. A draft shows *(draft, not shown yet)*.

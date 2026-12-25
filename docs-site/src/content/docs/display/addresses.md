@@ -13,6 +13,7 @@ sidebar:
 | `/events/past/` | Events whose dates have all ended, most recent first |
 | `/events/event-name/` | An event's page. For a repeating event: its next date |
 | `/events/event-name/2027-03-14/` | One date of a repeating event |
+| `/events/event-name/2027-03-14/13-30/` | A later time on that date, when the event starts more than once that day (from 1.8.1) |
 | `/event-category/category-name/` | Upcoming events of one category |
 | `/event-category/category-name/past/` | Past events of that category |
 | `/events/feed/datelark-ics/` | Subscribe feed of all events |
@@ -26,11 +27,13 @@ Every date of a repeating event has its own address, such as `/events/yoga/2027-
 
 The main address, `/events/yoga/`, shows the next date and the list of next dates.
 
+When an event starts more than once on a day, each time has its own page from version 1.8.1. The first time keeps the address of the day. The later ones add their time, such as `/events/yoga/2027-03-14/13-30/`. The pages link to each other under **Other times that day**. A link with a time keeps opening that time, also when you remove an earlier one.
+
 - If a date is [edited on its own](/docs/events/edit-one-date/), its address sends visitors to the edited copy.
 - If a repeating event was [changed from a date on](/docs/events/change-later-dates/), the addresses of the later dates send visitors to the event that took over.
 - Both redirects are temporary (302), because you can undo either change.
 - Dates far in the past or far ahead, outside the dates Datelark keeps ready, send visitors to the main page.
-- A [skipped](/docs/events/skip-and-extra-dates/) date, or a date that never existed, answers "Page not found".
+- A [skipped](/docs/events/skip-and-extra-dates/) date, or a date or time that never existed, answers "Page not found".
 - An event that does not repeat ignores the date part and sends visitors to its main address.
 
 ## Changing an event's address

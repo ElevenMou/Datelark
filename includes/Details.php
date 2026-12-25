@@ -67,6 +67,12 @@ final class Details {
 		if ( $row ) {
 			$items = array_merge( $items, self::when_items( $row, $event_id ) );
 		}
+		if ( $row && ! $compact ) {
+			$others = self::other_times_html( $event_id, $row );
+			if ( '' !== $others ) {
+				$items[] = array( __( 'Other times that day', 'datelark' ), $others );
+			}
+		}
 
 		if ( ! $compact && Permalinks::is_series( $event_id ) ) {
 			$summary = Summary::describe( Continuation::shown_rule( $event_id ), (string) get_post_meta( $event_id, '_datelark_start', true ) );
@@ -453,6 +459,18 @@ final class Details {
 	}
 
 	/**
+	 * Links to the event's other times on the day of a date.
+	 *
+	 * @param int    $event_id Event post ID.
+	 * @param object $shown    The occurrence shown.
+	 * @return string List, or '' when the event starts once that day.
+	 */
+	private static function other_times_html( int $event_id, object $shown ): string {
+		$starts = Occurrences::shared_days( $event_id )[ substr( $shown->start_local, 0, 10 ) ] ?? array();
+		return self::date_links( $event_id, array_diff( $starts, array( $shown->start_local ) ), static fn( string $start ): string => Blocks::format_local( $start ) );
+	}
+
+	/**
 	 * Links to the coming dates of a series, without the one being shown.
 	 *
 	 * @param int         $event_id Event post ID.
@@ -460,19 +478,29 @@ final class Details {
 	 */
 	private static function next_dates_html( int $event_id, ?object $shown ): string {
 		global $wpdb;
+		// The date shown, with the other times of its day: those are listed above.
+		$day  = $shown ? substr( $shown->start_local, 0, 10 ) : '';
+		$skip = '' !== $day ? Occurrences::shared_days( $event_id )[ $day ] ?? array( $shown->start_local ) : array();
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- one indexed query per event page; the table name is ours.
-		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT start_local FROM %i WHERE event_id = %d AND end_utc >= %s ORDER BY start_utc ASC LIMIT %d', Installer::occurrences_table(), $event_id, Clock::now()->format( Meta::DATETIME_FORMAT ), self::NEXT_DATES + 1 ) );
+		$starts = $wpdb->get_col( $wpdb->prepare( 'SELECT start_local FROM %i WHERE event_id = %d AND end_utc >= %s ORDER BY start_utc ASC LIMIT %d', Installer::occurrences_table(), $event_id, Clock::now()->format( Meta::DATETIME_FORMAT ), self::NEXT_DATES + count( $skip ) ) );
+		$starts = array_slice( array_diff( $starts, $skip ), 0, self::NEXT_DATES );
+		return self::date_links( $event_id, $starts, static fn( string $start ): string => Permalinks::date_label( $event_id, $start ) );
+	}
 
-		$links = array();
-		foreach ( (array) $rows as $next ) {
-			if ( $shown && $next->start_local === $shown->start_local ) {
-				continue;
-			}
-			$label   = Blocks::format_local( $next->start_local, (string) get_option( 'date_format' ) );
-			$links[] = '<li><a href="' . esc_url( Permalinks::occurrence_url( $event_id, $next->start_local ) ) . '">' . esc_html( $label ) . '</a></li>';
+	/**
+	 * A list of links to dates of an event.
+	 *
+	 * @param int                      $event_id Event post ID.
+	 * @param string[]                 $starts   Local starts.
+	 * @param callable(string): string $label    Text of the link to a start.
+	 * @return string HTML, or '' without dates.
+	 */
+	private static function date_links( int $event_id, array $starts, callable $label ): string {
+		$links = '';
+		foreach ( $starts as $start ) {
+			$links .= '<li><a href="' . esc_url( Permalinks::occurrence_url( $event_id, $start ) ) . '">' . esc_html( $label( $start ) ) . '</a></li>';
 		}
-		$links = array_slice( $links, 0, self::NEXT_DATES );
-		return $links ? '<ul class="datelark-details__dates">' . implode( '', $links ) . '</ul>' : '';
+		return '' !== $links ? '<ul class="datelark-details__dates">' . $links . '</ul>' : '';
 	}
 
 	/**
