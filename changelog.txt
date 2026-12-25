@@ -3,7 +3,7 @@ Datelark changelog
 
 Every version, newest first. readme.txt holds the current version only.
 
-= Unreleased =
+= 1.10.0 =
 * New: every venue and organizer has a page of its own, at /venue/name/ and /organizer/name/, with its text and picture, its upcoming events and a link to its past ones. A venue page has the address, directions, map, phone and website; an organizer page has the website. Block themes get a "Venue" and an "Organizer" template; classic themes show the same in the page.
 * Your notes stay private: a text or picture you gave a venue or organizer before this version is not on its page until you turn on "Show this text and picture on the page" in its editor. Texts and pictures copied from The Events Calendar show, as they did there, unless you changed them after the import. New venues and organizers show theirs.
 * New: on event pages, the names of the venue and the organizers link to their pages.

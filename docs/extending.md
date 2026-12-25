@@ -62,7 +62,7 @@ Keys of `$args` (anything else is dropped):
 | `categories` | int[]                 | Event category term IDs; an event in any of them matches.   |
 | `event_series` | int[]               | From 1.9. Term IDs of event series (`datelark_event_series`, groups of different events); an event in any of them matches. |
 | `venue`      | int                   | Venue post ID.                                               |
-| `organizer`  | int                   | Unreleased. Organizer post ID; an event with several organizers matches each of them. |
+| `organizer`  | int                   | Since 1.10. Organizer post ID; an event with several organizers matches each of them. |
 | `search`     | string                | Words the title or description, or the published venue's name or city, contains (up to 100 chars). Results of a search are kept in the object cache only, never in the options table. |
 | `keyword`    | string                | The same match as `search`, set by the page's owner on a block or shortcode. Both apply together. |
 | `meta`       | array<string, string> | Event meta key => exact value; every pair must match. Keys go through `sanitize_key()`, so use lowercase keys. |
@@ -109,7 +109,7 @@ results depend on the request, return `false` from the existing
 Months rendered with a `search` from the block's own search box are never cached.
 
 The REST route `GET /wp-json/datelark/v1/occurrences` also takes `search`
-(string, at most 100 characters), `organizer` (post ID, unreleased): `?start=2027-01-01&end=2027-02-01&search=jazz`,
+(string, at most 100 characters), `organizer` (post ID, since 1.10): `?start=2027-01-01&end=2027-02-01&search=jazz`,
 and `featured` (boolean): `&featured=1` returns featured events only. Each
 item carries `featured` (boolean).
 
@@ -126,7 +126,7 @@ has `series`, a list of `id`, `name` and `slug`. The feed of a series is
 
 ### Venue and organizer pages
 
-Unreleased. A published venue has a page at `/venue/{slug}/` and an organizer
+Since 1.10, a published venue has a page at `/venue/{slug}/` and an organizer
 at `/organizer/{slug}/`, each with its past events at `…/past/`. In block
 themes the pages use the templates `single-datelark_venue` and
 `single-datelark_organizer`: Event Details shows the address, phone and website

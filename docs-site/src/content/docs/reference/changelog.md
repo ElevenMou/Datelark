@@ -7,7 +7,7 @@ sidebar:
 
 ## Datelark (free)
 
-### Unreleased
+### 1.10.0
 
 - **New:** every [venue](/docs/events/venues/#the-venues-page) and [organizer](/docs/events/organizers/#the-organizers-page) has a page of its own, with its text and picture, its upcoming events and a link to its past ones. Event pages link to them.
 - **Your notes stay private:** a text or picture you gave a venue or organizer before this version [is not on its page until you say so](/docs/events/venues/#texts-from-before-version-110). Those copied from The Events Calendar show, as they did there.
