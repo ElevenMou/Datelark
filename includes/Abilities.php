@@ -668,21 +668,25 @@ final class Abilities {
 
 	/**
 	 * Copied events to compare with the old ones: one that repeats, the next
-	 * one, and the last one that is over. Another one fills up the three.
+	 * one, and the last one that is over, each the closest to today. Another one
+	 * fills up the three.
 	 *
 	 * @return array<int, array{title: string, repeats: bool, old: string|null, new: string}>
 	 */
 	private static function compare(): array {
 		global $wpdb;
-		$now    = Clock::now()->format( 'Y-m-d H:i:s' );
-		$pairs  = array();
+		$now   = Clock::now()->format( 'Y-m-d H:i:s' );
+		$pairs = array();
+		// From when to when a date may end, and how many such dates the event has at least.
+		$start  = '0001-01-01 00:00:00';
+		$end    = '9999-12-31 00:00:00';
 		$wanted = array(
-			array( '', 'HAVING COUNT(*) > 1 ORDER BY MAX(o.start_utc) DESC' ),
-			array( $wpdb->prepare( 'AND o.end_utc >= %s', $now ), 'ORDER BY MIN(o.start_utc) ASC' ),
-			array( $wpdb->prepare( 'AND o.end_utc < %s', $now ), 'ORDER BY MAX(o.start_utc) DESC' ),
-			array( '', 'ORDER BY MAX(o.start_utc) DESC' ),
+			array( $start, $end, 2 ),
+			array( $now, $end, 1 ),
+			array( $start, $now, 1 ),
+			array( $start, $end, 1 ),
 		);
-		foreach ( $wanted as $i => list( $where, $order ) ) {
+		foreach ( $wanted as $i => list( $from, $to, $dates ) ) {
 			if ( 3 === count( $pairs ) ) {
 				break;
 			}
@@ -693,12 +697,17 @@ final class Abilities {
 					"SELECT p.ID, MAX(m.meta_value) AS source FROM {$wpdb->posts} p
 					INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = %s AND m.meta_value LIKE %s
 					INNER JOIN %i o ON o.event_id = p.ID
-					WHERE p.post_type = %s AND p.post_status = 'publish' AND p.ID NOT IN ($skip) $where
-					GROUP BY p.ID $order LIMIT 1",
+					WHERE p.post_type = %s AND p.post_status = 'publish' AND p.ID NOT IN ($skip) AND o.end_utc >= %s AND o.end_utc < %s
+					GROUP BY p.ID HAVING COUNT(*) >= %d
+					ORDER BY MIN(ABS(DATEDIFF(o.start_utc, %s))) ASC, p.ID ASC LIMIT 1",
 					Importer::SOURCE_META,
 					$wpdb->esc_like( 'tec:event:' ) . '%',
 					Installer::occurrences_table(),
-					PostTypes::EVENT
+					PostTypes::EVENT,
+					$from,
+					$to,
+					$dates,
+					$now
 				)
 			);
 			// phpcs:enable
