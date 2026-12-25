@@ -1032,6 +1032,10 @@ p {
 	font-size: clamp(1.6rem, 1.35rem + 1vw, 2.1rem);
 }
 
+.guide h3 {
+	margin-top: 1.75rem;
+}
+
 .guide > h2:first-child,
 .ask h2 {
 	margin-top: 0;
