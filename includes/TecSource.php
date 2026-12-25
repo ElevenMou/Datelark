@@ -574,6 +574,16 @@ final class TecSource {
 	}
 
 	/**
+	 * The view the old calendar opened in, or "list" for one Datelark does not
+	 * have. That is also where it opened when nobody chose a view.
+	 */
+	public static function first_view(): string {
+		$settings = get_option( self::SETTINGS_OPTION, array() );
+		$view     = is_array( $settings ) ? ( $settings['viewOption'] ?? '' ) : '';
+		return in_array( $view, Month::VIEWS, true ) ? $view : 'list';
+	}
+
+	/**
 	 * Pages and posts that still hold the old calendar's blocks or shortcodes.
 	 *
 	 * @param int $limit Most items.

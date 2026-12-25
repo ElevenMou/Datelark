@@ -6,6 +6,7 @@ Every version, newest first. readme.txt holds the current version only.
 = 1.11.1 =
 * Better: an AI agent that helps with the switch gets up to three events with their old and new address, so you can compare them. One of them repeats, if there is one.
 * Better: agents are told to name the event when its text tries to give them instructions.
+* Better: the calendar page Datelark drafts after a switch is wide, if the theme allows it, and opens in the view of the old calendar: Month, Day or List.
 * Changed: in the answers of the abilities, repeating events are now "repeating_events" and the pages that group events are always "event_series". Both were called "series" in places.
 
 = 1.11.0 =

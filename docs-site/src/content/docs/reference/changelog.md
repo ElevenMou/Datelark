@@ -10,6 +10,7 @@ sidebar:
 ### 1.11.1
 
 - **Better:** the [switch with an AI agent](/docs/switching/ai-agent/) gives you a few old and new event links to compare, and its counts no longer mix up repeating events and event series.
+- **Better:** the [calendar page](/docs/switching/redirects/#the-old-calendars-own-address) made after a switch is wide, if your theme allows it, and opens in the same view as your old calendar.
 
 ### 1.11.0
 

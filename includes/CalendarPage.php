@@ -87,7 +87,9 @@ final class CalendarPage {
 	}
 
 	/**
-	 * The calendar block, set up as the editor inserts a new one.
+	 * The calendar block, set up as the editor inserts a new one. A month needs
+	 * more room than text, so it is wide where the theme can show wide blocks. It opens in the view
+	 * visitors know from the old calendar.
 	 */
 	private static function content(): string {
 		$name = 'datelark/month-calendar';
@@ -97,6 +99,10 @@ final class CalendarPage {
 			if ( ! empty( $variation['isDefault'] ) ) {
 				$with = (array) ( $variation['attributes'] ?? array() );
 			}
+		}
+		$with['defaultView'] = TecSource::first_view();
+		if ( wp_is_block_theme() || current_theme_supports( 'align-wide' ) ) {
+			$with['align'] = 'wide';
 		}
 		return get_comment_delimited_block_content( $name, $with, '' );
 	}

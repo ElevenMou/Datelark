@@ -143,6 +143,7 @@ Datelark's code is free software under the GPL. The Datelark name and logo are t
 
 = 1.11.1 =
 * Better: when an AI agent helps you switch, it gives you a few old and new event links to compare, and its counts are clearer.
+* Better: the calendar page made after a switch is wide and opens in your old calendar's view.
 
 = 1.11.0 =
 * New: an AI agent such as Claude or ChatGPT can do the switch from The Events Calendar with you, or add the events of a CSV or .ics file. Dry run first, and an undo.
