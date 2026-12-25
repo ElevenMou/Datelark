@@ -9,6 +9,7 @@
 namespace Datelark\Tests;
 
 use Datelark\Calendar;
+use Datelark\CalendarPage;
 use Datelark\Clock;
 use Datelark\Feed;
 use Datelark\Importer;
@@ -449,6 +450,178 @@ class ImportRedirectsTest extends TestCase {
 	}
 
 	/**
+	 * Saves the old calendar's word as it was at the import.
+	 *
+	 * @param string $word Such as "events2".
+	 */
+	private function old_word( string $word ): void {
+		update_option( 'tribe_events_calendar_options', array( 'eventsSlug' => $word ) );
+		Importer::set_redirects( true );
+	}
+
+	/**
+	 * Makes a page.
+	 *
+	 * @param string $slug   Address.
+	 * @param string $status Status.
+	 */
+	private function page( string $slug, string $status = 'publish' ): int {
+		return self::factory()->post->create(
+			array(
+				'post_type'   => 'page',
+				'post_title'  => 'My <page> & more',
+				'post_name'   => $slug,
+				'post_status' => $status,
+			)
+		);
+	}
+
+	public function test_a_renamed_calendar_address_goes_to_the_list_for_now(): void {
+		$this->old_word( 'events2' );
+		$list = home_url( '/events/' );
+		$this->assertSame( '302 ' . $list, $this->redirect_of( home_url( '/events2/' ) ) );
+		$this->assertSame( '302 ' . $list, $this->redirect_of( home_url( '/events2' ) ) );
+		$this->assertSame( '302 ' . $list, $this->redirect_of( home_url( '/Events2/?utm_source=mail' ) ) );
+		// Addresses under it can have no page of the owner's, so they stay permanent.
+		$this->assertSame( '301 ' . $list, $this->redirect_of( home_url( '/events2/list/' ) ) );
+		$this->assertSame( '301 ' . Feed::url(), $this->redirect_of( home_url( '/events2/?ical=1' ) ) );
+		$this->assertSame( '', $this->redirect_of( home_url( '/events2/no-such-thing/' ) ) );
+		// The old event word alone was no calendar.
+		$this->assertSame( '', Redirects::target( '/event/' ) );
+	}
+
+	public function test_an_owners_page_at_the_old_calendar_address_goes_first(): void {
+		$this->old_word( 'events2' );
+		$page = $this->page( 'events2', 'draft' );
+		$this->assertSame( '302 ' . home_url( '/events/' ), $this->redirect_of( home_url( '/events2/' ) ) );
+		wp_publish_post( $page );
+		$this->assertSame( '', $this->redirect_of( home_url( '/events2/' ) ) );
+		$this->assertTrue( is_page( $page ) );
+	}
+
+	public function test_the_old_calendar_address_is_left_alone_when_switched_off(): void {
+		$this->old_word( 'events2' );
+		Importer::set_redirects( false );
+		$this->assertSame( '', $this->redirect_of( home_url( '/events2/' ) ) );
+		$this->assertTrue( is_404() );
+	}
+
+	public function test_the_events_list_is_never_sent_to_itself(): void {
+		$status = 301;
+		$this->assertSame( '', Redirects::target( '/events/', $status ) );
+		$this->assertSame( '', Redirects::target( '/events', $status ) );
+		$this->assertSame( 301, $status );
+		// Another spelling is another address.
+		$this->assertSame( home_url( '/events/' ), Redirects::target( '/Events/', $status ) );
+		$this->assertSame( 302, $status );
+	}
+
+	public function test_sites_with_index_php_in_their_addresses(): void {
+		$this->use_permalinks( '/index.php/%postname%/' );
+		$list = home_url( '/index.php/events/' );
+		$this->assertSame( $list, get_post_type_archive_link( PostTypes::EVENT ) );
+		$this->assertSame( '302 ' . $list, $this->redirect_of( home_url( '/events/' ) ) );
+		$this->assertSame( '', Redirects::target( '/index.php/events/' ) );
+		$this->assertSame( '301 ' . $list, $this->redirect_of( home_url( '/index.php/events/list/' ) ) );
+		$this->assertSame( '301 ' . home_url( '/index.php/event-category/music/' ), $this->redirect_of( home_url( '/index.php/events/category/music/' ) ) );
+		$this->assertSame( '301 ' . home_url( '/index.php/events/summer-fair/' ), $this->redirect_of( home_url( '/index.php/event/summer-fair/2027-01-05/' ) ) );
+		$this->assertSame( '301 ' . home_url( '/index.php/events/yoga-class/2027-03-14/' ), $this->redirect_of( home_url( '/index.php/event/yoga-class/2027-03-14/' ) ) );
+		$this->assertSame( '301 ' . Feed::url(), $this->redirect_of( home_url( '/index.php/events/?ical=1' ) ) );
+		$this->assertSame( '301 ' . Feed::url(), $this->redirect_of( home_url( '/index.php?post_type=tribe_events&ical=1' ) ) );
+		$this->old_word( 'events2' );
+		$this->assertSame( '302 ' . $list, $this->redirect_of( home_url( '/index.php/events2/' ) ) );
+	}
+
+	public function test_a_site_in_a_folder_sends_the_old_calendar_on(): void {
+		$this->old_word( 'events2' );
+		$folder = static fn() => 'http://example.org/town';
+		add_filter( 'pre_option_home', $folder );
+		$status = 301;
+		$url    = Redirects::target( '/town/events2/', $status );
+		$own    = Redirects::target( '/town/events/' );
+		$index  = Redirects::target( '/town/index.php/events2/' );
+		remove_filter( 'pre_option_home', $folder );
+		$this->assertSame( 'http://example.org/town/events/', $url );
+		$this->assertSame( 302, $status );
+		$this->assertSame( '', $own );
+		$this->assertSame( 'http://example.org/town/events/', $index );
+	}
+
+	public function test_the_importer_names_the_old_calendar_address(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$this->assertSame(
+			array(
+				'url'        => home_url( '/events/' ),
+				'listed'     => true,
+				'page'       => null,
+				'can_create' => true,
+			),
+			CalendarPage::info()
+		);
+		$this->old_word( 'events2' );
+		$info = Importer::scan()['calendar'];
+		$this->assertSame( home_url( '/events2/' ), $info['url'] );
+		$this->assertFalse( $info['listed'] );
+
+		$page = $this->page( 'events2' );
+		$info = CalendarPage::info();
+		$this->assertSame( 'My <page> & more', $info['page']['title'] );
+		$this->assertTrue( $info['page']['published'] );
+		$this->assertStringContainsString( 'post=' . $page, $info['page']['edit'] );
+		$this->assertFalse( $info['can_create'] );
+
+		$this->use_permalinks( '/index.php/%postname%/' );
+		$this->assertSame( home_url( '/index.php/events2/' ), CalendarPage::info()['url'] );
+		$this->use_permalinks( '' );
+		$this->assertNull( CalendarPage::info() );
+		$this->assertWPError( CalendarPage::create() );
+	}
+
+	public function test_the_importer_drafts_the_calendar_page_once(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$this->old_word( 'events2' );
+		$request  = new \WP_REST_Request( 'POST', '/datelark/v1/import/tec/page' );
+		$response = rest_do_request( $request );
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertFalse( $response->get_data()['page']['published'] );
+		$this->assertFalse( $response->get_data()['can_create'] );
+
+		$page = get_page_by_path( 'events2' );
+		$this->assertSame( 'draft', $page->post_status );
+		$blocks = parse_blocks( $page->post_content );
+		$this->assertCount( 1, $blocks );
+		$this->assertSame( 'datelark/month-calendar', $blocks[0]['blockName'] );
+		$this->assertTrue( $blocks[0]['attrs']['showSearch'] );
+
+		// Again: the same page.
+		$this->assertSame( $response->get_data(), rest_do_request( $request )->get_data() );
+		$this->assertCount( 1, get_posts( array( 'post_type' => 'page', 'post_status' => 'any' ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+
+		// Published, it answers at the old address.
+		wp_publish_post( $page );
+		$this->assertSame( '', $this->redirect_of( home_url( '/events2/' ) ) );
+		$this->assertTrue( is_page( $page->ID ) );
+	}
+
+	public function test_the_page_answers_at_the_events_list_address_too(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		CalendarPage::create();
+		$page = get_page_by_path( 'events' );
+		wp_publish_post( $page );
+		$this->go_to( home_url( '/events/' ) );
+		$this->assertTrue( is_page( $page->ID ) );
+	}
+
+	public function test_the_calendar_page_needs_the_right_to_make_pages(): void {
+		$user = self::factory()->user->create_and_get( array( 'role' => 'subscriber' ) );
+		$user->add_cap( 'import' );
+		wp_set_current_user( $user->ID );
+		$this->assertFalse( CalendarPage::info()['can_create'] );
+		$this->assertSame( 403, rest_do_request( new \WP_REST_Request( 'POST', '/datelark/v1/import/tec/page' ) )->get_status() );
+		$this->assertNull( get_page_by_path( 'events' ) );
+	}
+
+	/**
 	 * @dataProvider routes
 	 *
 	 * @param string $method Method.
@@ -480,6 +653,7 @@ class ImportRedirectsTest extends TestCase {
 			'undo'      => array( 'POST', '/undo' ),
 			'keep'      => array( 'POST', '/keep' ),
 			'redirects' => array( 'POST', '/redirects' ),
+			'page'      => array( 'POST', '/page' ),
 			'report'    => array( 'GET', '/report' ),
 		);
 	}

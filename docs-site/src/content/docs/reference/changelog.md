@@ -7,6 +7,15 @@ sidebar:
 
 ## Datelark (free)
 
+### 1.8.0
+
+- **New:** the calendar's [List view](/docs/display/calendar-block/#the-list-view) can show the next events, 10 to a page, instead of one month. New calendars do. Calendars you already have keep one month until you change **List shows**.
+- **New:** a venue with an address but no map position has a [**Show map** link](/docs/display/details-block/#map) that opens Google Maps in a new tab. The venue editor has a **Find on the map** link.
+- **New:** after a switch, the [old calendar's own address](/docs/switching/redirects/#the-old-calendars-own-address), such as `/events2/`, leads to the events list. The importer can also make a page with a calendar there.
+- **Fixed:** in the Day view, *Next day with events* could lead to an empty day when an event ended at midnight.
+
+Event pages of venues with an address show the new link right after the update. To hide it, turn off **Show map** in the Event Details block. If you use a page cache, empty it.
+
 ### 1.7.0
 
 - **New:** on phones, the calendar's Month view is a [small grid with dots](/docs/display/calendar-block/#on-phones). Tap a day to see its events below. The long list is still there as the List view.

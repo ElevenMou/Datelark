@@ -23,7 +23,11 @@ On phones, the Month view is a small grid with a dot under each day that has eve
 
 ## List
 
-The same month as a list: a heading for each day with events, then each event with its time, venue and categories. Good for months with many events, for reading on phones, and for screen readers.
+A heading for each day with events, then each event with its time, venue and categories. Good for busy calendars, for reading on phones, and for screen readers.
+
+From version 1.8, the list shows **the next events**, 10 to a page, or **one month**. You choose with [List shows](/docs/display/calendar-block/#the-list-view). New calendars show the next events. Calendars added before 1.8 show one month until you change them.
+
+In a list of the next events, each event is there once, days in another year have the year in their heading, and the arrows go to later and sooner events.
 
 ![The List view: a heading for each day, with the time, venue and category of its events](../../../assets/screens/view-list.png)
 
@@ -43,8 +47,8 @@ Clicking a day number in the Month view opens it in the Day view.
 
 ## Moving around
 
-- **Previous / next** buttons change month (or day, in the Day view).
-- The **view switch** above the calendar changes view and keeps the month.
+- **Previous / next** buttons change month, or day in the Day view. In a List view of the next events, they go to sooner and later events.
+- The **view switch** above the calendar changes view and keeps the month. A list of the next events starts today, or on the first day of another month if you came from there.
 - Dates follow the order of your site's date format (**Settings > General**), from version 1.5.2: *Wednesday, February 3* or *Wednesday 3 February*.
 - Every month, view and day has its own web address. Visitors can bookmark or share it, and Back and Forward work.
 

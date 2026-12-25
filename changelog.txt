@@ -3,6 +3,15 @@ Datelark changelog
 
 Every version, newest first. readme.txt holds the current version only.
 
+= 1.8.0 =
+* New: "List shows" in the Event Calendar block. The List view can show the next events, 10 to a page across months and years, or one month as before. The arrows go to later and sooner events, "Go to date" and "+2 more" start the list on their day, and a search covers all upcoming events. New calendars show the next events. Calendars you already have keep one month until you change the setting. Shortcode: `list="upcoming"` and `list_count="10"`.
+* New: a venue with an address but no map position has a "Show map" link that looks the address up on Google Maps, in a new tab. A venue with a map position still shows its map in the page. "Show map" in the Event Details block hides both.
+* New: "Find on the map" next to "Map position" in the venue editor.
+* New: once The Events Calendar is off, the old calendar's own address, such as /events2/, leads to Datelark's events list. It used to be "Page not found" when it was not /events/. The importer's report can also make a draft page with a calendar for that address.
+* Fixed: in the Day view, "Next day with events" could lead to an empty day when an event ended exactly at midnight.
+* The suggested privacy text says that some map links open Google Maps.
+* For developers: the `from_day` argument for occurrence queries, a fifth argument for `datelark_venue_map`, and `Month::page_arg()`. See docs/extending.md.
+
 = 1.7.0 =
 * New: on phones, the Event Calendar's Month view is a small grid with a dot under each day that has events. Tap a day and its events show below the grid, without loading a page. It opens on today, or the next day with events. The long list it replaces is still there as the List view. If you added your own CSS for the calendar on phones, check it after the update.
 * Changed: in the Month view, a day shows its own events first. Events that run on from an earlier day come last, so a long sale no longer hides what is new.

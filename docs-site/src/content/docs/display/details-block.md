@@ -15,7 +15,7 @@ The **Event Details** block shows the practical information of an event, as a li
 | **Date** and **Time** | Always; all-day events say **All day** |
 | **Repeats** | For repeating events, in words, like *Every Tuesday* |
 | **Next dates** | For repeating events: the next 5 dates, each linking to its page |
-| **Venue** | A published venue is chosen, with its address, a **Get directions** link (from 1.3) and a **Show map** link (from 1.5) |
+| **Venue** | A published venue is chosen, with its address, a **Get directions** link (from 1.3) and a **Show map** link |
 | **Venue phone** and **Venue website** (from 1.3) | They are filled in on the venue |
 | **Organizer(s)** | Published organizers are chosen |
 | **Category** (from 1.5.2) | The event has categories, each linking to its page. In classic themes, and in the block when **Show categories** is on |
@@ -67,6 +67,8 @@ The phone number is shown as you typed it, and visitors can tap it to call. A fi
 When the venue has a [map position](/docs/events/venues/#add-a-map), its row has a **Show map** link. A click puts a map from OpenStreetMap in the page, with a marker on the venue. The link then becomes **Open larger map**.
 
 Nothing is loaded from OpenStreetMap before the click, so the map does not slow the page or share anything about visitors who do not ask for it. Without JavaScript, the link opens the map in a new tab.
+
+From version 1.8, a venue with an address but no map position has a **Show map** link too. It looks the address up on Google Maps, in a new tab, and the page says so. Add a map position to show the map in the page instead.
 
 There is no map for an event whose status is **Moved online**.
 

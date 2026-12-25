@@ -3,7 +3,11 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { formatPosition, parsePosition } from '../../src/shared/map-position';
+import {
+	formatPosition,
+	mapSearchUrl,
+	parsePosition,
+} from '../../src/shared/map-position';
 
 const HALL = { lat: 33.5931, lng: -7.6203 };
 const OSM = 'https://www.openstreetmap.org';
@@ -110,5 +114,52 @@ describe( 'formatPosition', () => {
 		expect( formatPosition( 0, 0 ) ).toBe( '' );
 		expect( formatPosition( null, null ) ).toBe( '' );
 		expect( formatPosition( undefined, undefined ) ).toBe( '' );
+	} );
+} );
+
+describe( 'mapSearchUrl', () => {
+	const query = ( title, meta ) => {
+		const url = mapSearchUrl( title, meta );
+		return url && new URL( url ).searchParams.get( 'query' );
+	};
+
+	it( 'looks for the name and the whole address', () => {
+		expect( mapSearchUrl( 'City Hall', { _datelark_city: 'Reims' } ) ).toBe(
+			'https://www.google.com/maps/search/?api=1&query=City+Hall%2C+Reims'
+		);
+		expect(
+			query( ' Salle Élan ', {
+				_datelark_address: "12 Rue d'Été & Co #3",
+				_datelark_city: ' Reims ',
+				_datelark_region: '',
+				_datelark_postcode: '51100',
+				_datelark_country: 'France',
+			} )
+		).toBe( "Salle Élan, 12 Rue d'Été & Co #3, Reims, 51100, France" );
+		expect( query( '', { _datelark_postcode: '51100' } ) ).toBe( '51100' );
+		expect( query( undefined, { _datelark_city: 'Reims' } ) ).toBe(
+			'Reims'
+		);
+	} );
+
+	it( 'has no link without a place to look for', () => {
+		expect( mapSearchUrl( 'City Hall', {} ) ).toBe( '' );
+		expect( mapSearchUrl( 'City Hall', undefined ) ).toBe( '' );
+		expect(
+			mapSearchUrl( 'City Hall', {
+				_datelark_city: ' ',
+				_datelark_country: 'France',
+			} )
+		).toBe( '' );
+	} );
+
+	it( 'never cuts a long address', () => {
+		const street = 'é'.repeat( 330 );
+		expect(
+			query( 'The long name of a hall', { _datelark_address: street } )
+		).toBe( street );
+		expect(
+			mapSearchUrl( '', { _datelark_address: 'é'.repeat( 400 ) } )
+		).toBe( '' );
 	} );
 } );

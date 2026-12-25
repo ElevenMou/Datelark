@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
 	actionLabel,
+	calendarNote,
 	countNoPosition,
 	csvCell,
 	notes,
@@ -111,5 +112,26 @@ describe( 'actionLabel', () => {
 	it( 'names the kept-your-changes case plainly', () => {
 		expect( actionLabel( 'kept' ) ).toBe( 'Kept your changes' );
 		expect( actionLabel( 'something-new' ) ).toBe( 'something-new' );
+	} );
+} );
+
+describe( 'calendarNote', () => {
+	const none = { listed: false, page: null };
+
+	it( 'says what the old address shows when nothing is there', () => {
+		expect( calendarNote( none, true ) ).toContain( 'the list of events' );
+		expect( calendarNote( none, false ) ).toContain( 'is not found' );
+		expect( calendarNote( { listed: true, page: null }, false ) ).toContain(
+			'the list of events'
+		);
+	} );
+
+	it( 'tells a published page from a draft', () => {
+		expect(
+			calendarNote( { ...none, page: { published: true } }, true )
+		).toContain( 'Your own page' );
+		expect(
+			calendarNote( { ...none, page: { published: false } }, true )
+		).toContain( 'Publish it' );
 	} );
 } );

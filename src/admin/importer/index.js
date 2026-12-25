@@ -26,6 +26,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 
 import {
 	actionLabel,
+	calendarNote,
 	countNoPosition,
 	reportCsv,
 	sumCounts,
@@ -222,8 +223,8 @@ function NoPosition( { count } ) {
 			{ sprintf(
 				/* translators: %d: number of venues. */
 				_n(
-					'%d venue has no map position, so its event pages show no map. You can add one in the venue editor.',
-					'%d venues have no map position, so their event pages show no map. You can add one in the venue editor.',
+					'%d venue has no map position. If it has an address, its event pages link to Google Maps. To show the map in the page, add a position in the venue editor.',
+					'%d venues have no map position. If they have an address, their event pages link to Google Maps. To show the map in the page, add a position in the venue editor.',
 					count,
 					'datelark'
 				),
@@ -231,6 +232,55 @@ function NoPosition( { count } ) {
 			) }
 		</p>
 	) : null;
+}
+
+/**
+ * Where the old calendar's own address leads, and the page to put there.
+ *
+ * @param {Object}     props           Props.
+ * @param {Object}     props.calendar  The scan's "calendar".
+ * @param {boolean}    props.redirects Whether old addresses are redirected.
+ * @param {boolean}    props.busy      Whether a request is running.
+ * @param {() => void} props.onCreate  Makes the draft page.
+ * @return {Element|null} Text and button.
+ */
+function CalendarAddress( { calendar, redirects, busy, onCreate } ) {
+	if ( ! calendar ) {
+		return null;
+	}
+	const { page } = calendar;
+	return (
+		<div className="datelark-importer__calendar">
+			<h3>{ __( 'Your old calendar address', 'datelark' ) }</h3>
+			<p>
+				<code>{ calendar.url }</code>
+			</p>
+			<p>{ calendarNote( calendar, redirects ) }</p>
+			{ page?.edit && (
+				<p>
+					<a href={ page.edit }>
+						{ sprintf(
+							/* translators: %s: page title. */
+							__( 'Edit the page “%s”', 'datelark' ),
+							page.title || __( '(no title)', 'datelark' )
+						) }
+					</a>
+				</p>
+			) }
+			{ calendar.can_create && (
+				<p>
+					<Button
+						variant="secondary"
+						onClick={ onCreate }
+						disabled={ busy }
+						accessibleWhenDisabled
+					>
+						{ __( 'Create the calendar page', 'datelark' ) }
+					</Button>
+				</p>
+			) }
+		</div>
+	);
 }
 
 /**
@@ -595,6 +645,22 @@ function Importer() {
 		}
 	};
 
+	const createPage = async () => {
+		setBusy( true );
+		setError( '' );
+		try {
+			const calendar = await apiFetch( {
+				path: `${ PATH }/page`,
+				method: 'POST',
+			} );
+			setScan( { ...scan, calendar } );
+			setMessage( __( 'The draft page is ready.', 'datelark' ) );
+		} catch ( e ) {
+			fail( e );
+		}
+		setBusy( false );
+	};
+
 	const downloadCsv = () => {
 		const blob = new window.Blob( [ reportCsv( report ) ], {
 			type: 'text/csv;charset=utf-8',
@@ -825,6 +891,12 @@ function Importer() {
 								) }
 							</li>
 						</ol>
+						<CalendarAddress
+							calendar={ scan.calendar }
+							redirects={ redirects }
+							busy={ busy }
+							onCreate={ createPage }
+						/>
 						{ ! state.kept && (
 							<div className="datelark-importer__undo">
 								<CheckboxControl

@@ -7,6 +7,9 @@
  * clicks: the shared/map script module then gives the frame its address.
  * Without JavaScript the link opens the map in a new tab.
  *
+ * A venue with an address but no map position gets a plain link that looks its
+ * address up on Google Maps. Datelark itself never looks an address up.
+ *
  * @package Datelark
  */
 
@@ -23,6 +26,12 @@ final class VenueMap {
 	 * Script module that puts the map in the page.
 	 */
 	public const MODULE = '@datelark/map';
+
+	/**
+	 * Google Maps URLs, which need no key:
+	 * https://developers.google.com/maps/documentation/urls/get-started
+	 */
+	private const SEARCH = 'https://www.google.com/maps/search/?api=1&query=';
 
 	/**
 	 * Zoom of the map opened by the link: streets with their names.
@@ -116,21 +125,42 @@ final class VenueMap {
 
 	/**
 	 * The map of an event's venue, or null for no map: the venue is not
-	 * published or has no position, or the event has moved online.
+	 * published or has neither a position nor a real address, or the event has
+	 * moved online.
 	 *
 	 * @param int $venue_id Venue post ID.
 	 * @param int $event_id Event post ID.
 	 * @return array{link: string, embed: string, service: string}|null
 	 */
 	public static function get( int $venue_id, int $event_id ): ?array {
-		$position = Directions::applies( $venue_id, $event_id ) ? self::position( $venue_id ) : null;
-		if ( ! $position ) {
+		if ( ! Directions::applies( $venue_id, $event_id ) ) {
 			return null;
+		}
+		$position = self::position( $venue_id );
+		$address  = '';
+		if ( $position ) {
+			$own = self::openstreetmap( $position );
+		} else {
+			list( $link, $address ) = Directions::to_address( self::SEARCH, $venue_id );
+			if ( '' === $address ) {
+				return null;
+			}
+			$own = array(
+				'link'    => $link,
+				'embed'   => '',
+				'service' => 'Google Maps',
+			);
 		}
 
 		/**
 		 * Filters the map of a venue on event pages, to use another map
 		 * service. Return '' for no map.
+		 *
+		 * From 1.8 it also runs for a venue that has an address but no map
+		 * position: $address is then set, and `lat` and `lng` are both 0. A map
+		 * for such a venue must hold 'address' => $address, or Datelark's own
+		 * link is used: a callback that only knows positions would lead
+		 * visitors to 0, 0, a point in the sea.
 		 *
 		 * @param array  $map      {
 		 *     @type string $link    Address opened in a new tab.
@@ -140,10 +170,24 @@ final class VenueMap {
 		 * @param array  $position `lat` and `lng`, in degrees.
 		 * @param int    $venue_id Venue post ID.
 		 * @param int    $event_id Event post ID.
+		 * @param string $address  Venue name and address, as plain text; '' when the venue has a map position.
 		 */
-		$map = apply_filters( 'datelark_venue_map', self::openstreetmap( $position ), $position, $venue_id, $event_id );
-		if ( ! is_array( $map ) ) {
+		$map = apply_filters(
+			'datelark_venue_map',
+			$own,
+			$position ?? array(
+				'lat' => 0.0,
+				'lng' => 0.0,
+			),
+			$venue_id,
+			$event_id,
+			$address
+		);
+		if ( ! is_array( $map ) || ! $map ) {
 			return null;
+		}
+		if ( '' !== $address && ( $map['address'] ?? '' ) !== $address ) {
+			$map = $own;
 		}
 		$link = self::address( $map['link'] ?? '' );
 		if ( '' === $link ) {
@@ -211,21 +255,28 @@ final class VenueMap {
 			return '';
 		}
 		$name = Calendar::plain_title( $venue_id );
-		$name = '' !== $name ? $name : self::text( (array) self::position( $venue_id ) );
+		if ( '' === $name ) {
+			$position = self::position( $venue_id );
+			$name     = $position ? self::text( $position ) : Fields::venue_address( $venue_id );
+		}
 
 		/* translators: Accessibility text, read after "Show map" or "Open larger map". %s: venue name. */
 		$new_tab = sprintf( __( 'of %s (opens in a new tab)', 'datelark' ), $name );
 		$link    = '<a class="datelark-details__map-link" href="' . esc_url( $map['link'] ) . '" rel="nofollow noopener" target="_blank"';
 		$note    = '';
+
+		if ( '' === $map['embed'] ) {
+			if ( '' !== $map['service'] ) {
+				/* translators: %s: name of a map service, such as Google Maps. */
+				$note = '<small><br />' . esc_html( sprintf( __( '%s opens in a new tab.', 'datelark' ), $map['service'] ) ) . '</small>';
+			}
+			return '<span class="datelark-details__map">' . $link . '>' . esc_html__( 'Show map', 'datelark' ) . '<span class="screen-reader-text"> ' . esc_html( $new_tab ) . '</span></a>' . $note . '</span>';
+		}
+
 		if ( '' !== $map['service'] ) {
 			/* translators: %s: name of a map service, such as OpenStreetMap. */
 			$note = '<small data-wp-bind--hidden="context.src"><br />' . esc_html( sprintf( __( 'The map comes from %s and loads when you click.', 'datelark' ), $map['service'] ) ) . '</small>';
 		}
-
-		if ( '' === $map['embed'] ) {
-			return '<span class="datelark-details__map">' . $link . '>' . esc_html__( 'Show map', 'datelark' ) . '<span class="screen-reader-text"> ' . esc_html( $new_tab ) . '</span></a>' . $note . '</span>';
-		}
-
 		wp_enqueue_script_module( self::MODULE );
 		$context = array(
 			'src'     => false,

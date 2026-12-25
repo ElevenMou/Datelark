@@ -24,11 +24,24 @@ The Events Calendar keeps serving its own pages, **including the events list at 
 | `/events/category/music/`, also with `list/`, `month/` or a date after it | The Datelark category page |
 | `/events/tag/outdoor/` | The tag page |
 | `/events/list/`, `/events/month/`, `/events/today/`… | The events list |
+| The old calendar's own address, such as `/events2/` (from 1.8) | The events list, see [below](#the-old-calendars-own-address) |
 | `/venue/…/`, `/organizer/…/` | The events list |
 
 If your old plugin used other words in its addresses (set in its settings), Datelark reads them and redirects those too.
 
 A permanent redirect tells Google to move its listing to the new page, so you keep your search ranking. Only a date you [edited on its own](/docs/events/edit-one-date/) or [changed with the later dates](/docs/events/change-later-dates/) gets a temporary redirect (302), because you can undo that change.
+
+## The old calendar's own address
+
+Some sites changed the address of the old calendar, for example to `/calendar/` or `/events2/`. From version 1.8, Datelark sends that address to its events list. This redirect is temporary (302), so you can put a page there at any time.
+
+To show a calendar at the old address instead of the list:
+
+1. Open the importer's report and find **Your old calendar address**.
+2. Click **Create the calendar page**. Datelark makes a draft page with that address and an Event Calendar block in it.
+3. Open the draft with the **Edit the page** link, change what you like, and publish it.
+
+Your page shows once The Events Calendar is off. A page you already have at that address is left as it is.
 
 ## Old subscribe links
 

@@ -34,7 +34,7 @@ When it says *Dry run done. Nothing was written.*, the table shows each item and
 | **Uses your existing category** | A Datelark category with the same name exists and will be used |
 | **Skipped** | Cannot be copied (the reason is shown) |
 
-Under the table, **Repeating series** says for each series whether its repeat rule is kept, or why only its dates are copied. See [Recurring events](/docs/switching/overview/#recurring-events). If you use Yoast SEO or Rank Math, a line says how many events get their search title and description copied. From 1.5, another line says how many venues have no map position; you can [add one](/docs/events/venues/#add-a-map) to each.
+Under the table, **Repeating series** says for each series whether its repeat rule is kept, or why only its dates are copied. See [Recurring events](/docs/switching/overview/#recurring-events). If you use Yoast SEO or Rank Math, a line says how many events get their search title and description copied. From 1.5, another line says how many venues have no map position; you can [add one](/docs/events/venues/#add-a-map) to each. From 1.8, those with an address have a link to Google Maps until then.
 
 The **Worth a look** list flags items to check afterwards, such as a time zone that was not a named zone, a series with no end that keeps only its dates, or a deleted venue.
 
@@ -57,6 +57,8 @@ The **Report** lists every item and what happened to it, with the same **Repeati
 ## 5. Redirects
 
 The box **Send old event addresses to the new pages (permanent redirects)** is ticked by default. Keep it ticked. It takes effect once The Events Calendar is turned off. See [Old addresses and redirects](/docs/switching/redirects/).
+
+From version 1.8, **Your old calendar address** says where the old calendar's own address will lead, and can make a page with a calendar for it. See [The old calendar's own address](/docs/switching/redirects/#the-old-calendars-own-address).
 
 ## 6. Next steps
 

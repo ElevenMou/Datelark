@@ -11,6 +11,8 @@
  *   /{events}/category/{slug}/    ──► the Datelark category
  *   /{events}/tag/{slug}/         ──► the tag
  *   /{events}/list|month|…/       ──► the events list
+ *   /{events}/                    ──► the events list, with a 302: the owner may
+ *                                     still make a page there (see CalendarPage)
  *   /venue/{slug}/, /organizer/…  ──► the events list
  *
  * With ?ical=1 or ?outlook-ical=1 the same addresses were calendar files that
@@ -32,8 +34,9 @@ namespace Datelark;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Redirects from the old plugin's addresses: 301, or 302 for a date that moved
- * to another event since the import, because that can be undone.
+ * Redirects from the old plugin's addresses: 301, or 302 for one that may get
+ * another answer later: a date that moved to another event since the import,
+ * and the old calendar's own address.
  */
 final class Redirects {
 
@@ -163,17 +166,27 @@ final class Redirects {
 	}
 
 	/**
-	 * The parts of a request path, without the site's own folder if WordPress lives in one.
+	 * The old calendar's word in addresses, such as "events".
+	 */
+	public static function calendar_slug(): string {
+		return self::slugs()['events'];
+	}
+
+	/**
+	 * The parts of a request path, without the site's own folder if WordPress
+	 * lives in one, and without the "index.php" of sites whose addresses need it.
 	 *
 	 * @param string $path Request path.
 	 * @return string[]
 	 */
 	private static function parts( string $path ): array {
+		global $wp_rewrite;
 		$home = (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH );
 		if ( '' !== $home && '/' !== $home && str_starts_with( $path, $home ) ) {
 			$path = '/' . substr( $path, strlen( $home ) );
 		}
-		return self::split( rawurldecode( $path ) );
+		$path = (string) preg_replace( '#^/' . preg_quote( $wp_rewrite->index, '#' ) . '(?=/|$)#', '', rawurldecode( $path ) );
+		return self::split( $path );
 	}
 
 	/**
@@ -244,7 +257,15 @@ final class Redirects {
 		}
 
 		if ( $parts[0] === $slugs['events'] ) {
-			$second = $parts[1] ?? '';
+			if ( ! isset( $parts[1] ) ) {
+				// The events list itself can be "not found" too, for example until its rules are written: never send it to itself.
+				if ( self::same_path( $path, self::archive() ) ) {
+					return '';
+				}
+				$status = 302;
+				return self::archive();
+			}
+			$second = $parts[1];
 			if ( 'category' === $second && isset( $parts[2] ) ) {
 				$term = self::category( array_slice( $parts, 2 ) );
 				if ( $term ) {
@@ -361,6 +382,17 @@ final class Redirects {
 			}
 		}
 		return self::archive();
+	}
+
+	/**
+	 * Whether a request path is an address's own path.
+	 *
+	 * @param string $path Request path.
+	 * @param string $url  Address.
+	 */
+	private static function same_path( string $path, string $url ): bool {
+		$own = (string) wp_parse_url( $url, PHP_URL_PATH );
+		return untrailingslashit( rawurldecode( $path ) ) === untrailingslashit( rawurldecode( $own ) );
 	}
 
 	/**

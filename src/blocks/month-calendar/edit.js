@@ -64,6 +64,8 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 		maxPerDay,
 		defaultView,
 		views,
+		listShows,
+		listCount,
 		showPast,
 		showColors,
 		showSearch,
@@ -165,6 +167,44 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 						__nextHasNoMarginBottom
 						__next40pxDefaultSize
 					/>
+					{ shown.some( ( option ) => option.value === 'list' ) && (
+						<SelectControl
+							label={ __( 'List shows', 'datelark' ) }
+							value={ listShows }
+							options={ [
+								{
+									value: 'upcoming',
+									label: __( 'The next events', 'datelark' ),
+								},
+								{
+									value: 'month',
+									label: __( 'One month', 'datelark' ),
+								},
+							] }
+							onChange={ ( value ) =>
+								setAttributes( { listShows: value } )
+							}
+							__nextHasNoMarginBottom
+							__next40pxDefaultSize
+						/>
+					) }
+					{ shown.some( ( option ) => option.value === 'list' ) &&
+						listShows === 'upcoming' && (
+							<RangeControl
+								label={ __(
+									'Events per list page',
+									'datelark'
+								) }
+								value={ listCount }
+								min={ 1 }
+								max={ 50 }
+								onChange={ ( value ) =>
+									setAttributes( { listCount: value } )
+								}
+								__nextHasNoMarginBottom
+								__next40pxDefaultSize
+							/>
+						) }
 					<SelectControl
 						label={ __( 'Week starts on', 'datelark' ) }
 						value={ startOfWeek }

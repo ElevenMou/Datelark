@@ -5,7 +5,7 @@ Tags: events, calendar, event calendar, recurring events, ical
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.7.0
+Stable tag: 1.8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -119,7 +119,7 @@ Datelark does not connect to any outside service from your server, and its pages
 
 * **Google Calendar** ("Add to Google Calendar" and "Google Calendar" subscribe link): the link carries the event's title, date, place and address, or the address of your calendar feed. [Terms](https://policies.google.com/terms), [Privacy policy](https://policies.google.com/privacy).
 * **OpenStreetMap** ("Show map" link on event pages, shown when the venue has a map position): a click loads the map in the page. OpenStreetMap then gets the position, your site's address and the visitor's IP address, and may set a cookie. [Terms](https://osmfoundation.org/wiki/Terms_of_Use), [Privacy policy](https://osmfoundation.org/wiki/Privacy_Policy).
-* **Google Maps** ("Get directions" link on event pages): the link carries the venue's name and address, or its map position. [Terms](https://www.google.com/help/terms_maps/), [Privacy policy](https://policies.google.com/privacy).
+* **Google Maps** ("Get directions" link on event pages, "Show map" link for a venue with an address but no map position, and "Find on the map" link in the venue editor): the link carries the venue's name and address, or its map position. [Terms](https://www.google.com/help/terms_maps/), [Privacy policy](https://policies.google.com/privacy).
 * **Outlook.com** (subscribe link): the link carries the address of your calendar feed and its name. [Terms](https://www.microsoft.com/servicesagreement), [Privacy statement](https://privacy.microsoft.com/privacystatement).
 * **Apple Calendar** (subscribe link and .ics files): these open the calendar app on the visitor's own device. Nothing is sent to Apple.
 * **Freemius** (the "See plans and buy" button on Datelark > Get Pro, shown to administrators only): the button opens Freemius's checkout for Datelark Pro in a new tab. Nothing is sent from your site; the checkout only receives what the administrator types there. [Terms](https://freemius.com/terms/), [Privacy policy](https://freemius.com/privacy/).
@@ -140,16 +140,15 @@ Datelark's code is free software under the GPL. The Datelark name and logo are t
 
 == Changelog ==
 
-= 1.7.0 =
-* New: on phones, the Month view is a small grid with dots. Tap a day to see its events below it.
-* Changed: events that run on from an earlier day come last in a day of the Month view.
-* Changed: the Upcoming Events list shows the whole featured image.
-* Fixed: importing an event with several venues now names them all.
-* Fixed: the importer counted too few upcoming events.
+= 1.8.0 =
+* New: the calendar's List view can show the next events, page by page, instead of one month. New calendars do; yours keep one month until you change "List shows".
+* New: a venue with only an address has a "Show map" link that opens Google Maps.
+* New: after a switch from The Events Calendar, the old calendar's own address leads to your events list, or to a page the importer makes.
+* Fixed: "Next day with events" could lead to an empty day.
 
 Older versions and changes for developers are in changelog.txt.
 
 == Upgrade Notice ==
 
-= 1.7.0 =
-On phones, the Month view is now a small grid with dots and the chosen day's events. If you added your own CSS for the calendar on phones, check it after the update. If you use a page cache, empty it.
+= 1.8.0 =
+Event pages of venues with an address but no map position now have a "Show map" link to Google Maps. To hide it, turn off "Show map" in the Event Details block. If you use a page cache, empty it.

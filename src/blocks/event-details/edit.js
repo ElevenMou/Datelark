@@ -94,7 +94,7 @@ export default function Edit( { attributes, setAttributes, context } ) {
 							<ToggleControl
 								label={ __( 'Show map', 'datelark' ) }
 								help={ __(
-									'Shown when the venue has a map position. The map comes from OpenStreetMap and loads only when a visitor clicks.',
+									'With a map position, a map from OpenStreetMap loads in the page when a visitor clicks. With only an address, Google Maps opens in a new tab.',
 									'datelark'
 								) }
 								checked={ attributes.showMap }

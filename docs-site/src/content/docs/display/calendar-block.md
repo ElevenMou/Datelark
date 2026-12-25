@@ -27,6 +27,8 @@ Select the block and open the **Block** tab of the sidebar. Under **Calendar set
 | --- | --- | --- |
 | **Views to show** | Tick the views visitors can switch between: **Month**, **List**, **Day**, **Summary**. With only one ticked, no switch is shown. | All four |
 | **Default view** | The view visitors see first. | Month |
+| **List shows** | What the List view lists (from version 1.8): **The next events**, across months, or **One month** at a time. See [The List view](#the-list-view). | The next events for new blocks, one month for blocks added before 1.8 |
+| **Events per list page** | How many events a page of the list has, 1 to 50, when it shows the next events. | 10 |
 | **Week starts on** | **Site setting** (from **Settings > General**), **Sunday**, **Monday** or **Saturday**. | Site setting |
 | **Events shown per day** | How many events fit in a day square before a **+2 more** link (1 to 10). | 3 |
 | **Show events that have ended** | Off hides events that are over, so the current month only shows what is still to come. | On |
@@ -38,17 +40,26 @@ Select the block and open the **Block** tab of the sidebar. Under **Calendar set
 
 You can also use the usual block options: alignment (wide or full width), colors, typography and spacing in the **Styles** tab, where your theme supports them.
 
+## The List view
+
+From version 1.8, **List shows** has two choices:
+
+- **The next events** lists what is coming up, 10 events to a page, however many months that covers. The arrows go to later events and back to sooner ones, up to 20 pages. An event over several days is listed once. One that is already under way is listed under today.
+- **One month** lists the month that the Month view shows. Near the end of a month it can be almost empty.
+
+Calendars you added before 1.8 keep showing one month until you change the setting.
+
 ## Search box
 
 With **Show search box** on, visitors can search events by title, description, venue name or city. Results change without reloading the page; without JavaScript, the **Search** button loads the page with the results. The search is part of the page address, so it can be shared, and searched addresses are kept out of search engines.
 
-The search looks in the month or day being shown, in every view. When nothing there matches, the calendar says so and links to the next match. **Clear search** shows everything again.
+The search looks in the month or day being shown. In a List view that shows the next events, it looks through all upcoming events. When nothing matches, the calendar says so and links to the next match, if there is one. **Clear search** shows everything again.
 
 Everything on the page with a search box follows the same search. A calendar or list with its search box off always shows all its events.
 
 ## Go to date
 
-From version 1.5. With **Show date field** on, visitors pick or type a date and click **Go** (or press **Enter**). The Month, List and Summary views open that date's month; the Day view opens the day itself. The view and the search stay as they are.
+From version 1.5. With **Show date field** on, visitors pick or type a date and click **Go** (or press **Enter**). The Month and Summary views open that date's month, and the Day view opens the day itself. The List view starts on that day when it shows the next events, and opens that date's month otherwise. The view and the search stay as they are.
 
 Only dates between the first and the last month with events can be chosen. The field is empty again after each jump, so it never shows another date than the calendar. How the date is written, and the date picker itself, come from the visitor's browser and its language.
 
@@ -58,7 +69,7 @@ You can place several calendars on one page, for example one per category. Each 
 
 ## What visitors can do
 
-- Go to the previous or next month with the arrows. The page does not reload, and each month has its own address, so the Back button and shared links work.
+- Go to the previous or next month, or to sooner and later events in the List view, with the arrows. The page does not reload, and each month and page has its own address, so the Back button and shared links work.
 - Switch view with the **Month / List / Day / Summary** buttons.
 - Click a day number to open that day in the Day view (when Day is one of the views). Without the Day view, it opens that day in the list.
 - Click **+2 more** on a busy day to see all its events.
@@ -74,7 +85,7 @@ When the calendar is narrower than about 600 pixels, the Month view becomes a sm
 
 The calendar opens on today, or on the next day with events in that month. In a month that is over, it opens on the first day with events. The faded days at the edges of the grid work too.
 
-The other views are already made for small screens. To give visitors the whole month as a list, offer the **List** view, or choose it as the first view.
+The other views are already made for small screens. To give visitors a plain list, offer the **List** view, or choose it as the first view.
 
 *From Datelark 1.7. Before, the Month view was a long list on phones. If you added your own CSS for that list, look at your calendar on a phone after the update.*
 
