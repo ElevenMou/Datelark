@@ -343,6 +343,15 @@ final class Importer {
 		if ( ! get_option( TecSource::SETTINGS_OPTION ) && isset( $option['slugs'] ) ) {
 			$slugs = (array) $option['slugs'];
 		}
+		// The words for venues and organizers are only known while the old plugin is active.
+		foreach ( ContactPage::TYPES as $post_type => $word ) {
+			$live = TecSource::live_slug( $post_type );
+			if ( '' !== $live ) {
+				$slugs[ $word ] = $live;
+			} elseif ( ! empty( $option['slugs'][ $word ] ) ) {
+				$slugs[ $word ] = $option['slugs'][ $word ];
+			}
+		}
 		update_option(
 			self::REDIRECTS_OPTION,
 			array(
@@ -665,10 +674,17 @@ final class Importer {
 		$seo      = $mapped['seo'] ?? array();
 		$hash     = md5( (string) wp_json_encode( array( $mapped['post'], array_merge( $mapped['meta'], $seo ), $terms, wp_list_pluck( $comments, 'comment_ID' ) ) ) );
 		$copy     = self::post_copy( $source );
+		// The old address of a venue or organizer, for its redirect: the owner may rename the copy.
+		$slug = 'event' === $item['type'] ? array() : array( self::SLUG_META => (string) $mapped['post']['post_name'] );
 
 		if ( $copy ) {
 			$item['new_id'] = $copy;
-			$current        = get_post( $copy );
+			if ( ! $dry_run ) {
+				foreach ( $slug as $key => $value ) {
+					update_post_meta( $copy, $key, wp_slash( $value ) ); // Also on copies made before this was kept.
+				}
+			}
+			$current = get_post( $copy );
 			if ( ! $current || 'trash' === $current->post_status ) {
 				$item['action']      = 'skip';
 				$item['repeat']      = null;
@@ -724,6 +740,7 @@ final class Importer {
 		$postarr['meta_input'] = array_merge(
 			$mapped['meta'],
 			$seo['write'],
+			$slug,
 			array(
 				self::SOURCE_META => $source,
 				self::RUN_META    => $run,

@@ -115,7 +115,7 @@ class SchemaTest extends TestCase {
 		$this->assertSame( 'Paris', $data['location']['address']['addressLocality'] );
 		$this->assertSame( 'FR', $data['location']['address']['addressCountry'] );
 		$this->assertSame( 'Jazz Club', $data['organizer']['name'] );
-		$this->assertSame( 'https://jazz.example', $data['organizer']['url'] );
+		$this->assertSame( 'https://jazz.example', $data['organizer']['sameAs'] );
 		$this->assertEquals( 15, $data['offers']['price'] );
 		$this->assertSame( 'EUR', $data['offers']['priceCurrency'] );
 		$this->assertSame( 'https://tickets.example/jazz', $data['offers']['url'] );

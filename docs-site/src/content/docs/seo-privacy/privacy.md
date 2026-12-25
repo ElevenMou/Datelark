@@ -15,7 +15,7 @@ sidebar:
 
 The "Add to calendar" and "Subscribe" links are plain links. Nothing is sent to Google, Microsoft or Apple when a page loads. When a visitor **clicks** one, their browser opens that service, which receives the event or feed address. Apple Calendar links and .ics files open the visitor's own app and send nothing to Apple.
 
-The **Get directions** link on event pages works the same way: only when a visitor clicks does their browser open Google Maps, which receives the venue's name and address, or its map position.
+The **Get directions** link on event and venue pages works the same way: only when a visitor clicks does their browser open Google Maps, which receives the venue's name and address, or its map position.
 
 The **Show map** link (from 1.5) loads a map from **OpenStreetMap** in the page, only when a visitor clicks it. OpenStreetMap then receives the visitor's IP address, the venue's position, your site's address and what a browser sends to any website. It may set a cookie of its own that lasts one hour. See its [privacy policy](https://osmfoundation.org/wiki/Privacy_Policy). From 1.8, a venue with an address but no map position has the same link, and it opens **Google Maps** in a new tab. Google then receives the venue's name and address, and nothing before the click. If you do not want these links, turn **Show map** off in the [Event Details block](/docs/display/details-block/#map).
 

@@ -62,6 +62,7 @@ Keys of `$args` (anything else is dropped):
 | `categories` | int[]                 | Event category term IDs; an event in any of them matches.   |
 | `event_series` | int[]               | From 1.9. Term IDs of event series (`datelark_event_series`, groups of different events); an event in any of them matches. |
 | `venue`      | int                   | Venue post ID.                                               |
+| `organizer`  | int                   | Unreleased. Organizer post ID; an event with several organizers matches each of them. |
 | `search`     | string                | Words the title or description, or the published venue's name or city, contains (up to 100 chars). Results of a search are kept in the object cache only, never in the options table. |
 | `keyword`    | string                | The same match as `search`, set by the page's owner on a block or shortcode. Both apply together. |
 | `meta`       | array<string, string> | Event meta key => exact value; every pair must match. Keys go through `sanitize_key()`, so use lowercase keys. |
@@ -108,7 +109,7 @@ results depend on the request, return `false` from the existing
 Months rendered with a `search` from the block's own search box are never cached.
 
 The REST route `GET /wp-json/datelark/v1/occurrences` also takes `search`
-(string, at most 100 characters): `?start=2027-01-01&end=2027-02-01&search=jazz`,
+(string, at most 100 characters), `organizer` (post ID, unreleased): `?start=2027-01-01&end=2027-02-01&search=jazz`,
 and `featured` (boolean): `&featured=1` returns featured events only. Each
 item carries `featured` (boolean).
 
@@ -122,6 +123,34 @@ which looks after the dates of one event that repeats.
 The REST route above takes `series` (term IDs): `&series[]=12`, and each item
 has `series`, a list of `id`, `name` and `slug`. The feed of a series is
 `Datelark\Feed::url( $term_id )`, as for a category.
+
+### Venue and organizer pages
+
+Unreleased. A published venue has a page at `/venue/{slug}/` and an organizer
+at `/organizer/{slug}/`, each with its past events at `…/past/`. In block
+themes the pages use the templates `single-datelark_venue` and
+`single-datelark_organizer`: Event Details shows the address, phone and website
+there, and Upcoming Events with `followSeriesPage` lists the events of the page.
+In classic themes the same parts follow the text; return `false` from
+`datelark_inject_details` to place them yourself with
+`Datelark\Details::contact_html( $post_id )` and
+`Datelark\ContactPage::events_html( $post_id )`.
+
+`Datelark\ContactPage::has_page( int $post_id ): bool` tells whether visitors can
+open a page. Use it before you link to one: it is `false` for a draft or a
+password, when a page of the site has the same address, and while The Events
+Calendar is active and uses the same word.
+`Datelark\Permalinks::contact_past_url( int $post_id )` is the address of the past
+events.
+
+An event keeps its organizers in the meta `_datelark_organizer_ids`. The table
+`{prefix}datelark_event_organizers` is a copy of those lists that queries can
+search, and follows every change made through WordPress's meta functions. After
+writing the meta with SQL, call `Datelark\OrganizerIndex::backfill()`.
+
+An organizer's `_datelark_phone`, `_datelark_email` and
+`_datelark_show_contact` (boolean, show both to visitors) are in the REST API
+with `context=edit` only.
 
 ### Featured events
 

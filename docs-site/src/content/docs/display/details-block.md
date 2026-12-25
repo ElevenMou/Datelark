@@ -19,7 +19,7 @@ The **Event Details** block shows the practical information of an event, as a li
 | **Part of** (from 1.9) | The event is in one or more [series](/docs/events/event-series/), each linking to its page |
 | **Venue** | A published venue is chosen, with its address, a **Get directions** link (from 1.3) and a **Show map** link |
 | **Venue phone** and **Venue website** (from 1.3) | They are filled in on the venue |
-| **Organizer(s)** | Published organizers are chosen |
+| **Organizer(s)** | Published organizers are chosen. From 1.10, their names and the venue's link to their pages |
 | **Category** (from 1.5.2) | The event has categories, each linking to its page. In classic themes, and in the block when **Show categories** is on |
 | **Cost** | Cost is filled in |
 | **Website** | Event website is filled in |

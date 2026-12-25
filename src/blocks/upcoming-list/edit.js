@@ -230,11 +230,11 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 				>
 					<ToggleControl
 						label={ __(
-							'On the page of an event series, list that series',
+							'On the page of a series, venue or organizer, list its events',
 							'datelark'
 						) }
 						help={ __(
-							'For the "Event series" template. Everywhere else the list follows the choice below.',
+							'For the "Event series", "Venue" and "Organizer" templates. Everywhere else the list follows the choice below.',
 							'datelark'
 						) }
 						checked={ !! followSeriesPage }

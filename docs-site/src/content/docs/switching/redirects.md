@@ -27,7 +27,7 @@ The Events Calendar keeps serving its own pages, **including the events list at 
 | `/series/summer-season/` | The copied [event series](/docs/events/event-series/) (from 1.9). Before, or when the series was not copied: its first event |
 | `/events/list/`, `/events/month/`, `/events/today/`… | The events list |
 | The old calendar's own address, such as `/events2/` (from 1.8) | The events list, see [below](#the-old-calendars-own-address) |
-| `/venue/…/`, `/organizer/…/` | The events list |
+| `/venue/town-hall/`, `/organizer/book-club/` (from 1.10) | The copied [venue](/docs/events/venues/#the-venues-page) or [organizer](/docs/events/organizers/#the-organizers-page), also after you rename it. Without a copy, and before 1.10: the events list |
 
 If your old plugin used other words in its addresses (set in its settings), Datelark reads them and redirects those too.
 

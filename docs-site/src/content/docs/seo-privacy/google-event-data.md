@@ -16,8 +16,8 @@ For each date page:
 | Name, description, image | The event's title, excerpt and featured image |
 | Start and end, with time zone | The date |
 | Status | Scheduled, cancelled, postponed, moved online |
-| Place | The venue's name and address; or *online* with the meeting link; or both for hybrid events |
-| Organizer | Organizers' names and websites |
+| Place | The venue's name, address, page (from 1.10) and website; or *online* with the meeting link; or both for hybrid events |
+| Organizer | Organizers' names, pages (from 1.10) and websites |
 | Offer | The price read from **Cost**, the **Event website** as ticket link, and *sold out* when the status says so |
 
 ## Repeating events

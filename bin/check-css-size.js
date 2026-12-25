@@ -15,6 +15,7 @@ const PAGES = {
 	// A page can hold both the calendar and the list.
 	'Calendar page': [ 'month-calendar', 'upcoming-list' ],
 	'Event page': [ 'event-details', 'event-navigation' ],
+	'Venue or organizer page': [ 'event-details', 'upcoming-list' ],
 };
 const blocksDir = path.join( __dirname, '..', 'build', 'blocks' );
 if ( ! fs.existsSync( blocksDir ) ) {

@@ -361,6 +361,7 @@ final class Schema {
 				'@type' => 'Place',
 				'name'  => Calendar::plain_title( $venue_id ),
 			);
+			$place  += self::page_and_website( $venue_id );
 			$address = array( '@type' => 'PostalAddress' );
 			$parts   = array(
 				'streetAddress'   => '_datelark_address',
@@ -452,17 +453,30 @@ final class Schema {
 			if ( ! $organizer_id || 'publish' !== get_post_status( $organizer_id ) ) {
 				continue;
 			}
-			$organizer = array(
+			$organizer  = array(
 				'@type' => 'Organization',
 				'name'  => Calendar::plain_title( $organizer_id ),
 			);
-			$website   = (string) get_post_meta( $organizer_id, '_datelark_website', true );
-			if ( '' !== $website ) {
-				$organizer['url'] = esc_url_raw( $website );
-			}
+			$organizer += self::page_and_website( $organizer_id );
 			if ( '' !== $organizer['name'] ) {
 				$out[] = $organizer;
 			}
+		}
+		return $out;
+	}
+
+	/**
+	 * The addresses of a venue or organizer: its page here, and its own website.
+	 * Without a page here the website is its address.
+	 *
+	 * @param int $post_id Venue or organizer post ID.
+	 * @return array<string, string>
+	 */
+	private static function page_and_website( int $post_id ): array {
+		$website = esc_url_raw( (string) get_post_meta( $post_id, '_datelark_website', true ), array( 'http', 'https' ) );
+		$out     = ContactPage::has_page( $post_id ) ? array( 'url' => (string) get_permalink( $post_id ) ) : array();
+		if ( '' !== $website ) {
+			$out[ $out ? 'sameAs' : 'url' ] = $website;
 		}
 		return $out;
 	}

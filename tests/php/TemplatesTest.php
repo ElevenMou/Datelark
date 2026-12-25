@@ -172,6 +172,11 @@ class TemplatesTest extends TestCase {
 		unregister_block_template( 'datelark//single-datelark_event' );
 		unregister_block_template( 'datelark//archive-datelark_event' );
 		unregister_block_template( 'datelark//taxonomy-datelark_event_cat' );
+		foreach ( array( 'venue', 'organizer' ) as $contact ) {
+			$template = get_block_template( "datelark//single-datelark_$contact" );
+			$this->assertStringContainsString( 'wp:datelark/upcoming-list', $template->content );
+			unregister_block_template( "datelark//single-datelark_$contact" );
+		}
 
 		switch_theme( 'twentytwentyone' );
 		Templates::register_templates();

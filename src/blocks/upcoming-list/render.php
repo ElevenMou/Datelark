@@ -15,6 +15,7 @@
 
 use Datelark\Blocks;
 use Datelark\Clock;
+use Datelark\ContactPage;
 use Datelark\Details;
 use Datelark\Featured;
 use Datelark\Occurrences;
@@ -40,9 +41,17 @@ $datelark_page_var = Blocks::list_page_var( (string) ( $attributes['listId'] ?? 
 $datelark_page     = Blocks::list_page( $datelark_page_var );
 $datelark_now      = Clock::now();
 
-// On the page of an event series the block can list that series, with its past dates at their own address.
-$datelark_series = Blocks::category_ids( $attributes['eventSeries'] ?? array() );
-$datelark_past   = false;
+// On the page of an event series, a venue or an organizer the block can list
+// its events, with the past ones at their own address.
+$datelark_series  = Blocks::category_ids( $attributes['eventSeries'] ?? array() );
+$datelark_past    = false;
+$datelark_page_of = empty( $attributes['followSeriesPage'] ) ? 0 : ContactPage::current();
+if ( $datelark_page_of ) {
+	if ( ! ContactPage::can_show( $datelark_page_of ) ) {
+		return; // Behind a password.
+	}
+	$datelark_past = Templates::is_past_list();
+}
 if ( ! empty( $attributes['followSeriesPage'] ) && is_tax( PostTypes::EVENT_SERIES ) ) {
 	$datelark_series = array( (int) get_queried_object_id() );
 	$datelark_past   = Templates::is_past_list();
@@ -61,7 +70,7 @@ $datelark_query = array(
 	'search'       => $datelark_term,
 	'keyword'      => is_string( $attributes['keyword'] ?? null ) ? $attributes['keyword'] : '',
 	'once'         => $datelark_once,
-);
+) + ContactPage::query( $datelark_page_of );
 if ( $datelark_past ) {
 	$datelark_query['ended_by'] = $datelark_from;
 
@@ -102,6 +111,9 @@ if ( $datelark_box ) {
 }
 ?>
 <div <?php echo $datelark_wrapper; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php echo $datelark_box ? ' data-wp-interactive="datelark/search"' : ''; ?>>
+	<?php if ( $datelark_page_of ) : ?>
+		<h2><?php echo esc_html( $datelark_past ? __( 'Past events', 'datelark' ) : __( 'Upcoming events', 'datelark' ) ); ?></h2>
+	<?php endif; ?>
 	<?php if ( $datelark_box ) : ?>
 		<?php echo Search::form( $datelark_term, __( 'Search upcoming events', 'datelark' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Search::form(). ?>
 		<p role="status" data-wp-text="<?php echo esc_attr( 'state.lists.' . $datelark_key ); ?>"><?php echo esc_html( $datelark_result ); ?></p>
@@ -244,7 +256,8 @@ if ( $datelark_box ) {
 	<?php endif; ?>
 
 	<?php
-	if ( $attributes['showSubscribe'] ?? true ) {
+	// Venues and organizers have no feed of their own.
+	if ( ! $datelark_page_of && ( $attributes['showSubscribe'] ?? true ) ) {
 		echo Subscribe::html( Blocks::category_ids( $attributes['categories'] ?? array() ), $datelark_series ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Subscribe::html().
 	}
 	?>

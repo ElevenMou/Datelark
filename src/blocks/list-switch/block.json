@@ -6,7 +6,7 @@
 	"title": "Past Events Link",
 	"category": "widgets",
 	"icon": "backup",
-	"description": "On the events list, a link to past events; on the past list, a link back to upcoming events.",
+	"description": "On the events list, a link to past events; on the past list, a link back to upcoming events. Works on the pages of series, venues and organizers too.",
 	"keywords": [ "events", "past", "archive" ],
 	"textdomain": "datelark",
 	"supports": {

@@ -18,6 +18,8 @@ sidebar:
 | `/event-category/category-name/past/` | Past events of that category |
 | `/event-series/series-name/` | One [event series](/docs/events/event-series/): its description and upcoming dates (from 1.9) |
 | `/event-series/series-name/past/` | Past dates of that series |
+| `/venue/venue-name/`, `/organizer/organizer-name/` | A [venue](/docs/events/venues/#the-venues-page) or [organizer](/docs/events/organizers/#the-organizers-page) with its upcoming events (from 1.10) |
+| `/venue/venue-name/past/`, `/organizer/organizer-name/past/` | Its past events |
 | `/events/feed/datelark-ics/` | Subscribe feed of all events |
 | `/event-category/category-name/feed/datelark-ics/` | Subscribe feed of one category |
 | `/event-series/series-name/feed/datelark-ics/` | Subscribe feed of one series |
@@ -56,11 +58,13 @@ Pages **under** your page work too, such as `/events/hall-rental/`. If a publish
 
 If your `/events/` page is the site's **front page**, WordPress shows it at the site's main address, and `/events/` shows Datelark's list.
 
-A page of yours at an address such as `/event-series/jazz-week/` keeps it too. A series with the same slug then shows your page, so change the slug of one of them.
+A page of yours at an address such as `/event-series/jazz-week/` keeps it too. A series with the same slug then shows your page, so change the slug of one of them. The same goes for venues and organizers: a page of yours at `/venue/town-hall/`, or one at `/venue/` itself, stays as it is.
+
+While The Events Calendar is active, `/venue/…/` and `/organizer/…/` show its own pages. Datelark's take over once it is off.
 
 ## Translated addresses
 
-The words `events`, `event-category`, `event-series` and `past` are translated with the plugin. A French site, for example, can use its own words once the French translation includes them. Change the site language before you share links widely.
+The words `events`, `event-category`, `event-series`, `venue`, `organizer` and `past` are translated with the plugin. A French site, for example, can use its own words once the French translation includes them. Change the site language before you share links widely.
 
 ## After moving from The Events Calendar
 

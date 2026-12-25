@@ -72,36 +72,48 @@ final class PostTypes {
 		register_post_type(
 			self::VENUE,
 			array(
-				'labels'       => array(
+				'labels'              => array(
 					'name'          => __( 'Venues', 'datelark' ),
 					'singular_name' => __( 'Venue', 'datelark' ),
 					'add_new_item'  => __( 'Add New Venue', 'datelark' ),
 					'edit_item'     => __( 'Edit Venue', 'datelark' ),
+					'view_item'     => __( 'View Venue', 'datelark' ),
 					'all_items'     => __( 'Venues', 'datelark' ),
 				),
-				'public'       => false,
-				'show_ui'      => true,
-				'show_in_menu' => 'edit.php?post_type=' . self::EVENT,
-				'show_in_rest' => true,
-				'supports'     => array( 'title', 'editor', 'thumbnail', 'custom-fields' ),
+				'public'              => true,
+				'exclude_from_search' => true,
+				'has_archive'         => false,
+				'rewrite'             => array(
+					'slug'       => _x( 'venue', 'URL slug', 'datelark' ),
+					'with_front' => false,
+				),
+				'show_in_menu'        => 'edit.php?post_type=' . self::EVENT,
+				'show_in_rest'        => true,
+				'supports'            => array( 'title', 'editor', 'thumbnail', 'custom-fields' ),
 			)
 		);
 
 		register_post_type(
 			self::ORGANIZER,
 			array(
-				'labels'       => array(
+				'labels'              => array(
 					'name'          => __( 'Organizers', 'datelark' ),
 					'singular_name' => __( 'Organizer', 'datelark' ),
 					'add_new_item'  => __( 'Add New Organizer', 'datelark' ),
 					'edit_item'     => __( 'Edit Organizer', 'datelark' ),
+					'view_item'     => __( 'View Organizer', 'datelark' ),
 					'all_items'     => __( 'Organizers', 'datelark' ),
 				),
-				'public'       => false,
-				'show_ui'      => true,
-				'show_in_menu' => 'edit.php?post_type=' . self::EVENT,
-				'show_in_rest' => true,
-				'supports'     => array( 'title', 'editor', 'thumbnail', 'custom-fields' ),
+				'public'              => true,
+				'exclude_from_search' => true,
+				'has_archive'         => false,
+				'rewrite'             => array(
+					'slug'       => _x( 'organizer', 'URL slug', 'datelark' ),
+					'with_front' => false,
+				),
+				'show_in_menu'        => 'edit.php?post_type=' . self::EVENT,
+				'show_in_rest'        => true,
+				'supports'            => array( 'title', 'editor', 'thumbnail', 'custom-fields' ),
 			)
 		);
 

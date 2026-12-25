@@ -192,23 +192,39 @@ final class Meta {
 	}
 
 	/**
-	 * Organizer meta.
+	 * Organizer meta. Only editors read the phone number, the email address and
+	 * whether visitors see them over REST: they may be a person's own, and
+	 * WordPress's public route would give them out whatever the owner chose.
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
 	public static function organizer_fields(): array {
+		$editors = static fn( string $type ): array => array(
+			'schema' => array(
+				'type'    => $type,
+				'context' => array( 'edit' ),
+			),
+		);
 		return array(
-			'_datelark_phone'   => array(
+			'_datelark_phone'      => array(
 				'type'              => 'string',
 				'sanitize_callback' => 'sanitize_text_field',
+				'show_in_rest'      => $editors( 'string' ),
 			),
-			'_datelark_email'   => array(
+			'_datelark_email'      => array(
 				'type'              => 'string',
 				'sanitize_callback' => 'sanitize_email',
+				'show_in_rest'      => $editors( 'string' ),
 			),
-			'_datelark_website' => array(
+			'_datelark_website'    => array(
 				'type'              => 'string',
 				'sanitize_callback' => 'esc_url_raw',
+			),
+			// Off until the owner says otherwise, also for imported organizers.
+			ContactPage::SHOW_META => array(
+				'type'         => 'boolean',
+				'default'      => false,
+				'show_in_rest' => $editors( 'boolean' ),
 			),
 		);
 	}

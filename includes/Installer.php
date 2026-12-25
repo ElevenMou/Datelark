@@ -10,14 +10,14 @@ namespace Datelark;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Creates and upgrades the occurrences table.
+ * Creates and upgrades the tables: occurrences, and the organizers of events.
  */
 final class Installer {
 
 	/**
 	 * Bump this whenever the schema in create_tables() changes.
 	 */
-	public const DB_VERSION = '2';
+	public const DB_VERSION = '3';
 
 	/**
 	 * Option that stores the installed schema version.
@@ -52,6 +52,8 @@ final class Installer {
 		// Take our addresses out of the rules; the next activation writes them again.
 		remove_filter( 'rewrite_rules_array', array( Permalinks::class, 'put_rules_first' ) );
 		unregister_post_type( PostTypes::EVENT );
+		unregister_post_type( PostTypes::VENUE );
+		unregister_post_type( PostTypes::ORGANIZER );
 		unregister_taxonomy( PostTypes::CATEGORY );
 		unregister_taxonomy( PostTypes::EVENT_SERIES );
 		delete_option( Permalinks::RULES_OPTION );
@@ -82,7 +84,8 @@ final class Installer {
 	 * a recurring series has one row per date inside the rolling window.
 	 *
 	 * Version 2 adds all_day, and a unique key so the same event can never
-	 * hold the same local start twice.
+	 * hold the same local start twice. Version 3 adds the second table, the
+	 * organizers of each event (see OrganizerIndex).
 	 *
 	 * is_override is 1 on the rows of a one-date edit ("Edit only this date"),
 	 * and override_post_id then holds the series it was detached from.
@@ -126,6 +129,18 @@ final class Installer {
 		) {$charset_collate};";
 
 		dbDelta( $sql );
+
+		$organizers = OrganizerIndex::table();
+		dbDelta(
+			"CREATE TABLE {$organizers} (
+			organizer_id bigint(20) unsigned NOT NULL,
+			event_id bigint(20) unsigned NOT NULL,
+			PRIMARY KEY  (organizer_id,event_id),
+			KEY event_id (event_id)
+		) {$charset_collate};"
+		);
+		// Before the version is saved, so a request that stops halfway is made up for by the next.
+		OrganizerIndex::backfill();
 
 		// Autoloaded: checked on every request.
 		update_option( self::DB_VERSION_OPTION, self::DB_VERSION, true );

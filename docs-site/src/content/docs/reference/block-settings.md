@@ -45,7 +45,7 @@ Details: [Event Calendar block](/docs/display/calendar-block/).
 | Show subscribe links | On / Off | On |
 | Categories | Any; none = all | All |
 | Event series (from 1.9) | Any; none = all events | All |
-| On the page of an event series, list that series (from 1.9) | On / Off | Off |
+| On the page of a series, venue or organizer, list its events (from 1.9; venues and organizers from 1.10) | On / Off | Off |
 
 Details: [Upcoming Events block](/docs/display/upcoming-block/).
 

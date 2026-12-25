@@ -8,6 +8,7 @@
  * /events/past/                 events whose dates have all ended
  * /event-category/music/past/   the same, in one category
  * /event-series/jazz-week/past/ the same, in one series of events
+ * /venue/town-hall/past/        the same, at one venue, or with one organizer
  *
  * A dated request is checked once, on the `wp` action, before any output:
  *
@@ -61,9 +62,9 @@ final class Permalinks {
 
 	/**
 	 * Bump when the rules below change. 2: the datelark-ics feed. 3: a time after the day.
-	 * 4: event series.
+	 * 4: event series. 5: venue and organizer pages.
 	 */
-	private const RULES_VERSION = '4';
+	private const RULES_VERSION = '5';
 
 	/**
 	 * Request outcome: the date has its own page.
@@ -145,6 +146,16 @@ final class Permalinks {
 	}
 
 	/**
+	 * The URL slug of venues or organizers, as registered.
+	 *
+	 * @param string $post_type Post type.
+	 */
+	public static function contact_slug( string $post_type ): string {
+		$type = get_post_type_object( $post_type );
+		return $type && is_array( $type->rewrite ) ? trim( (string) $type->rewrite['slug'], '/' ) : ContactPage::TYPES[ $post_type ];
+	}
+
+	/**
 	 * The URL word for past events.
 	 */
 	public static function past_slug(): string {
@@ -174,7 +185,12 @@ final class Permalinks {
 		$type   = 'post_type=' . PostTypes::EVENT;
 		$is_old = self::PAST_VAR . '=1';
 
-		return array(
+		$rules = array();
+		foreach ( array_keys( ContactPage::TYPES ) as $contact ) {
+			$rules[ '^' . preg_quote( self::contact_slug( $contact ), '#' ) . "/([^/]+)/{$past}/?$" ] = "index.php?{$contact}=\$matches[1]&{$is_old}";
+		}
+
+		return $rules + array(
 			"^{$events}/{$past}/?$"                     => "index.php?{$type}&{$is_old}",
 			"^{$events}/{$past}/page/([0-9]{1,})/?$"    => "index.php?{$type}&{$is_old}&paged=\$matches[1]",
 			"^{$cat}/(.+?)/{$past}/?$"                  => 'index.php?' . PostTypes::CATEGORY . "=\$matches[1]&{$is_old}",
@@ -201,10 +217,18 @@ final class Permalinks {
 	}
 
 	/**
-	 * Fingerprint of the rules: changes with the code or a translated slug.
+	 * Fingerprint of the rules: changes with the code or a translated slug, and
+	 * when The Events Calendar comes or goes. Its rule for /venue/ is the same
+	 * as ours, so WordPress keeps only one of them, and an old one of a plugin
+	 * that is gone would show the home page there.
 	 */
 	public static function rules_fingerprint(): string {
-		return self::RULES_VERSION . ':' . md5( self::event_slug() . '|' . self::category_slug() . '|' . self::event_series_slug() . '|' . self::past_slug() );
+		$words = array( self::event_slug(), self::category_slug(), self::event_series_slug(), self::past_slug() );
+		foreach ( array_keys( ContactPage::TYPES ) as $contact ) {
+			$words[] = self::contact_slug( $contact );
+			$words[] = TecSource::live_slug( $contact );
+		}
+		return self::RULES_VERSION . ':' . md5( implode( '|', $words ) );
 	}
 
 	/**
@@ -241,14 +265,19 @@ final class Permalinks {
 		if ( ! empty( $vars[ PostTypes::EVENT_SERIES ] ) ) {
 			return self::prefer_page_to_series( $vars );
 		}
+		$path = trim( rawurldecode( (string) $wp->request ), '/' );
+		$path = (string) preg_replace( '#^' . preg_quote( $wp_rewrite->index, '#' ) . '/#', '', $path );
+		foreach ( array_keys( ContactPage::TYPES ) as $contact ) {
+			if ( ( ! empty( $vars[ $contact ] ) || isset( $vars['attachment'] ) ) && str_starts_with( $path, self::contact_slug( $contact ) . '/' ) ) {
+				return self::prefer_page_to_contact( $vars, $contact, $path );
+			}
+		}
 		foreach ( array( self::PAST_VAR, self::DATE_VAR, PostTypes::CATEGORY, 'feed', 'embed', 'tb', 's' ) as $ours ) {
 			if ( isset( $vars[ $ours ] ) && '' !== $vars[ $ours ] ) {
 				return $vars;
 			}
 		}
 
-		$path  = trim( rawurldecode( (string) $wp->request ), '/' );
-		$path  = (string) preg_replace( '#^' . preg_quote( $wp_rewrite->index, '#' ) . '/#', '', $path );
 		$base  = trim( self::event_slug(), '/' );
 		$event = (string) ( $vars[ PostTypes::EVENT ] ?? '' );
 		if ( '' === $event && ! isset( $vars['attachment'] ) ) {
@@ -267,14 +296,8 @@ final class Permalinks {
 			if ( ! str_starts_with( $path, $base . '/' ) ) {
 				return $vars;
 			}
-			$page = self::published_page( $path );
-			if ( ! $page && ( ! empty( $vars['page'] ) || ! empty( $vars['paged'] ) || ! empty( $vars['cpage'] ) ) ) {
-				// A later part of the page, or of its comments.
-				$parts = preg_quote( $wp_rewrite->pagination_base, '#' ) . '/|' . preg_quote( $wp_rewrite->comments_pagination_base, '#' ) . '-';
-				$path  = (string) preg_replace( '#/(?:' . $parts . ')?[0-9]+$#', '', $path );
-				$page  = self::published_page( $path );
-			}
-			if ( ! $page || ( '' !== $event && self::is_published_event( $event ) ) ) {
+			$path = self::page_path( $path, $vars );
+			if ( '' === $path || ( '' !== $event && self::is_published_event( $event ) ) ) {
 				return $vars;
 			}
 		}
@@ -303,6 +326,92 @@ final class Permalinks {
 		unset( $vars[ PostTypes::EVENT_SERIES ] );
 		$vars['pagename'] = $path;
 		return $vars;
+	}
+
+	/**
+	 * A page of the site at /venue/something/, or under it, keeps its address,
+	 * and so do the pages of The Events Calendar while that is active and uses
+	 * the same word. Both keep the address of past events under it too.
+	 *
+	 * @param array<string, mixed> $vars      Query variables of a venue or organizer request.
+	 * @param string               $post_type Venue or organizer.
+	 * @param string               $path      Address after the site's own.
+	 * @return array<string, mixed>
+	 */
+	private static function prefer_page_to_contact( array $vars, string $post_type, string $path ): array {
+		$slug  = (string) ( $vars[ $post_type ] ?? '' );
+		$clean = array_diff_key( $vars, array_flip( array( 'post_type', 'name', 'attachment', $post_type, self::PAST_VAR ) ) );
+		$page  = self::page_path( $path, $vars );
+		$under = self::contact_slug( $post_type ) . '/' . $slug;
+		if ( '' === $page && '' !== $slug && self::published_page( $under ) ) {
+			// The page's own embed; anything else under it that is not there is "Page not found".
+			$page = empty( $vars['embed'] ) ? $path : $under;
+		}
+		if ( '' !== $page ) {
+			return array( 'pagename' => $page ) + $clean;
+		}
+		if ( '' !== $slug && self::old_plugin_has( $post_type ) ) {
+			$old = TecSource::CONTACTS[ $post_type ];
+			return array(
+				$old        => $slug,
+				'post_type' => $old,
+				'name'      => $slug,
+			) + $clean;
+		}
+		return $vars;
+	}
+
+	/**
+	 * Whether The Events Calendar is active and uses the same word for the
+	 * addresses of its own venues or organizers.
+	 *
+	 * @param string $post_type Venue or organizer.
+	 */
+	private static function old_plugin_has( string $post_type ): bool {
+		return TecSource::live_slug( $post_type ) === self::contact_slug( $post_type );
+	}
+
+	/**
+	 * Whether some addresses of venues or organizers may be another page's:
+	 * there is a page at /venue/, or The Events Calendar serves them.
+	 *
+	 * @param string $post_type Venue or organizer.
+	 */
+	public static function contact_base_taken( string $post_type ): bool {
+		if ( '' === (string) get_option( 'permalink_structure' ) ) {
+			return false;
+		}
+		return self::old_plugin_has( $post_type ) || get_page_by_path( self::contact_slug( $post_type ) ) instanceof \WP_Post;
+	}
+
+	/**
+	 * Whether the address of a venue or organizer is another page's.
+	 *
+	 * @param \WP_Post $post Venue or organizer.
+	 */
+	public static function contact_address_taken( \WP_Post $post ): bool {
+		return self::contact_base_taken( $post->post_type )
+			&& ( self::old_plugin_has( $post->post_type ) || self::published_page( self::contact_slug( $post->post_type ) . '/' . $post->post_name ) );
+	}
+
+	/**
+	 * The path of the published page a request is for, or ''. Without what
+	 * follows it for a later part of the page, or of its comments.
+	 *
+	 * @param string               $path Address after the site's own.
+	 * @param array<string, mixed> $vars Query variables.
+	 */
+	private static function page_path( string $path, array $vars ): string {
+		global $wp_rewrite;
+		if ( self::published_page( $path ) ) {
+			return $path;
+		}
+		if ( empty( $vars['page'] ) && empty( $vars['paged'] ) && empty( $vars['cpage'] ) ) {
+			return '';
+		}
+		$parts = preg_quote( $wp_rewrite->pagination_base, '#' ) . '/|' . preg_quote( $wp_rewrite->comments_pagination_base, '#' ) . '-';
+		$path  = (string) preg_replace( '#/(?:' . $parts . ')?[0-9]+$#', '', $path );
+		return self::published_page( $path ) ? $path : '';
 	}
 
 	/**
@@ -398,10 +507,29 @@ final class Permalinks {
 	 */
 	public static function past_url( int $term_id = 0 ): string {
 		$base = $term_id ? get_term_link( $term_id ) : get_post_type_archive_link( PostTypes::EVENT );
-		if ( ! is_string( $base ) || '' === $base ) {
+		return is_string( $base ) ? self::past_of( $base ) : '';
+	}
+
+	/**
+	 * The address of the past events of a venue or organizer.
+	 *
+	 * @param int $post_id Venue or organizer post ID.
+	 */
+	public static function contact_past_url( int $post_id ): string {
+		return self::past_of( (string) get_permalink( $post_id ) );
+	}
+
+	/**
+	 * The address of past events that belongs to the address of upcoming ones.
+	 *
+	 * @param string $base Address, or ''.
+	 */
+	private static function past_of( string $base ): string {
+		if ( '' === $base ) {
 			return '';
 		}
-		if ( '' === (string) get_option( 'permalink_structure' ) ) {
+		// The preview of a draft has no address of its own either.
+		if ( '' === (string) get_option( 'permalink_structure' ) || str_contains( $base, '?' ) ) {
 			return add_query_arg( self::PAST_VAR, '1', $base );
 		}
 		return user_trailingslashit( trailingslashit( $base ) . self::past_slug() );

@@ -44,51 +44,56 @@ final class Rest {
 					'callback'            => array( self::class, 'get_occurrences' ),
 					'permission_callback' => '__return_true', // Public data: published events only.
 					'args'                => array(
-						'start'    => array(
+						'start'     => array(
 							'description'       => __( 'Range start, Y-m-d, in the site time zone.', 'datelark' ),
 							'type'              => 'string',
 							'required'          => true,
 							'validate_callback' => array( self::class, 'validate_date' ),
 						),
-						'end'      => array(
+						'end'       => array(
 							'description'       => __( 'Range end, Y-m-d, in the site time zone (exclusive).', 'datelark' ),
 							'type'              => 'string',
 							'required'          => true,
 							'validate_callback' => array( self::class, 'validate_date' ),
 						),
-						'cat'      => array(
+						'cat'       => array(
 							'type'    => 'array',
 							'items'   => array( 'type' => 'integer' ),
 							'default' => array(),
 						),
-						'series'   => array(
+						'series'    => array(
 							'description' => __( 'Only events in one of these event series, by term ID.', 'datelark' ),
 							'type'        => 'array',
 							'items'       => array( 'type' => 'integer' ),
 							'default'     => array(),
 						),
-						'venue'    => array(
+						'venue'     => array(
 							'type'    => 'integer',
 							'default' => 0,
 						),
-						'search'   => array(
+						'organizer' => array(
+							'description' => __( 'Only events of this organizer, by post ID.', 'datelark' ),
+							'type'        => 'integer',
+							'default'     => 0,
+						),
+						'search'    => array(
 							'description' => __( 'Only events whose title, description, venue name or venue city contains these words.', 'datelark' ),
 							'type'        => 'string',
 							'default'     => '',
 							'maxLength'   => 100,
 						),
-						'featured' => array(
+						'featured'  => array(
 							'description' => __( 'Only featured events.', 'datelark' ),
 							'type'        => 'boolean',
 							'default'     => false,
 						),
-						'per_page' => array(
+						'per_page'  => array(
 							'type'    => 'integer',
 							'default' => 100,
 							'minimum' => 1,
 							'maximum' => 500,
 						),
-						'page'     => array(
+						'page'      => array(
 							'type'    => 'integer',
 							'default' => 1,
 							'minimum' => 1,
@@ -388,6 +393,7 @@ final class Rest {
 			'categories'   => (array) $request['cat'],
 			'event_series' => (array) $request['series'],
 			'venue'        => (int) $request['venue'],
+			'organizer'    => (int) $request['organizer'],
 			'search'       => (string) $request['search'],
 		);
 		if ( $request['featured'] ) {
