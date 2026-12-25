@@ -79,6 +79,7 @@ final class Plugin {
 		FileImport::hooks();
 		Redirects::hooks();
 		ProPage::hooks();
+		Abilities::hooks();
 
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
 			Cli::register();

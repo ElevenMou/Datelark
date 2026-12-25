@@ -720,6 +720,23 @@ first, then for the series, once all of them are saved.
 As with `datelark_imported_event`, adding meta here does not mark the event as
 edited, and `wp_update_post()` would.
 
+## Abilities for AI agents
+
+From 1.11, Datelark registers five abilities in the category `datelark` of
+WordPress's Abilities API: `datelark/check-old-calendar`,
+`datelark/import-old-calendar`, `datelark/import-calendar-file`,
+`datelark/undo-import` and `datelark/finish-switch`. Their names, input and
+output are kept stable like the hooks on this page. Each needs the `import`
+capability, and undoing a file import needs `delete_others_posts` too.
+
+### `datelark_register_abilities` (filter)
+
+Whether to register them. Defaults to `true`.
+
+```php
+add_filter( 'datelark_register_abilities', '__return_false' );
+```
+
 ## Helpers that stay stable
 
 Datelark Pro builds its week and photo views from these public methods.
