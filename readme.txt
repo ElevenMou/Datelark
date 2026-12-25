@@ -5,7 +5,7 @@ Tags: events, calendar, event calendar, recurring events, ical
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.8.1
+Stable tag: 1.9.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -141,15 +141,15 @@ Datelark's code is free software under the GPL. The Datelark name and logo are t
 
 == Changelog ==
 
-= 1.8.1 =
-* Fixed: an event that starts more than once on a day has a page for each time, with links between them. No existing address changes.
-* Fixed: calendar apps could show only one of the times of a day.
-* Fixed: old addresses from The Events Calendar such as /event/yoga/2027-03-14/2/ lead to the right time.
-* Fixed: with Datelark Pro, the Week and Photo links of a calendar keep the chosen filter.
+= 1.9.0 =
+* New: event series. Put different events that belong together, such as a course or a festival, on a page of their own, with past events and a subscribe feed.
+* New: the event page links to the event's series, and the Upcoming Events block and shortcode can list one.
+* New: the importer copies the series pages of The Events Calendar Pro, and their old addresses lead to the new pages. If you imported before, run the import again.
+* New: makes the day, time and series filters of Datelark Pro 1.1.0 possible.
 
 Older versions and changes for developers are in changelog.txt.
 
 == Upgrade Notice ==
 
-= 1.8.1 =
-Fixes events that start more than once on a day: each time has its own page and shows in calendar apps. If you use a page cache, empty it.
+= 1.9.0 =
+Adds event series: a page for events that belong together. Update Datelark before Datelark Pro 1.1.0. If you use a page cache, empty it.

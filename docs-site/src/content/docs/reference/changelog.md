@@ -7,6 +7,16 @@ sidebar:
 
 ## Datelark (free)
 
+### 1.9.0
+
+- **New:** [event series](/docs/events/event-series/). Put different events that belong together, such as a course or a festival, on a page of their own, with a description, past events and a subscribe feed.
+- **New:** the event page has a **Part of** row that links to the event's series.
+- **New:** the [Upcoming Events block](/docs/display/upcoming-block/) and the [shortcode](/docs/display/shortcodes/) can list chosen series.
+- **New:** the importer copies the [series pages](/docs/switching/overview/) of The Events Calendar Pro, and their old addresses lead to the new pages. If you imported before, run the import again.
+- **New:** makes the day, time and series filters of Datelark Pro 1.1.0 possible.
+
+If you use a page cache, empty it after the update.
+
 ### 1.8.1
 
 - **Fixed:** an event that starts [more than once on a day](/docs/display/addresses/#one-page-per-date) now has a page for each time. They used to share one page, which showed the first time only. No address changes: the first time keeps the address of the day.
@@ -130,6 +140,21 @@ If you use a page cache, empty it after the update.
 First public release: events, venues, organizers and categories; repeating events; Event Calendar (Month), Upcoming Events and Event Details blocks; single-field blocks and patterns; Add to calendar and subscribe feeds; event data for Google; importer from The Events Calendar.
 
 ## Datelark Pro
+
+### 1.1.0
+
+- **New:** the [filter bar](/docs/pro/filter-bar/) can offer **Day**, **Time** and **Series**. They are off until you turn them on in the block settings, and need the free Datelark 1.9.0 or newer.
+- **New:** [fold the filters](/docs/pro/filter-bar/#fold-the-filters-on-phones) behind a **Filter events** button on phones. Off until you turn it on.
+- **Fixed:** with Datelark Pro active, an **Upcoming Events** list could be as wide as the whole page instead of your theme's content width. Such a list becomes **narrower** after the update. To keep it wide, choose *Wide width* or *Full width* in the block's toolbar.
+
+If you use a page cache, empty it after the update.
+
+### 1.0.5
+
+- **Fixed:** with a [filter bar](/docs/pro/filter-bar/), choosing a filter after going to another week, month or day brought the calendar back to where it was opened. It now stays where you are.
+- **Fixed:** in the [Week view](/docs/pro/week-view/), the links to the other views keep the filter you chose. For the links of the other views, update the free Datelark to 1.8.1 too.
+- **Fixed:** on WordPress 6.9, the **Add field** button on the Custom fields screen was hard to read.
+- The Week view writes its dates in the order of your site's date format.
 
 ### 1.0.4
 
