@@ -23,6 +23,8 @@ Datelark has a built-in importer that copies your events from The Events Calenda
 
 Keep The Events Calendar installed (deactivated) for a few weeks, so you can go back if needed.
 
+Do you work with an AI agent such as Claude or ChatGPT? From version 1.11 it can [do the switch with you](/docs/switching/ai-agent/).
+
 No technical person at your club, school or charity? Datelark's maker can [move your calendar for free](https://datelark.moussasaidi.dev/free-calendar-move.html).
 
 ## What is copied

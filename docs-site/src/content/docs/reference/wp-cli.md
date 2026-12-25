@@ -68,6 +68,15 @@ wp datelark import-file calendar.ics --dry-run
 wp datelark import-file --undo=file-20270304190000-ab12cd
 ```
 
+## wp ability run datelark/…
+
+*From 1.11.* WP-CLI's own `wp ability` command can run the abilities Datelark offers to AI agents. They do the same import in short steps and answer in JSON. See [Switch with an AI agent](/docs/switching/ai-agent/).
+
+```bash
+wp ability list --category=datelark
+wp ability run datelark/check-old-calendar --user=<admin>
+```
+
 ## Useful WordPress commands
 
 ```bash
