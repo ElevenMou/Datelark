@@ -102,6 +102,7 @@ final class Details {
 			$items[] = array(
 				__( 'Venue', 'datelark' ),
 				self::venue_html(
+					$compact ? esc_html( get_the_title( $venue_id ) ) : ContactPage::name_html( $venue_id ),
 					$venue_id,
 					$compact,
 					$compact || in_array( 'directions', $hide, true ) ? '' : Directions::url( $venue_id, $event_id ),
@@ -125,7 +126,7 @@ final class Details {
 			foreach ( (array) get_post_meta( $event_id, '_datelark_organizer_ids', true ) as $organizer_id ) {
 				$title = get_the_title( (int) $organizer_id );
 				if ( (int) $organizer_id && '' !== $title && 'publish' === get_post_status( (int) $organizer_id ) ) {
-					$organizers[] = esc_html( $title );
+					$organizers[] = ContactPage::name_html( (int) $organizer_id );
 				}
 			}
 			if ( $organizers ) {
@@ -203,7 +204,60 @@ final class Details {
 			return '';
 		}
 
-		$out = $notice . '<dl class="datelark-details__list">';
+		return $notice . self::rows_html( $items );
+	}
+
+	/**
+	 * The details of a venue or an organizer, for its own page.
+	 *
+	 * @param int      $post_id Venue or organizer post ID.
+	 * @param string[] $hide    Parts of a venue to leave out: "directions", "map", "phone", "website".
+	 * @return string HTML, escaped; '' when there is nothing to show, or the page is not open to the visitor.
+	 */
+	public static function contact_html( int $post_id, array $hide = array() ): string {
+		if ( ! ContactPage::can_show( $post_id ) ) {
+			return '';
+		}
+		$items = array();
+		$phone = trim( (string) get_post_meta( $post_id, '_datelark_phone', true ) );
+		if ( PostTypes::VENUE === get_post_type( $post_id ) ) {
+			$address = self::venue_html(
+				'',
+				$post_id,
+				false,
+				in_array( 'directions', $hide, true ) ? '' : Directions::url( $post_id, 0 ),
+				in_array( 'map', $hide, true ) ? '' : VenueMap::html( $post_id, 0 )
+			);
+			if ( '' !== $address ) {
+				$items[] = array( '' !== Fields::venue_address( $post_id ) ? __( 'Address', 'datelark' ) : __( 'Map', 'datelark' ), $address );
+			}
+			$phone = in_array( 'phone', $hide, true ) ? '' : $phone;
+		} else {
+			// Imported or typed for the owner's own use: shown only when they say so.
+			$open  = (bool) get_post_meta( $post_id, ContactPage::SHOW_META, true );
+			$email = $open ? sanitize_email( (string) get_post_meta( $post_id, '_datelark_email', true ) ) : '';
+			$phone = $open ? $phone : '';
+			if ( '' !== $email ) {
+				$items[] = array( __( 'Email', 'datelark' ), '<a href="' . esc_url( 'mailto:' . antispambot( $email ), array( 'mailto' ) ) . '">' . esc_html( antispambot( $email ) ) . '</a>' );
+			}
+		}
+		if ( '' !== $phone ) {
+			$items[] = array( __( 'Phone', 'datelark' ), self::phone_html( $phone ) );
+		}
+		$website = in_array( 'website', $hide, true ) ? '' : (string) get_post_meta( $post_id, '_datelark_website', true );
+		if ( '' !== esc_url( $website, array( 'http', 'https' ) ) ) {
+			$items[] = array( __( 'Website', 'datelark' ), self::link( $website ) );
+		}
+		return $items ? self::rows_html( $items ) : '';
+	}
+
+	/**
+	 * Rows of details as a list.
+	 *
+	 * @param array<int, array{0: string, 1: string}> $items Label as plain text, and value as escaped HTML.
+	 */
+	private static function rows_html( array $items ): string {
+		$out = '<dl class="datelark-details__list">';
 		foreach ( $items as $item ) {
 			$out .= '<div class="datelark-details__item"><dt>' . esc_html( $item[0] ) . '</dt><dd>' . $item[1] . '</dd></div>';
 		}
@@ -512,16 +566,17 @@ final class Details {
 	/**
 	 * Venue name, with its address, a directions link and a map unless compact.
 	 *
+	 * @param string $name       Name as escaped HTML; '' on the venue's own page, which has it as its title.
 	 * @param int    $venue_id   Venue post ID.
 	 * @param bool   $compact    Name only.
 	 * @param string $directions Address of the directions link; '' for none.
 	 * @param string $map        Map markup from VenueMap::html(); '' for none.
 	 */
-	private static function venue_html( int $venue_id, bool $compact, string $directions, string $map ): string {
-		$out = esc_html( get_the_title( $venue_id ) );
+	private static function venue_html( string $name, int $venue_id, bool $compact, string $directions, string $map ): string {
 		if ( $compact ) {
-			return $out;
+			return $name;
 		}
+		$lines = array( $name );
 		$parts = array();
 		foreach ( array( '_datelark_address', '_datelark_city', '_datelark_region', '_datelark_postcode', '_datelark_country' ) as $key ) {
 			$value = trim( (string) get_post_meta( $venue_id, $key, true ) );
@@ -530,7 +585,7 @@ final class Details {
 			}
 		}
 		if ( $parts ) {
-			$out .= '<br /><span class="datelark-details__address">' . implode( ', ', $parts ) . '</span>';
+			$lines[] = '<span class="datelark-details__address">' . implode( ', ', $parts ) . '</span>';
 		}
 		if ( '' !== $directions ) {
 			$name = Calendar::plain_title( $venue_id );
@@ -540,14 +595,12 @@ final class Details {
 				$name     = $position ? VenueMap::text( $position ) : '';
 			}
 			/* translators: Accessibility text, read after "Get directions". %s: venue name. */
-			$hidden = sprintf( __( 'to %s (opens in a new tab)', 'datelark' ), $name );
-			$out   .= '<br /><a class="datelark-details__directions" href="' . esc_url( $directions ) . '" rel="nofollow noopener" target="_blank">' . esc_html__( 'Get directions', 'datelark' )
+			$hidden  = sprintf( __( 'to %s (opens in a new tab)', 'datelark' ), $name );
+			$lines[] = '<a class="datelark-details__directions" href="' . esc_url( $directions ) . '" rel="nofollow noopener" target="_blank">' . esc_html__( 'Get directions', 'datelark' )
 				. '<span class="screen-reader-text"> ' . esc_html( $hidden ) . '</span></a>';
 		}
-		if ( '' !== $map ) {
-			$out .= '<br />' . $map;
-		}
-		return $out;
+		$lines[] = $map;
+		return implode( '<br />', array_filter( $lines, 'strlen' ) );
 	}
 
 	/**

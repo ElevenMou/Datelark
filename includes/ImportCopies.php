@@ -512,15 +512,8 @@ final class ImportCopies {
 	 */
 	private static function organizer_in_use( int $organizer_id ): bool {
 		global $wpdb;
-		// The LIKE narrows the rows; it also matches list positions, so each list is read to be sure.
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$lists = (array) $wpdb->get_col( $wpdb->prepare( "SELECT m.meta_value FROM {$wpdb->postmeta} m INNER JOIN {$wpdb->posts} p ON p.ID = m.post_id AND p.post_type = %s WHERE m.meta_key = '_datelark_organizer_ids' AND m.meta_value LIKE %s", PostTypes::EVENT, '%' . $wpdb->esc_like( 'i:' . $organizer_id . ';' ) . '%' ) );
-		foreach ( $lists as $list ) {
-			if ( in_array( $organizer_id, array_map( 'intval', (array) maybe_unserialize( $list ) ), true ) ) {
-				return true;
-			}
-		}
-		return false;
+		return (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT event_id FROM %i WHERE organizer_id = %d LIMIT 1', OrganizerIndex::table(), $organizer_id ) );
 	}
 
 	/**

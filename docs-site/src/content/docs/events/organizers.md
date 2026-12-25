@@ -27,7 +27,7 @@ In the organizer editor, the **Organizer details** panel in the sidebar has:
 | **Email** | Must look like *name@example.com* |
 | **Website** | Must start with `https://` |
 
-The title is the organizer's name.
+The title is the organizer's name. The content area and featured image show on [the organizer's page](#the-organizers-page). To keep them to yourself, turn off **Show this text and picture on the page** in the panel.
 
 ![The Organizer details panel in the organizer editor, with phone, email and website filled in](../../../assets/screens/organizer-details.png)
 
@@ -35,6 +35,20 @@ The title is the organizer's name.
 
 On the event page, the **Organizer** row (or **Organizers** when there are several) lists their names. The **Event Organizer** block places them anywhere in your design.
 
-Organizers have no public page of their own, and their phone and email are not shown on event pages. Search engines get each organizer's name, and its website when it has one.
+From version 1.10, each name is a link to the organizer's own page. The phone and email are not shown on event pages. Search engines get each organizer's name, and its website when it has one.
 
 A draft or trashed organizer is not shown.
+
+## The organizer's page
+
+*New in Datelark 1.10.*
+
+Every published organizer has a page at `/organizer/organizer-name/` with its name, featured image, text and website, its upcoming events, and a **Past events** link when there are any. In a block theme you can change the layout in **Appearance > Editor > Templates > Organizer**.
+
+A page with no text and no upcoming events is kept out of search engines and your sitemap until it has one of them.
+
+A text or picture you gave an organizer before version 1.10 stays hidden until you turn on **Show this text and picture on the page** in the **Organizer details** panel. It works [as for venues](/docs/events/venues/#texts-from-before-version-110).
+
+### Phone and email
+
+They are often a person's own, so visitors do not see them until you say so. In the **Organizer details** panel, turn on **Show phone and email to visitors**. It is off for every organizer, also for those copied from The Events Calendar. The email address is written in a way that many address collectors cannot read.

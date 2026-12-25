@@ -15,7 +15,8 @@
  *   /{events}/                    ──► the events list, with a 302: the owner may
  *                                     still make a page there (see CalendarPage)
  *   /series/{slug}/               ──► the event series, or its first event if it was not imported
- *   /venue/{slug}/, /organizer/…  ──► the events list
+ *   /venue/{slug}/, /organizer/…  ──► the copied venue or organizer; without a copy the
+ *                                     events list, with a 302: there may be one later
  *
  * With ?ical=1 or ?outlook-ical=1 the same addresses were calendar files that
  * people subscribed to. They go to Datelark's files, also when the page exists,
@@ -294,10 +295,52 @@ final class Redirects {
 			return self::series_target( $parts[1] );
 		}
 
-		if ( in_array( $parts[0], array( $slugs['venue'], $slugs['organizer'] ), true ) && isset( $parts[1] ) ) {
-			return self::archive();
+		foreach ( ContactPage::TYPES as $post_type => $word ) {
+			$base = self::split( $slugs[ $word ] );
+			if ( array_slice( $parts, 0, count( $base ) ) === $base && isset( $parts[ count( $base ) ] ) ) {
+				$copy = self::copied_contact( $post_type, $parts[ count( $base ) ] );
+				$url  = $copy ? (string) get_permalink( $copy ) : '';
+				if ( '' === $url ) {
+					$status = 302;
+					return self::archive();
+				}
+				return self::same_path( $path, $url ) ? '' : $url;
+			}
 		}
 		return '';
+	}
+
+	/**
+	 * The published copy of an old venue or organizer, or 0.
+	 *
+	 * @param string $post_type Venue or organizer.
+	 * @param string $slug      Old slug, perhaps from before a rename.
+	 */
+	private static function copied_contact( string $post_type, string $slug ): int {
+		global $wpdb;
+		$word = ContactPage::TYPES[ $post_type ];
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- only on "not found" pages, by indexed columns.
+
+		// By the slug kept at the import: the owner may have renamed the copy, or deleted the old data.
+		$copy = (int) $wpdb->get_var( $wpdb->prepare( "SELECT p.ID FROM {$wpdb->postmeta} m INNER JOIN {$wpdb->posts} p ON p.ID = m.post_id AND p.post_type = %s AND p.post_status = 'publish' WHERE m.meta_key = %s AND m.meta_value = %s ORDER BY p.ID ASC LIMIT 1", $post_type, Importer::SLUG_META, $slug ) );
+		if ( $copy ) {
+			return $copy;
+		}
+
+		// By the old venue itself, under its last slug or an earlier one: imports by older versions kept no slug.
+		$old = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_name = %s AND post_type = %s ORDER BY ID ASC", $slug, TecSource::CONTACTS[ $post_type ] ) );
+		$old = array_merge( $old, $wpdb->get_col( $wpdb->prepare( "SELECT p.ID FROM {$wpdb->postmeta} m INNER JOIN {$wpdb->posts} p ON p.ID = m.post_id AND p.post_type = %s WHERE m.meta_key = '_wp_old_slug' AND m.meta_value = %s ORDER BY p.ID ASC", TecSource::CONTACTS[ $post_type ], $slug ) ) );
+		foreach ( $old as $old_id ) {
+			$copy = ImportCopies::post_copy( "tec:{$word}:{$old_id}" );
+			if ( $copy && 'publish' === get_post_status( $copy ) ) {
+				return $copy;
+			}
+		}
+
+		// By the copy's own slug, now or before a rename.
+		$copy = (int) $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_name = %s AND post_type = %s AND post_status = 'publish' LIMIT 1", $slug, $post_type ) );
+		return $copy ? $copy : (int) $wpdb->get_var( $wpdb->prepare( "SELECT p.ID FROM {$wpdb->postmeta} m INNER JOIN {$wpdb->posts} p ON p.ID = m.post_id AND p.post_type = %s AND p.post_status = 'publish' WHERE m.meta_key = '_wp_old_slug' AND m.meta_value = %s ORDER BY p.ID ASC LIMIT 1", $post_type, $slug ) );
+		// phpcs:enable
 	}
 
 	/**

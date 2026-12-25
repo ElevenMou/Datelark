@@ -17,6 +17,7 @@ Block themes, such as Twenty Twenty-Five, are edited in **Appearance > Editor**.
 | **Events list** | `/events/` and `/events/past/` |
 | **Event category** | Each category's page |
 | **Event series** (from 1.9) | The page of each [event series](/docs/events/event-series/) |
+| **Venue** and **Organizer** (from 1.10) | The page of each [venue](/docs/events/venues/#the-venues-page) and [organizer](/docs/events/organizers/#the-organizers-page) |
 
 The **Single event** template holds your theme's header and footer, and the **Single event** pattern in between: title, Event Details, featured image, content, categories, [links to the previous and next event](/docs/display/event-navigation/) (from 1.5) and comments.
 

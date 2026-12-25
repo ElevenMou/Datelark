@@ -52,7 +52,7 @@ abstract class TestCase extends \WP_UnitTestCase {
 		 */
 		global $wp_rewrite;
 		foreach ( array_keys( $wp_rewrite->extra_rules_top ) as $regex ) {
-			if ( preg_match( '#^(events|event-category|event-series|datelark_venue|datelark_organizer)/#', (string) $regex ) ) {
+			if ( preg_match( '#^(events|event-category|event-series|venue|organizer|datelark_venue|datelark_organizer)/#', (string) $regex ) ) {
 				unset( $wp_rewrite->extra_rules_top[ $regex ] );
 			}
 		}

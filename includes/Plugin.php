@@ -56,6 +56,9 @@ final class Plugin {
 		VenueList::hooks();
 		Featured::hooks();
 		Hidden::hooks();
+		OrganizerIndex::hooks();
+		ContactPage::hooks();
+		HiddenText::hooks();
 		Permalinks::hooks();
 		Templates::hooks();
 		Bindings::hooks();

@@ -40,7 +40,7 @@ In **Datelark > All Events**, these events show **— Hidden from lists** after 
 
 ## Venues and organizers
 
-A venue or organizer that is a **draft** or in the **Trash** is not shown on event pages, even if an event still points to it. Publish it to show it.
+A venue or organizer that is a **draft** or in the **Trash** is not shown on event pages and has no [page of its own](/docs/events/venues/#the-venues-page), even if an event still points to it. Publish it to show it. With a password, its name shows on event pages without a link.
 
 ## Scheduling an event announcement
 

@@ -199,11 +199,13 @@ final class Bindings {
 
 	/**
 	 * The newest published event, shown while editing templates.
+	 *
+	 * @param string $post_type A venue or organizer instead, for the templates of their pages.
 	 */
-	public static function sample_event_id(): int {
+	public static function sample_event_id( string $post_type = PostTypes::EVENT ): int {
 		$ids = get_posts(
 			array(
-				'post_type'              => PostTypes::EVENT,
+				'post_type'              => $post_type,
 				'post_status'            => 'publish',
 				'numberposts'            => 1,
 				'fields'                 => 'ids',

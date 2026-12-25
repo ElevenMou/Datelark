@@ -34,7 +34,7 @@ Under **List settings** in the block sidebar:
 | **Show subscribe links** | A **Subscribe to calendar** menu under the list. | On |
 | **Categories** | Tick to list only these categories. | All |
 | **Event series** (from 1.9) | Tick to list only events in these [series](/docs/events/event-series/). | All |
-| **On the page of an event series, list that series** (from 1.9) | For the *Event series* template: the list follows the page it is on. No effect anywhere else. | Off |
+| **On the page of a series, venue or organizer, list its events** (from 1.9; venues and organizers from 1.10) | For the *Event series*, *Venue* and *Organizer* templates: the list follows the page it is on. No effect anywhere else. | Off |
 
 ## Layouts
 

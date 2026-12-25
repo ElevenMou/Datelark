@@ -7,6 +7,17 @@ sidebar:
 
 ## Datelark (free)
 
+### Unreleased
+
+- **New:** every [venue](/docs/events/venues/#the-venues-page) and [organizer](/docs/events/organizers/#the-organizers-page) has a page of its own, with its text and picture, its upcoming events and a link to its past ones. Event pages link to them.
+- **Your notes stay private:** a text or picture you gave a venue or organizer before this version [is not on its page until you say so](/docs/events/venues/#texts-from-before-version-110). Those copied from The Events Calendar show, as they did there.
+- **New:** [**Show phone and email to visitors**](/docs/events/organizers/#phone-and-email) for each organizer. Off until you turn it on.
+- **New:** old venue and organizer addresses from The Events Calendar [lead to the copied venue or organizer](/docs/switching/redirects/).
+- **New:** venue and organizer pages with no text and no upcoming events stay out of search engines, and the [event data for Google](/docs/seo-privacy/google-event-data/) has the address of the others.
+- **Changed:** the public [REST API](/docs/reference/rest-api/) no longer gives out the phone number and email address of organizers, nor a text or picture that is not shown.
+
+If you use a page cache, empty it after the update.
+
 ### 1.9.0
 
 - **New:** [event series](/docs/events/event-series/). Put different events that belong together, such as a course or a festival, on a page of their own, with a description, past events and a subscribe feed.

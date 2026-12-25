@@ -3,8 +3,8 @@
  * Event pages: block templates for block themes, details in classic themes,
  * and the upcoming and past lists.
  *
- * Block themes get three plugin templates (single event, events archive,
- * event category). A theme's own template of the same name always wins, and
+ * Block themes get a plugin template for each kind of page (event, events
+ * list, category, series, venue, organizer). A theme's own template of the same name always wins, and
  * site owners can edit ours in the Site Editor. Classic themes keep their own
  * templates; the details are added above the content instead, and the links to
  * the events before and after below it. One check,
@@ -30,6 +30,8 @@ final class Templates {
 		'archive-datelark_event',
 		'taxonomy-datelark_event_cat',
 		'taxonomy-datelark_event_series',
+		'single-datelark_venue',
+		'single-datelark_organizer',
 	);
 
 	/**
@@ -80,6 +82,8 @@ final class Templates {
 			'archive-datelark_event'         => array( __( 'Events list', 'datelark' ), __( 'Lists upcoming events, soonest first, or past events.', 'datelark' ) ),
 			'taxonomy-datelark_event_cat'    => array( __( 'Event category', 'datelark' ), __( 'Lists the upcoming events of one category.', 'datelark' ) ),
 			'taxonomy-datelark_event_series' => array( __( 'Event series', 'datelark' ), __( 'Shows a series of events: its description and its upcoming dates.', 'datelark' ) ),
+			'single-datelark_venue'          => array( __( 'Venue', 'datelark' ), __( 'Shows a venue: its address, map and text, and its upcoming events.', 'datelark' ) ),
+			'single-datelark_organizer'      => array( __( 'Organizer', 'datelark' ), __( 'Shows an organizer: its website and text, and its upcoming events.', 'datelark' ) ),
 		);
 		foreach ( self::TEMPLATES as $slug ) {
 			$file = DATELARK_DIR . 'templates/' . $slug . '.html';
@@ -164,6 +168,10 @@ final class Templates {
 		if ( ! self::inject() ) {
 			return;
 		}
+		if ( ContactPage::current() ) {
+			wp_enqueue_style( 'datelark-event-details-style' );
+			wp_enqueue_style( 'datelark-upcoming-list-style' );
+		}
 		if ( is_singular( PostTypes::EVENT ) || is_post_type_archive( PostTypes::EVENT ) || is_tax( PostTypes::LISTED_TAXONOMIES ) ) {
 			wp_enqueue_style( 'datelark-event-details-style' );
 		}
@@ -174,15 +182,22 @@ final class Templates {
 
 	/**
 	 * Classic themes: event details above the content of a single event, and
-	 * links to the events before and after it below, once.
+	 * links to the events before and after it below, once. On the page of a venue
+	 * or organizer, its details and events below.
 	 *
 	 * @param string $content Post content.
 	 */
 	public static function add_details_to_content( $content ) {
-		if ( get_the_ID() === self::$content_done_for || ! is_string( $content ) || ! self::inject() || is_feed() || ! is_singular( PostTypes::EVENT ) || ! in_the_loop() || ! is_main_query() || get_the_ID() !== get_queried_object_id() ) {
+		// An excerpt is made from the content of any post, also of another one than this page's.
+		if ( doing_filter( 'get_the_excerpt' ) || get_the_ID() === self::$content_done_for || ! is_string( $content ) || ! self::inject() || is_feed() || ! is_singular( array( PostTypes::EVENT, PostTypes::VENUE, PostTypes::ORGANIZER ) ) || ! in_the_loop() || ! is_main_query() || get_the_ID() !== get_queried_object_id() ) {
 			return $content;
 		}
 		self::$content_done_for = (int) get_the_ID();
+		if ( ContactPage::current() ) {
+			return ContactPage::can_show( self::$content_done_for )
+				? $content . self::wrap( Details::contact_html( self::$content_done_for ), 'is-classic' ) . ContactPage::events_html( self::$content_done_for )
+				: $content;
+		}
 		// The owner may have placed the links in the event's own content.
 		$links = has_block( EventNavigation::BLOCK, self::$content_done_for ) ? '' : EventNavigation::html( self::$content_done_for );
 		return self::wrap( Details::html( get_the_ID(), false, true, array(), false, true ), 'is-classic' ) . $content . $links;
@@ -218,11 +233,21 @@ final class Templates {
 	}
 
 	/**
-	 * Link between the upcoming and past lists, for the current list.
+	 * Link between the upcoming and past lists, for the current list. On the
+	 * page of a venue or organizer, only when it has past events to show.
 	 *
 	 * @return string HTML, escaped; '' outside the events lists.
 	 */
 	public static function list_switch_html(): string {
+		$contact = ContactPage::current();
+		if ( $contact ) {
+			if ( ! ContactPage::can_show( $contact ) || ( ! self::is_past_list() && ! ContactPage::has_events( $contact, true ) ) ) {
+				return '';
+			}
+			return self::is_past_list()
+				? self::switch_html( (string) get_permalink( $contact ), __( 'Upcoming events', 'datelark' ) )
+				: self::switch_html( Permalinks::contact_past_url( $contact ), __( 'Past events', 'datelark' ) );
+		}
 		if ( ! is_post_type_archive( PostTypes::EVENT ) && ! is_tax( PostTypes::LISTED_TAXONOMIES ) ) {
 			return '';
 		}
@@ -234,10 +259,17 @@ final class Templates {
 			$url   = Permalinks::past_url( $term_id );
 			$label = __( 'Past events', 'datelark' );
 		}
-		if ( ! is_string( $url ) || '' === $url ) {
-			return '';
-		}
-		return '<p class="datelark-list-switch"><a href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a></p>';
+		return self::switch_html( is_string( $url ) ? $url : '', $label );
+	}
+
+	/**
+	 * The markup of a link between two lists.
+	 *
+	 * @param string $url   Address, or ''.
+	 * @param string $label Link text.
+	 */
+	private static function switch_html( string $url, string $label ): string {
+		return '' === $url ? '' : '<p class="datelark-list-switch"><a href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a></p>';
 	}
 
 	/**

@@ -1,6 +1,8 @@
 import { __ } from '@wordpress/i18n';
 import { InspectorControls, useBlockProps } from '@wordpress/block-editor';
 import { PanelBody, SelectControl, ToggleControl } from '@wordpress/components';
+import { useSelect } from '@wordpress/data';
+import { store as editorStore } from '@wordpress/editor';
 import { ServerSideRender } from '@wordpress/server-side-render';
 
 /**
@@ -21,7 +23,8 @@ function Empty() {
  * The editor shows the markup the server renders for the page, so the
  * preview matches the front end. Block supports (colors, spacing) stay on
  * this wrapper only, so they are not applied twice. In a template, with no
- * event in context, the server shows the newest event.
+ * event in context, the server shows the newest event, or the newest venue or
+ * organizer in the template of their pages.
  *
  * @param {Object}                       props               Block props.
  * @param {Object}                       props.attributes    Block attributes.
@@ -30,16 +33,28 @@ function Empty() {
  */
 export default function Edit( { attributes, setAttributes, context } ) {
 	const blockProps = useBlockProps();
-	const isEvent = context?.postType === 'datelark_event' && context?.postId;
+	const hasDetails =
+		context?.postId &&
+		[ 'datelark_event', 'datelark_venue', 'datelark_organizer' ].includes(
+			context?.postType
+		);
+	// Such as "twentytwentyfive//single-datelark_venue" in the Site Editor.
+	const editedId = useSelect(
+		( select ) => String( select( editorStore )?.getCurrentPostId() ?? '' ),
+		[]
+	);
+	const templateFor = editedId.match(
+		/single-(datelark_venue|datelark_organizer)/
+	)?.[ 1 ];
 	// In a template, the server previews the newest event.
 	const isTemplate =
 		! context?.postType ||
 		[ 'wp_template', 'wp_template_part' ].includes( context.postType );
 	let urlQueryArgs = {};
-	if ( isEvent ) {
+	if ( hasDetails ) {
 		urlQueryArgs = { post_id: context.postId };
 	} else if ( isTemplate ) {
-		urlQueryArgs = { datelark_preview: 1 };
+		urlQueryArgs = { datelark_preview: templateFor || 1 };
 	}
 
 	return (

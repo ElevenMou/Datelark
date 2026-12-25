@@ -12,6 +12,7 @@ use Datelark\Calendar;
 use Datelark\CalendarPage;
 use Datelark\Clock;
 use Datelark\Feed;
+use Datelark\ImportCopies;
 use Datelark\Importer;
 use Datelark\Permalinks;
 use Datelark\PostTypes;
@@ -172,6 +173,130 @@ class ImportRedirectsTest extends TestCase {
 		);
 	}
 
+	/**
+	 * Old venue and organizer types.
+	 *
+	 * @return array<string, array{0: string, 1: string}>
+	 */
+	public static function contacts(): array {
+		return array(
+			'venue'     => array( TecSource::VENUE, 'venue' ),
+			'organizer' => array( TecSource::ORGANIZER, 'organizer' ),
+		);
+	}
+
+	/**
+	 * Imports again and returns the copy of an old item.
+	 *
+	 * @param string $source Source mark.
+	 */
+	private function import_again( string $source ): int {
+		$state = Importer::batch( true );
+		while ( 'running' === $state['status'] ) {
+			$state = Importer::batch();
+		}
+		$copy = ImportCopies::post_copy( $source );
+		$this->assertGreaterThan( 0, $copy );
+		return $copy;
+	}
+
+	/**
+	 * @dataProvider contacts
+	 *
+	 * @param string $type Old post type.
+	 * @param string $word Address word.
+	 */
+	public function test_old_contact_address_finds_the_copy( string $type, string $word ): void {
+		$old  = self::factory()->post->create(
+			array(
+				'post_type'  => $type,
+				'post_title' => 'Main place',
+				'post_name'  => 'main-place',
+			)
+		);
+		$copy = $this->import_again( "tec:$word:$old" );
+		$this->assertSame( '', Redirects::target( "/$word/main-place/" ), 'It has the address itself.' );
+
+		// The owner renames the copy, and deletes the old data.
+		wp_update_post(
+			array(
+				'ID'        => $copy,
+				'post_name' => 'new-place',
+			)
+		);
+		$new = home_url( "/$word/new-place/" );
+		wp_delete_post( $old, true );
+		$this->assertSame( $new, Redirects::target( "/$word/main-place/" ) );
+		$this->assertSame( $new, Redirects::target( "/$word/main-place/page/2/" ) );
+		$this->assertSame( "301 $new", $this->redirect_of( home_url( "/$word/main-place/" ) ) );
+
+		// Another word in the old addresses, also of two parts.
+		$option = get_option( Importer::REDIRECTS_OPTION );
+		foreach ( array( 'lieu', 'agenda/lieu' ) as $base ) {
+			$option['slugs'][ $word ] = $base;
+			update_option( Importer::REDIRECTS_OPTION, $option );
+			$this->assertSame( $new, Redirects::target( "/$base/main-place/" ) );
+			$status = 301;
+			$this->assertSame( home_url( '/events/' ), Redirects::target( "/$base/gone/", $status ) );
+			$this->assertSame( 302, $status );
+		}
+
+		wp_update_post(
+			array(
+				'ID'          => $copy,
+				'post_status' => 'draft',
+			)
+		);
+		$this->assertSame( home_url( '/events/' ), Redirects::target( '/agenda/lieu/main-place/' ) );
+	}
+
+	/**
+	 * @dataProvider contacts
+	 *
+	 * @param string $type Old post type.
+	 * @param string $word Address word.
+	 */
+	public function test_contact_copied_by_an_older_version_is_found( string $type, string $word ): void {
+		$old  = self::factory()->post->create(
+			array(
+				'post_type'  => $type,
+				'post_title' => 'Main place',
+				'post_name'  => 'main-place',
+			)
+		);
+		$copy = $this->import_again( "tec:$word:$old" );
+		add_post_meta( $old, '_wp_old_slug', 'first-place' );
+		delete_post_meta( $copy, Importer::SLUG_META );
+		wp_update_post(
+			array(
+				'ID'        => $copy,
+				'post_name' => 'new-place',
+			)
+		);
+		foreach ( array( 'main-place', 'first-place' ) as $slug ) {
+			$this->assertSame( home_url( "/$word/new-place/" ), Redirects::target( "/$word/$slug/" ), $slug );
+		}
+		// The next import keeps it, though the copy was edited.
+		$this->import_again( "tec:$word:$old" );
+		$this->assertSame( 'main-place', get_post_meta( $copy, Importer::SLUG_META, true ) );
+	}
+
+	public function test_words_of_the_old_plugin_are_kept_after_it_is_gone(): void {
+		register_post_type(
+			TecSource::VENUE,
+			array(
+				'public'  => true,
+				'rewrite' => array( 'slug' => 'agenda/lieu' ),
+			)
+		);
+		Importer::set_redirects( true );
+		unregister_post_type( TecSource::VENUE );
+		Importer::set_redirects( true );
+		$slugs = get_option( Importer::REDIRECTS_OPTION )['slugs'];
+		$this->assertSame( 'agenda/lieu', $slugs['venue'] );
+		$this->assertSame( 'organizer', $slugs['organizer'] );
+	}
+
 	public function test_unknown_and_unpublished_addresses_are_left_alone(): void {
 		$this->assertSame( '', Redirects::target( '/event/no-such-event/' ) );
 		$this->assertSame( '', Redirects::target( '/event/secret-plan/' ) );
@@ -319,7 +444,7 @@ class ImportRedirectsTest extends TestCase {
 
 	public function test_tag_and_venue_addresses_go_where_they_went(): void {
 		$this->assertSame( '301 ' . get_tag_link( get_term_by( 'slug', 'free', 'post_tag' ) ), $this->redirect_of( home_url( '/events/tag/free/?ical=1' ) ) );
-		$this->assertSame( '301 ' . home_url( '/events/' ), $this->redirect_of( home_url( '/venue/main-hall/?ical=1' ) ) );
+		$this->assertSame( '302 ' . home_url( '/events/' ), $this->redirect_of( home_url( '/venue/main-hall/?ical=1' ) ) );
 	}
 
 	public function test_old_event_file_goes_to_the_events_ics_file(): void {

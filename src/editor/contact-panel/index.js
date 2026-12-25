@@ -6,16 +6,21 @@
  * position, locks saving until it is fixed; the server checks the same rules
  * again (Meta::validate_rest_contact()).
  */
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { registerPlugin } from '@wordpress/plugins';
 import {
 	PluginDocumentSettingPanel,
 	store as editorStore,
 } from '@wordpress/editor';
-import { ExternalLink, TextControl } from '@wordpress/components';
+import {
+	ExternalLink,
+	TextControl,
+	ToggleControl,
+} from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useEntityProp } from '@wordpress/core-data';
 import { useEffect, useState } from '@wordpress/element';
+import { store as noticesStore } from '@wordpress/notices';
 
 /**
  * Internal dependencies
@@ -29,13 +34,18 @@ import {
 import './style.scss';
 
 const LOCK = 'datelark-contact-details';
+const HIDDEN_NOTICE = 'datelark-hidden-text';
+
+function showTextLabel() {
+	return __( 'Show this text and picture on the page', 'datelark' );
+}
 
 /**
  * Title and fields of the panel for a post type. Keys match
  * Meta::venue_fields() and Meta::organizer_fields() in PHP.
  *
  * @param {string} postType Post type.
- * @return {?{title: string, fields: Array<{key: string, label: string, type?: string}>, hasPosition?: boolean}} Panel, or null for other post types.
+ * @return {?{title: string, fields: Array<{key: string, label: string, type?: string}>, hasPosition?: boolean, hasShowContact?: boolean}} Panel, or null for other post types.
  */
 function panelFor( postType ) {
 	const phone = {
@@ -78,6 +88,7 @@ function panelFor( postType ) {
 	if ( postType === 'datelark_organizer' ) {
 		return {
 			title: __( 'Organizer details', 'datelark' ),
+			hasShowContact: true,
 			fields: [
 				phone,
 				{
@@ -190,7 +201,7 @@ function PositionControl( { meta, setMeta, draft, setDraft, error } ) {
 				help={
 					error ||
 					__(
-						'Shows a map in event pages. Without it, a venue with an address links to Google Maps. Paste a link from OpenStreetMap or Google Maps, or type the latitude and longitude.',
+						'Shows a map on the pages of the venue and its events. Without it, a venue with an address links to Google Maps. Paste a link from OpenStreetMap or Google Maps, or type the latitude and longitude.',
 						'datelark'
 					)
 				}
@@ -211,14 +222,22 @@ function PositionControl( { meta, setMeta, draft, setDraft, error } ) {
 /**
  * The panel's fields.
  *
- * @param {Object}   props             Props.
- * @param {string}   props.postType    Post type.
- * @param {number}   props.postId      Post ID.
- * @param {string}   props.title       Panel title.
- * @param {Object[]} props.fields      Fields from panelFor().
- * @param {boolean}  props.hasPosition Whether there is a map position field.
+ * @param {Object}   props                Props.
+ * @param {string}   props.postType       Post type.
+ * @param {number}   props.postId         Post ID.
+ * @param {string}   props.title          Panel title.
+ * @param {Object[]} props.fields         Fields from panelFor().
+ * @param {boolean}  props.hasPosition    Whether there is a map position field.
+ * @param {boolean}  props.hasShowContact Whether showing the phone and email is a choice.
  */
-function ContactPanel( { postType, postId, title, fields, hasPosition } ) {
+function ContactPanel( {
+	postType,
+	postId,
+	title,
+	fields,
+	hasPosition,
+	hasShowContact,
+} ) {
 	const [ meta = {}, setMeta ] = useEntityProp(
 		'postType',
 		postType,
@@ -226,6 +245,8 @@ function ContactPanel( { postType, postId, title, fields, hasPosition } ) {
 		postId
 	);
 	const { lockPostSaving, unlockPostSaving } = useDispatch( editorStore );
+	const { createWarningNotice, removeNotice } = useDispatch( noticesStore );
+	const isTextHidden = !! meta._datelark_hide_text;
 	// Kept here, as a closed panel drops its fields.
 	const [ position, setPosition ] = useState( null );
 	const wrongPosition = positionError(
@@ -246,6 +267,26 @@ function ContactPanel( { postType, postId, title, fields, hasPosition } ) {
 
 	// Never leave saving locked once the panel is gone.
 	useEffect( () => () => unlockPostSaving( LOCK ), [ unlockPostSaving ] );
+
+	// Above the text itself: this panel may be closed.
+	useEffect( () => {
+		if ( isTextHidden ) {
+			createWarningNotice(
+				sprintf(
+					/* translators: 1: name of a setting. 2: name of the panel it is in. */
+					__(
+						'Visitors do not see this text and picture. To show them, turn on “%1$s” under %2$s.',
+						'datelark'
+					),
+					showTextLabel(),
+					title
+				),
+				{ id: HIDDEN_NOTICE, isDismissible: false }
+			);
+		} else {
+			removeNotice( HIDDEN_NOTICE );
+		}
+	}, [ isTextHidden, title, createWarningNotice, removeNotice ] );
 
 	return (
 		<PluginDocumentSettingPanel
@@ -282,6 +323,35 @@ function ContactPanel( { postType, postId, title, fields, hasPosition } ) {
 						/>
 					);
 				} ) }
+				{ hasShowContact && (
+					<ToggleControl
+						label={ __(
+							'Show phone and email to visitors',
+							'datelark'
+						) }
+						help={ __(
+							"On this organizer's page. When off, only editors see them.",
+							'datelark'
+						) }
+						checked={ !! meta._datelark_show_contact }
+						onChange={ ( next ) =>
+							setMeta( { ...meta, _datelark_show_contact: next } )
+						}
+						__nextHasNoMarginBottom
+					/>
+				) }
+				<ToggleControl
+					label={ showTextLabel() }
+					help={ __(
+						'The text and featured image in this editor. When off, only editors see them.',
+						'datelark'
+					) }
+					checked={ ! isTextHidden }
+					onChange={ ( next ) =>
+						setMeta( { ...meta, _datelark_hide_text: ! next } )
+					}
+					__nextHasNoMarginBottom
+				/>
 				{ hasPosition && (
 					<PositionControl
 						meta={ meta }

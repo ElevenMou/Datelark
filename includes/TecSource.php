@@ -23,7 +23,15 @@ final class TecSource {
 	public const EVENT     = 'tribe_events';
 	public const VENUE     = 'tribe_venue';
 	public const ORGANIZER = 'tribe_organizer';
-	public const CATEGORY  = 'tribe_events_cat';
+
+	/**
+	 * Our post types for the old venues and organizers => the old ones.
+	 */
+	public const CONTACTS = array(
+		PostTypes::VENUE     => self::VENUE,
+		PostTypes::ORGANIZER => self::ORGANIZER,
+	);
+	public const CATEGORY = 'tribe_events_cat';
 
 	/**
 	 * A page that groups events, in The Events Calendar Pro 6 and later. Unlike
@@ -533,20 +541,35 @@ final class TecSource {
 	}
 
 	/**
-	 * The old plugin's address words, from its saved settings.
+	 * The word in the addresses of the old plugin's venues or organizers while
+	 * it is active, or ''. It has no setting for them, but a translation or a
+	 * small plugin can change them.
+	 *
+	 * @param string $post_type Our venue or organizer post type.
+	 */
+	public static function live_slug( string $post_type ): string {
+		$type = get_post_type_object( self::CONTACTS[ $post_type ] ?? '' );
+		return $type && is_array( $type->rewrite ) ? trim( (string) ( $type->rewrite['slug'] ?? '' ), '/' ) : '';
+	}
+
+	/**
+	 * The old plugin's address words, from its saved settings, and from the
+	 * plugin itself while it is active.
 	 *
 	 * @return array{single: string, events: string, venue: string, organizer: string}
 	 */
 	public static function slugs(): array {
-		$settings = get_option( self::SETTINGS_OPTION, array() );
-		$settings = is_array( $settings ) ? $settings : array();
-		$single   = isset( $settings['singleEventSlug'] ) ? sanitize_title( (string) $settings['singleEventSlug'] ) : '';
-		$events   = isset( $settings['eventsSlug'] ) ? sanitize_title( (string) $settings['eventsSlug'] ) : '';
+		$settings  = get_option( self::SETTINGS_OPTION, array() );
+		$settings  = is_array( $settings ) ? $settings : array();
+		$single    = isset( $settings['singleEventSlug'] ) ? sanitize_title( (string) $settings['singleEventSlug'] ) : '';
+		$events    = isset( $settings['eventsSlug'] ) ? sanitize_title( (string) $settings['eventsSlug'] ) : '';
+		$venue     = self::live_slug( PostTypes::VENUE );
+		$organizer = self::live_slug( PostTypes::ORGANIZER );
 		return array(
 			'single'    => '' !== $single ? $single : 'event',
 			'events'    => '' !== $events ? $events : 'events',
-			'venue'     => 'venue',
-			'organizer' => 'organizer',
+			'venue'     => '' !== $venue ? $venue : 'venue',
+			'organizer' => '' !== $organizer ? $organizer : 'organizer',
 		);
 	}
 

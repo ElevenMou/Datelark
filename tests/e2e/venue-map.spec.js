@@ -40,6 +40,7 @@ async function watchOutside( context ) {
 test.describe( 'Venue map', () => {
 	const trash = [];
 	let event = null;
+	let venue = null;
 	let addressed = null;
 	let calendar = null;
 	let list = null;
@@ -55,7 +56,7 @@ test.describe( 'Venue map', () => {
 			trash.push( `${ path }/${ post.id }` );
 			return post;
 		};
-		const venue = await make( VENUES, {
+		venue = await make( VENUES, {
 			title: 'Salle Élan',
 			meta: { _datelark_lat: 33.5931, _datelark_lng: -7.6203 },
 		} );
@@ -387,6 +388,7 @@ test.describe( 'Venue map', () => {
 				[ event.link, 'event-details', 'event-navigation' ],
 				[ calendar.link, 'month-calendar' ],
 				[ list.link, 'upcoming-list' ],
+				[ venue.link, 'event-details', 'upcoming-list' ],
 			] ) {
 				await page.goto( url );
 				const loaded = await page.evaluate( () =>

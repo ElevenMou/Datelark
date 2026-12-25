@@ -37,10 +37,15 @@ class PostTypesTest extends TestCase {
 		$this->assertTrue( get_post_type_object( $post_type )->show_in_rest );
 	}
 
-	public function test_only_events_are_public(): void {
+	public function test_venues_and_organizers_have_pages_but_no_list_or_search(): void {
 		$this->assertTrue( get_post_type_object( PostTypes::EVENT )->public );
-		$this->assertFalse( get_post_type_object( PostTypes::VENUE )->public );
-		$this->assertFalse( get_post_type_object( PostTypes::ORGANIZER )->public );
+		foreach ( array( PostTypes::VENUE, PostTypes::ORGANIZER ) as $name ) {
+			$type = get_post_type_object( $name );
+			$this->assertTrue( is_post_type_viewable( $type ) );
+			$this->assertTrue( $type->exclude_from_search );
+			$this->assertFalse( $type->has_archive );
+			$this->assertFalse( $type->rewrite['with_front'] );
+		}
 	}
 
 	public function test_category_taxonomy_is_registered_for_events(): void {

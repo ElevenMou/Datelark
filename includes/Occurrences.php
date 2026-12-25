@@ -381,6 +381,7 @@ final class Occurrences {
 	 *     @type int[]                 $categories Category term IDs.
 	 *     @type int[]                 $event_series Event series term IDs; an event in any of them matches.
 	 *     @type int                   $venue      Venue post ID.
+	 *     @type int                   $organizer  Organizer post ID.
 	 *     @type string                $search     Words the event's title or description, or its published venue's name or city, must contain.
 	 *     @type string                $keyword    The same match, set by the calendar's owner; applies together with $search.
 	 *     @type array<string, string> $meta       Event meta key => exact value, all of which must match.
@@ -443,7 +444,7 @@ final class Occurrences {
 	 *
 	 * @param string               $start_utc Range start, Y-m-d H:i:s UTC.
 	 * @param string               $end_utc   Range end, Y-m-d H:i:s UTC.
-	 * @param array<string, mixed> $args      Filters: categories, event_series, venue, search, keyword, meta, ended_by, weekdays, times, all_day, once.
+	 * @param array<string, mixed> $args      Filters: categories, event_series, venue, organizer, search, keyword, meta, ended_by, weekdays, times, all_day, once.
 	 */
 	public static function count_between( string $start_utc, string $end_utc, array $args = array() ): int {
 		global $wpdb;
@@ -490,6 +491,7 @@ final class Occurrences {
 			'categories'   => array(),
 			'event_series' => array(),
 			'venue'        => 0,
+			'organizer'    => 0,
 			'search'       => '',
 			'keyword'      => '',
 			'meta'         => array(),
@@ -510,7 +512,7 @@ final class Occurrences {
 		 * before its cache key is made. Used by the calendar and list blocks
 		 * and by the datelark/v1/occurrences REST route.
 		 *
-		 * @param array<string, mixed> $args      Arguments: categories, event_series, venue, search, keyword, meta, from_utc, to_utc, from_day, ended_by, weekdays, times, all_day, once, limit, offset.
+		 * @param array<string, mixed> $args      Arguments: categories, event_series, venue, organizer, search, keyword, meta, from_utc, to_utc, from_day, ended_by, weekdays, times, all_day, once, limit, offset.
 		 * @param string               $start_utc Range start, Y-m-d H:i:s UTC.
 		 * @param string               $end_utc   Range end, Y-m-d H:i:s UTC.
 		 * @param string               $context   "between" for rows, "count" for a count.
@@ -540,6 +542,7 @@ final class Occurrences {
 			'categories'   => array_values( array_filter( array_map( 'absint', (array) $args['categories'] ) ) ),
 			'event_series' => array_values( array_filter( array_map( 'absint', (array) $args['event_series'] ) ) ),
 			'venue'        => absint( $args['venue'] ),
+			'organizer'    => absint( $args['organizer'] ),
 			'search'       => $words( $args['search'] ),
 			'keyword'      => $words( $args['keyword'] ),
 			'meta'         => $meta,
@@ -726,6 +729,11 @@ final class Occurrences {
 		if ( $venue ) {
 			$joins  .= " INNER JOIN {$wpdb->postmeta} vm ON vm.post_id = p.ID AND vm.meta_key = '_datelark_venue_id'";
 			$where[] = $wpdb->prepare( 'vm.meta_value = %d', $venue );
+		}
+
+		if ( $args['organizer'] ) {
+			// A join, so MySQL can start from the few events of the organizer. Its key holds each event once.
+			$joins .= $wpdb->prepare( ' INNER JOIN %i eo ON eo.organizer_id = %d AND eo.event_id = o.event_id', OrganizerIndex::table(), $args['organizer'] );
 		}
 
 		// Plain LIKE on the rows the indexed date range already picked out.
@@ -1020,6 +1028,32 @@ final class Occurrences {
 
 		wp_cache_set( $cache_key, $ids, self::CACHE_GROUP, HOUR_IN_SECONDS );
 		set_transient( 'datelark_' . $cache_key, $ids, HOUR_IN_SECONDS );
+		return $ids;
+	}
+
+	/**
+	 * The venues or organizers that have events in the next two years, among the
+	 * events in public lists.
+	 *
+	 * @param string $what "venue" or "organizer".
+	 * @return int[]
+	 */
+	public static function upcoming_contacts( string $what ): array {
+		global $wpdb;
+		$now       = Clock::now();
+		$from      = $now->format( 'Y-m-d H:00:00' );
+		$cache_key = 'busy_' . $what . '_' . md5( $from ) . '_' . self::cache_version();
+		$cached    = wp_cache_get( $cache_key, self::CACHE_GROUP );
+		if ( is_array( $cached ) ) {
+			return $cached;
+		}
+		[ $id, $join ] = 'venue' === $what
+			? array( 'c.meta_value', $wpdb->prepare( "%i c ON c.post_id = p.ID AND c.meta_key = '_datelark_venue_id'", $wpdb->postmeta ) )
+			: array( 'c.organizer_id', $wpdb->prepare( '%i c ON c.event_id = p.ID', OrganizerIndex::table() ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- cached below; the parts are fixed words and prepared conditions.
+		$ids = $wpdb->get_col( "SELECT DISTINCT {$id} FROM {$wpdb->posts} p INNER JOIN {$join} WHERE p.ID IN (" . $wpdb->prepare( 'SELECT o.event_id FROM %i o WHERE o.end_utc >= %s AND o.start_utc < %s', Installer::occurrences_table(), $from, $now->modify( '+2 years' )->format( 'Y-m-d 00:00:00' ) ) . ') AND ' . implode( ' AND ', self::public_clauses() ) );
+		$ids = array_values( array_filter( array_map( 'intval', (array) $ids ) ) );
+		wp_cache_set( $cache_key, $ids, self::CACHE_GROUP, HOUR_IN_SECONDS );
 		return $ids;
 	}
 

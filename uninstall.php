@@ -63,7 +63,7 @@ delete_option( 'datelark_event_cat_children' );
 $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s", $wpdb->esc_like( '_transient_datelark_' ) . '%', $wpdb->esc_like( '_transient_timeout_datelark_' ) . '%' ) );
 
 // phpcs:ignore WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}datelark_occurrences" );
+$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}datelark_occurrences, {$wpdb->prefix}datelark_event_organizers" );
 
 delete_option( 'datelark_db_version' );
 // The importers' run logs (with the "keep" choice) and redirect switch go

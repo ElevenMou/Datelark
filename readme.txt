@@ -119,8 +119,8 @@ Please email contact@moussasaidi.dev and do not post it in the forums. You will 
 Datelark does not connect to any outside service from your server, and its pages load nothing from outside until a visitor clicks one of these links:
 
 * **Google Calendar** ("Add to Google Calendar" and "Google Calendar" subscribe link): the link carries the event's title, date, place and address, or the address of your calendar feed. [Terms](https://policies.google.com/terms), [Privacy policy](https://policies.google.com/privacy).
-* **OpenStreetMap** ("Show map" link on event pages, shown when the venue has a map position): a click loads the map in the page. OpenStreetMap then gets the position, your site's address and the visitor's IP address, and may set a cookie. [Terms](https://osmfoundation.org/wiki/Terms_of_Use), [Privacy policy](https://osmfoundation.org/wiki/Privacy_Policy).
-* **Google Maps** ("Get directions" link on event pages, "Show map" link for a venue with an address but no map position, and "Find on the map" link in the venue editor): the link carries the venue's name and address, or its map position. [Terms](https://www.google.com/help/terms_maps/), [Privacy policy](https://policies.google.com/privacy).
+* **OpenStreetMap** ("Show map" link on event and venue pages, shown when the venue has a map position): a click loads the map in the page. OpenStreetMap then gets the position, your site's address and the visitor's IP address, and may set a cookie. [Terms](https://osmfoundation.org/wiki/Terms_of_Use), [Privacy policy](https://osmfoundation.org/wiki/Privacy_Policy).
+* **Google Maps** ("Get directions" link on event and venue pages, "Show map" link for a venue with an address but no map position, and "Find on the map" link in the venue editor): the link carries the venue's name and address, or its map position. [Terms](https://www.google.com/help/terms_maps/), [Privacy policy](https://policies.google.com/privacy).
 * **Outlook.com** (subscribe link): the link carries the address of your calendar feed and its name. [Terms](https://www.microsoft.com/servicesagreement), [Privacy statement](https://privacy.microsoft.com/privacystatement).
 * **Apple Calendar** (subscribe link and .ics files): these open the calendar app on the visitor's own device. Nothing is sent to Apple.
 * **Freemius** (the "See plans and buy" button on Datelark > Get Pro, shown to administrators only): the button opens Freemius's checkout for Datelark Pro in a new tab. Nothing is sent from your site; the checkout only receives what the administrator types there. [Terms](https://freemius.com/terms/), [Privacy policy](https://freemius.com/privacy/).
@@ -140,6 +140,16 @@ The compiled scripts and styles in the build folder are made from the files in t
 Datelark's code is free software under the GPL. The Datelark name and logo are trademarks of Moussa Saidi and are not covered by the GPL.
 
 == Changelog ==
+
+= Unreleased =
+* New: every venue and organizer has a page of its own, at /venue/name/ and /organizer/name/, with its text and picture, its upcoming events and a link to its past ones. A venue page has the address, directions, map, phone and website; an organizer page has the website. Block themes get a "Venue" and an "Organizer" template; classic themes show the same in the page.
+* Your notes stay private: a text or picture you gave a venue or organizer before this version is not on its page until you turn on "Show this text and picture on the page" in its editor. Texts and pictures copied from The Events Calendar show, as they did there, unless you changed them after the import. New venues and organizers show theirs.
+* New: on event pages, the names of the venue and the organizers link to their pages.
+* New: "Show phone and email to visitors" in the organizer editor. It is off for every organizer, also imported ones, until you turn it on.
+* New: old venue and organizer addresses from The Events Calendar lead to the copied venue or organizer, also after you rename it. They used to lead to the events list.
+* New: a venue or organizer page with no text and no upcoming events stays out of search engines and sitemaps. The event data for Google has the page address of the venue and organizers.
+* Changed: WordPress's public REST routes no longer give out the phone number and email address of organizers, nor a text or picture that is not shown. Editors still get them.
+* A page of yours at one of the new addresses goes first, and while The Events Calendar is active its own venue and organizer pages stay as they are.
 
 = 1.9.0 =
 * New: event series. Put different events that belong together, such as a course or a festival, on a page of their own, with past events and a subscribe feed.

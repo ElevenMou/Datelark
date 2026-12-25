@@ -38,7 +38,7 @@ In the venue editor, open the sidebar's **Venue** tab and find the **Venue detai
 | **Website** | *https://citypark.example* (must start with `https://`) |
 | **Map position** (from 1.5) | *33.5931, -7.6203*, or a map link, see below |
 
-Fill in what you know and click **Save**. The title is the venue's name. The content area and featured image are for your own notes; they are not shown on event pages.
+Fill in what you know and click **Save**. The title is the venue's name. The content area and featured image show on [the venue's page](#the-venues-page), not on event pages. To keep them to yourself, turn off **Show this text and picture on the page** in the panel.
 
 ![The Venue details panel in the venue editor, with address, phone and website filled in](../../../assets/screens/venue-details.png)
 
@@ -72,7 +72,35 @@ You can also type the numbers yourself, latitude first, with a point for decimal
 
 On the event page, the **Venue** row shows the venue's name and, when the venue has one, its address on the next line, with a **Get directions** link that opens Google Maps (from 1.3). A venue with a map position also has a **Show map** link (from 1.5): the map opens in the page when a visitor clicks it. A venue with only an address has that link from 1.8, and it opens Google Maps in a new tab. The venue's **phone** and **website** have rows of their own when they are filled in (from 1.3). You can hide each of these: see [Event Details block](/docs/display/details-block/#hide-the-directions-link-phone-or-website). The **Event Venue** and **Event Venue Address** blocks place them anywhere in your design.
 
-Venues have no public page of their own: the place is shown on each event page.
+From version 1.10, the venue's name is a link to its own page.
+
+## The venue's page
+
+*New in Datelark 1.10.*
+
+Every published venue has a page at `/venue/venue-name/`. It shows:
+
+- the name, the featured image and the text you wrote in the editor;
+- the address with **Get directions** and **Show map**, the phone and the website;
+- the upcoming events held there, ten to a page, and a **Past events** link when there are any.
+
+Events that are drafts, have a password or are hidden from lists do not show there. With a password on the venue itself, its details and events show once a visitor types it.
+
+In a block theme you can change the layout in **Appearance > Editor > Templates > Venue**. If a page of your site already has the same address, your page shows instead, and event pages do not link the name. See [Event pages and addresses](/docs/display/addresses/).
+
+A venue with no text and no upcoming events is kept out of search engines and your sitemap until it has one of them.
+
+### Texts from before version 1.10
+
+Before version 1.10, the text and featured image of a venue showed nowhere, so you may have kept notes there. The update does not publish them:
+
+- A venue that already had a text or picture keeps them hidden. Its page shows everything else. The editor says so at the top.
+- A venue copied from The Events Calendar shows its text and picture, as it did on your old site. If you changed them after the import, they are hidden too.
+- A venue you add from now on shows them.
+
+To show or hide them, open the venue, turn **Show this text and picture on the page** on or off in the **Venue details** panel, and click **Save**. While they are hidden, they are also left out of feeds, search results, the public REST API and what Yoast SEO, Rank Math and similar plugins tell search engines and social sites. A description you wrote yourself in Yoast SEO or Rank Math still shows. The image file itself stays in your media library, where anyone with its address can open it.
+
+A hidden text counts as no text for the rule above about search engines.
 
 Search engines get the venue's name and address in the event data, which Google needs to show an event in its results.
 
