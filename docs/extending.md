@@ -255,6 +255,14 @@ day it starts on from the day argument, and its page from
 (`Month::page_arg()`), up to `Blocks::MAX_LIST_PAGES`. An address with only a
 month starts the list on that month's first day.
 
+From 1.12, the block's `layout` attribute is `compact`, the default, or `open`,
+which the default variation sets. An open calendar has the class
+`is-layout-open`, a `.datelark-month__bar` with the search and the views, and a
+`.datelark-month__today` link. Its List view has the class `has-details`, month
+headings (`.datelark-month__list-month`), and events with the Day view's markup
+(`datelark-day__event`). Its stylesheet, `datelark-calendar-open`
+(`Blocks::OPEN_STYLE`), loads only with such a calendar.
+
 ```php
 add_filter( 'datelark_calendar_views', function ( array $views, array $context ) {
 	$views['week'] = array(
@@ -726,7 +734,9 @@ From 1.11, Datelark registers five abilities in the category `datelark` of
 WordPress's Abilities API: `datelark/check-old-calendar`,
 `datelark/import-old-calendar`, `datelark/import-calendar-file`,
 `datelark/undo-import` and `datelark/finish-switch`. Their names, input and
-output are kept stable like the hooks on this page. Each needs the `import`
+output are kept stable like the hooks on this page. Version 1.12.0 renamed
+`series` in their output: repeating events are `repeating_events`, and the pages
+that group events are `event_series`. Each needs the `import`
 capability, and undoing a file import needs `delete_others_posts` too.
 
 ### `datelark_register_abilities` (filter)

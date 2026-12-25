@@ -27,6 +27,11 @@ final class Blocks {
 	public const MAX_LIST_PAGES = 20;
 
 	/**
+	 * The stylesheet of the calendar's open layout, loaded only where it is used.
+	 */
+	public const OPEN_STYLE = 'datelark-calendar-open';
+
+	/**
 	 * Registers every block in one call from the manifest that
 	 * `wp-scripts build --blocks-manifest` generates (WordPress 6.8+).
 	 */
@@ -36,6 +41,18 @@ final class Blocks {
 			return; // Not built yet: run `npm run build`.
 		}
 		wp_register_block_types_from_metadata_collection( DATELARK_DIR . 'build/blocks', $manifest );
+		// Printed inline when small enough, like the blocks' own styles.
+		wp_register_style( self::OPEN_STYLE, plugins_url( 'build/styles/calendar-open.css', DATELARK_FILE ), array(), DATELARK_VERSION );
+		wp_style_add_data( self::OPEN_STYLE, 'path', DATELARK_DIR . 'build/styles/calendar-open.css' );
+		// The editor's preview comes from a REST request, which prints no styles.
+		add_action(
+			'enqueue_block_assets',
+			static function (): void {
+				if ( is_admin() ) {
+					wp_enqueue_style( self::OPEN_STYLE );
+				}
+			}
+		);
 	}
 
 	/**

@@ -728,6 +728,36 @@ class ImportRedirectsTest extends TestCase {
 		$this->assertTrue( is_page( $page->ID ) );
 	}
 
+	/**
+	 * @dataProvider old_views
+	 *
+	 * @param string $old  View saved by the old plugin.
+	 * @param string $view View of the page.
+	 */
+	public function test_the_page_opens_like_the_old_calendar_with_room_for_a_month( string $old, string $view ): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		if ( '' !== $old ) {
+			update_option( TecSource::SETTINGS_OPTION, array( 'viewOption' => $old ) );
+		}
+		add_theme_support( 'align-wide' );
+		CalendarPage::create();
+		$attrs = parse_blocks( get_page_by_path( 'events' )->post_content )[0]['attrs'];
+		$this->assertSame( $view, $attrs['defaultView'] );
+		$this->assertSame( 'wide', $attrs['align'] );
+	}
+
+	/**
+	 * @return array<string, array{string, string}>
+	 */
+	public static function old_views(): array {
+		return array(
+			'month'        => array( 'month', 'month' ),
+			'day'          => array( 'day', 'day' ),
+			'only in Pro'  => array( 'photo', 'list' ),
+			'never chosen' => array( '', 'list' ),
+		);
+	}
+
 	public function test_the_page_answers_at_the_events_list_address_too(): void {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		CalendarPage::create();

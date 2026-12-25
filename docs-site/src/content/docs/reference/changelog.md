@@ -7,6 +7,12 @@ sidebar:
 
 ## Datelark (free)
 
+### 1.12.0
+
+- **New:** an [open layout](/docs/display/calendar-block/#layout) for the calendar. The search and the views share one bar, a **Today** button sits beside the arrows, and the List view has month headings, a column for the date, and each event's photo, address and a short text. New calendars have it. Calendars you already have stay as they are until you change **Layout**.
+- **Better:** the [switch with an AI agent](/docs/switching/ai-agent/) gives you a few old and new event links to compare, and its counts no longer mix up repeating events and event series.
+- **Better:** the [calendar page](/docs/switching/redirects/#the-old-calendars-own-address) made after a switch is wide, if your theme allows it, and opens in the same view as your old calendar.
+
 ### 1.11.0
 
 - **New:** an AI agent such as Claude or ChatGPT can [do the switch from The Events Calendar with you](/docs/switching/ai-agent/), or add the events of a CSV or `.ics` file. It uses the same importer, with a dry run first and an undo.

@@ -26,6 +26,7 @@ Select the block and open the **Block** tab of the sidebar. Under **Calendar set
 | Setting | What it does | Default |
 | --- | --- | --- |
 | **Views to show** | Tick the views visitors can switch between: **Month**, **List**, **Day**, **Summary**. With only one ticked, no switch is shown. | All four |
+| **Layout** | **Open**, with photos and short texts in the list, or **Compact** (from version 1.12). See [Layout](#layout). | Open for new blocks, compact for blocks added before 1.12 |
 | **Default view** | The view visitors see first. | Month |
 | **List shows** | What the List view lists (from version 1.8): **The next events**, across months, or **One month** at a time. See [The List view](#the-list-view). | The next events for new blocks, one month for blocks added before 1.8 |
 | **Events per list page** | How many events a page of the list has, 1 to 50, when it shows the next events. | 10 |
@@ -39,6 +40,15 @@ Select the block and open the **Block** tab of the sidebar. Under **Calendar set
 | **Categories** | Tick categories to show only their events. None ticked shows all. | All |
 
 You can also use the usual block options: alignment (wide or full width), colors, typography and spacing in the **Styles** tab, where your theme supports them.
+
+## Layout
+
+From version 1.12, the calendar has two layouts:
+
+- **Open** has the search and the views in one bar. Under it are the arrows, a **Today** button and the title, with **Go to date** at the other end. In the List view, each month has a heading, the date has a column of its own, and each event has its photo, the address of its venue, and its excerpt or the first 45 words of its description. On phones, the photo is above the text.
+- **Compact** has the title between the arrows, the views and search in rows below it, and a List view without photos or texts.
+
+Calendars you added before 1.12 stay compact until you change this. Both layouts use the fonts and colors of your theme. The photo is the event's featured image. An event without one shows its text over the full width. A calendar with a start date has no **Today** button.
 
 ## The List view
 

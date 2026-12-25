@@ -40,7 +40,7 @@ Some sites changed the address of the old calendar, for example to `/calendar/` 
 To show a calendar at the old address instead of the list:
 
 1. Open the importer's report and find **Your old calendar address**.
-2. Click **Create the calendar page**. Datelark makes a draft page with that address and an Event Calendar block in it.
+2. Click **Create the calendar page**. Datelark makes a draft page with that address and an Event Calendar block in it. From version 1.12, the calendar has the [open layout](/docs/display/calendar-block/#layout), is wide if your theme allows it, and opens in the same view as your old one: Month, Day or List.
 3. Open the draft with the **Edit the page** link, change what you like, and publish it.
 
 Your page shows once The Events Calendar is off. A page you already have at that address is left as it is.

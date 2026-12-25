@@ -32,6 +32,7 @@ In the block editor, use the blocks: you see the result while you edit, and they
 | `per_day` | Events shown per day in the month grid, 1 to 10 | `3` |
 | `list` | What the List view shows (from 1.8). `month`: one month. `upcoming`: the next events | `month` |
 | `list_count` | Events per page of the list with `list="upcoming"`, 1 to 50 (from 1.8) | `10` |
+| `layout` | `open` or `compact` (from 1.12). See [Layout](/docs/display/calendar-block/#layout) | `compact` |
 | `past` | Show events that have ended | `yes` |
 | `colors` | Show category colors | `yes` |
 | `search` | Show the search box | `yes` |

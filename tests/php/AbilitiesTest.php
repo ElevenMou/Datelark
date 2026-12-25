@@ -13,6 +13,7 @@ namespace Datelark\Tests;
 use Datelark\Clock;
 use Datelark\Importer;
 use Datelark\PostTypes;
+use Datelark\Redirects;
 use Datelark\TecSource;
 use Datelark\Tests\Support\TecData;
 
@@ -152,6 +153,9 @@ class AbilitiesTest extends TestCase {
 		$this->assertTrue( $check['found'] );
 		$this->assertSame( 300, $check['on_site']['events'] );
 		$this->assertSame( 0, $this->events(), 'The check wrote events.' );
+		$this->assertArrayHasKey( 'repeating_events', $check['on_site'] );
+		$this->assertArrayHasKey( 'event_series', $check['on_site'] );
+		$this->assertArrayNotHasKey( 'series', $check['on_site'] );
 
 		// The parts of a dry run add up, wherever it was cut.
 		$rest = $this->run_ability( 'check-old-calendar', array( 'from' => 'events:0' ) );
@@ -178,6 +182,14 @@ class AbilitiesTest extends TestCase {
 		$this->assertIsArray( $finish );
 		$this->assertFalse( $finish['redirects'] );
 		$this->assertFalse( $finish['calendar_page']['published'] );
+		$this->assertCount( 3, $finish['compare'] );
+		$this->assertNotContains( true, array_column( $finish['compare'], 'repeats' ), 'The sample has no repeating event.' );
+		$this->assertCount( 3, array_unique( array_column( $finish['compare'], 'new' ) ) );
+		foreach ( $finish['compare'] as $pair ) {
+			$old = (string) wp_parse_url( $pair['old'], PHP_URL_PATH );
+			$this->assertStringStartsWith( '/event/', $old );
+			$this->assertSame( $pair['new'], Redirects::target( $old ), 'The old address leads elsewhere.' );
+		}
 		$this->assertTrue( $this->run_ability( 'finish-switch', array( 'redirects' => true ) )['redirects'] );
 
 		// An edited copy stays.
@@ -199,6 +211,30 @@ class AbilitiesTest extends TestCase {
 		$this->assertSame( 1, $this->events() );
 		$this->assertContains( 'Mine now', array_column( $undone['kept'], 'title' ) );
 		$this->assertSame( 'undone', $this->run_ability( 'undo-import' )['status'] );
+	}
+
+	public function test_event_series_have_one_name_everywhere(): void {
+		$event = TecData::add_event();
+		TecData::add_pro_series( 'course', array( $event ) );
+		$check = $this->run_ability( 'check-old-calendar' );
+		$this->assertSame( 1, $check['on_site']['event_series'] );
+		$this->assertSame( array( 'create' => 1 ), $check['dry_run']['event_series'] );
+		$done = $this->run_until( 'import-old-calendar', array(), 'running' );
+		$this->assertSame( array( 'create' => 1 ), $done['counts']['event_series'] );
+	}
+
+	public function test_a_repeating_event_is_among_those_to_compare(): void {
+		$this->use_permalinks();
+		TecData::add_event();
+		$weekly = TecData::add_event( array( 'post_name' => 'weekly' ) );
+		TecData::add_occurrences( $weekly, array( array( '2027-02-01 10:00:00', '2027-02-01 11:00:00' ), array( '2027-02-08 10:00:00', '2027-02-08 11:00:00' ), array( '2027-02-15 10:00:00', '2027-02-15 11:00:00' ) ) );
+		$check = $this->run_ability( 'check-old-calendar' );
+		$this->assertSame( 1, $check['on_site']['repeating_events'] );
+		$this->run_until( 'import-old-calendar', array(), 'running' );
+		$compare = $this->run_ability( 'finish-switch' )['compare'];
+		$this->assertCount( 2, $compare );
+		$this->assertTrue( $compare[0]['repeats'] );
+		$this->assertStringEndsWith( '/event/weekly/', $compare[0]['old'] );
 	}
 
 	public function test_an_import_does_not_start_over_a_half_undone_one(): void {

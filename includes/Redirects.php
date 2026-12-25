@@ -387,6 +387,24 @@ final class Redirects {
 	}
 
 	/**
+	 * The address an old event has or had, or null when it cannot be told.
+	 *
+	 * @param int $old_id Old event.
+	 */
+	public static function old_event_url( int $old_id ): ?string {
+		if ( post_type_exists( TecSource::EVENT ) ) {
+			$url = get_permalink( $old_id );
+			return $url ? $url : null;
+		}
+		$old = TecSource::post( $old_id );
+		if ( ! $old || '' === (string) get_option( 'permalink_structure' ) ) {
+			return null;
+		}
+		global $wp_rewrite;
+		return home_url( user_trailingslashit( '/' . $wp_rewrite->root . self::slugs()['single'] . '/' . $old->post_name ) );
+	}
+
+	/**
 	 * The published copy of an old event with this slug, or 0.
 	 *
 	 * @param string $slug Old slug, kept on the copy.

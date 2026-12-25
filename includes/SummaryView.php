@@ -116,9 +116,7 @@ final class SummaryView {
 			$current = $day === $today ? ' aria-current="date"' : '';
 			$out    .= '<li class="datelark-summary__day"' . $current . '>'
 				. '<h3 class="datelark-summary__date">'
-				. '<span class="datelark-summary__weekday" aria-hidden="true">' . esc_html( Blocks::format_local( $day . ' 00:00:00', 'D' ) ) . '</span>'
-				. '<span class="datelark-summary__number" aria-hidden="true">' . esc_html( (string) (int) substr( $day, 8, 2 ) ) . '</span>'
-				. '<span class="datelark-sr">' . esc_html( MonthView::day_label( $day ) ) . '</span>'
+				. self::date_html( $day, MonthView::day_label( $day ) )
 				. '</h3><ul class="datelark-summary__events">';
 			foreach ( $entries as $entry ) {
 				$out .= self::line( $entry );
@@ -126,6 +124,19 @@ final class SummaryView {
 			$out .= '</ul></li>';
 		}
 		return $out . '</ul></div>';
+	}
+
+	/**
+	 * A day as its week day over its number, read out in full.
+	 *
+	 * @param string $day   Y-m-d.
+	 * @param string $label The day written out, plain text.
+	 * @return string HTML, escaped.
+	 */
+	public static function date_html( string $day, string $label ): string {
+		return '<span class="datelark-summary__weekday" aria-hidden="true">' . esc_html( Blocks::format_local( $day . ' 00:00:00', 'D' ) ) . '</span>'
+			. '<span class="datelark-summary__number" aria-hidden="true">' . esc_html( (string) (int) substr( $day, 8, 2 ) ) . '</span>'
+			. '<span class="datelark-sr">' . esc_html( $label ) . '</span>';
 	}
 
 	/**

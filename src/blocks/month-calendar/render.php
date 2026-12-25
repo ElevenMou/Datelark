@@ -49,6 +49,8 @@ $datelark_term       = empty( $attributes['showSearch'] ) ? '' : Search::term();
 // The List view shows the next events from a day on, page by page, or one month.
 $datelark_list_next = 'upcoming' === ( $attributes['listShows'] ?? 'month' );
 $datelark_per_page  = min( 50, max( 1, (int) ( $attributes['listCount'] ?? 10 ) ) );
+$datelark_open      = 'open' === ( $attributes['layout'] ?? 'compact' );
+$datelark_details   = $datelark_open && 'list' === $datelark_view;
 $datelark_is_next   = $datelark_list_next && 'list' === $datelark_view;
 
 // Only months from the first to the last with events are shown, so odd
@@ -204,6 +206,9 @@ if ( $datelark_is_next ) {
 	$datelark_next = count( $datelark_rows ) > $datelark_per_page && $datelark_page < Blocks::MAX_LIST_PAGES ? $datelark_next_url( $datelark_from_day, $datelark_page + 1 ) : null;
 	$datelark_rows = array_slice( $datelark_rows, 0, $datelark_per_page );
 	MonthView::prime( $datelark_rows );
+	if ( $datelark_details ) {
+		Blocks::prime_list_caches( $datelark_rows, true );
+	}
 	// Each event once: one already under way is on the first day of the list.
 	$datelark_days = SummaryView::group( $datelark_rows, $datelark_day );
 
@@ -232,6 +237,7 @@ if ( $datelark_is_next ) {
 			'id'       => $datelark_id,
 			'title'    => $datelark_title,
 			'empty'    => $datelark_empty,
+			'details'  => $datelark_details,
 		)
 	);
 	$datelark_inner     = $datelark_list_view->upcoming();
@@ -292,10 +298,11 @@ if ( $datelark_is_next ) {
 			'title'    => $datelark_title,
 			'dayLinks' => $datelark_day_links,
 			'listNext' => $datelark_list_next,
+			'details'  => $datelark_details,
 			'only'     => array( $datelark_featured, $datelark_keyword ),
 			'search'   => $datelark_term,
 		),
-		static function () use ( $datelark_grid, $datelark_month, $datelark_utc, $datelark_query, $datelark_show_past, $datelark_max, $datelark_colors, $datelark_today, $datelark_id, $datelark_title, $datelark_view, $datelark_day_links, $datelark_list_next, $datelark_soonest, $datelark_term, $datelark_url, $datelark_tz, $datelark_month_name, &$datelark_found ): string {
+		static function () use ( $datelark_grid, $datelark_month, $datelark_utc, $datelark_query, $datelark_show_past, $datelark_max, $datelark_colors, $datelark_today, $datelark_id, $datelark_title, $datelark_view, $datelark_day_links, $datelark_list_next, $datelark_soonest, $datelark_term, $datelark_url, $datelark_tz, $datelark_month_name, $datelark_details, &$datelark_found ): string {
 			$rows = Occurrences::between(
 				$datelark_grid['start']->setTimezone( $datelark_utc )->format( Meta::DATETIME_FORMAT ),
 				$datelark_grid['end']->setTimezone( $datelark_utc )->format( Meta::DATETIME_FORMAT ),
@@ -306,6 +313,9 @@ if ( $datelark_is_next ) {
 				$rows = array_values( array_filter( $rows, static fn( $row ) => $row->end_utc >= $now ) );
 			}
 			MonthView::prime( $rows );
+			if ( $datelark_details ) {
+				Blocks::prime_list_caches( $rows, true );
+			}
 
 			// The month itself, each event once on its first day.
 			$after   = $datelark_month->modify( 'first day of next month' )->format( 'Y-m-d' );
@@ -348,6 +358,7 @@ if ( $datelark_is_next ) {
 					'day_links' => $datelark_day_links,
 					'list_from' => $datelark_list_next,
 					'empty'     => $empty,
+					'details'   => $datelark_details,
 				)
 			);
 
@@ -419,6 +430,21 @@ if ( ! empty( $attributes['showDateField'] ) ) {
 
 	$datelark_calendar['goto'] = $datelark_goto;
 }
+// The Today button of the open layout. A calendar with a start date has none.
+if ( $datelark_open ) {
+	if ( 'day' === $datelark_view ) {
+		$datelark_today_url = $datelark_day_url( $datelark_today );
+		$datelark_is_today  = $datelark_day === $datelark_today;
+	} elseif ( $datelark_is_next ) {
+		$datelark_today_url = $datelark_next_url( '' );
+		$datelark_is_today  = '' === $datelark_from_day && 1 === $datelark_page;
+	} else {
+		$datelark_today_url = $datelark_url( $datelark_this_month, $datelark_view );
+		$datelark_is_today  = $datelark_month->format( 'Y-m' ) === $datelark_this_month->format( 'Y-m' );
+	}
+	$datelark_calendar['today']    = $datelark_is_today ? null : $datelark_today_url;
+	$datelark_calendar['todayOff'] = $datelark_is_today ? 'true' : null;
+}
 // For each view: its address, whether it is shown (isMonth...) and aria-current.
 foreach ( Month::VIEWS as $datelark_each ) {
 	$datelark_calendar[ $datelark_each . 'Url' ] = 'day' === $datelark_each ? $datelark_day_url( $datelark_day ) : $datelark_url( $datelark_month, $datelark_each );
@@ -438,7 +464,7 @@ $datelark_context = array(
 
 $datelark_wrapper = get_block_wrapper_attributes(
 	array(
-		'class' => 'datelark-month is-view-' . $datelark_view,
+		'class' => 'datelark-month is-view-' . $datelark_view . ( $datelark_open ? ' is-layout-open' : '' ),
 	)
 );
 
@@ -506,6 +532,40 @@ $datelark_view_link = static function ( string $view, string $href, string $labe
 		. ' data-wp-bind--href="' . $datelark_path . $view . 'Url" data-wp-bind--aria-current="' . $datelark_path . $view . 'Now"'
 		. ' data-wp-on--click="actions.go">' . esc_html( $label ) . '</a>';
 };
+
+$datelark_prev_link = $datelark_nav( 'prev', $datelark_prev, $datelark_calendar['prevLabel'] );
+$datelark_next_link = $datelark_nav( 'next', $datelark_next, $datelark_calendar['nextLabel'] );
+$datelark_heading   = '<h2 class="datelark-month__title" tabindex="-1" data-wp-text="' . esc_attr( $datelark_path . 'title' ) . '">' . esc_html( $datelark_title ) . '</h2>';
+
+$datelark_views_nav = '';
+if ( count( $datelark_views ) > 1 ) {
+	$datelark_views_nav = '<nav class="datelark-month__views" aria-label="' . esc_attr( Blocks::unique_name( __( 'Calendar view', 'datelark' ) ) ) . '">';
+	foreach ( $datelark_views as $datelark_view_key => $datelark_view_item ) {
+		if ( in_array( $datelark_view_key, Month::VIEWS, true ) ) {
+			// Built-in views change in place through the router.
+			$datelark_views_nav .= $datelark_view_link( $datelark_view_key, $datelark_view_item['url'], $datelark_view_item['label'], $datelark_view_key === $datelark_view );
+		} else {
+			// Views added by add-ons load their own page.
+			$datelark_views_nav .= '<a class="datelark-month__view-link is-' . esc_attr( $datelark_view_key ) . '" href="' . esc_url( $datelark_view_item['url'] ) . '" rel="nofollow" data-wp-bind--href="' . esc_attr( $datelark_path . $datelark_view_key ) . 'Url">' . esc_html( $datelark_view_item['label'] ) . '</a>';
+		}
+	}
+	$datelark_views_nav .= '</nav>';
+}
+
+$datelark_today_link = '';
+if ( $datelark_open ) {
+	wp_enqueue_style( Blocks::OPEN_STYLE );
+	if ( '' === $datelark_start ) {
+		$datelark_today_link = '<a class="datelark-month__today" role="link" tabindex="0" rel="nofollow"'
+			. ( $datelark_calendar['today'] ? ' href="' . esc_url( $datelark_calendar['today'] ) . '"' : ' aria-disabled="true"' )
+			. ' data-wp-bind--href="' . $datelark_path . 'today" data-wp-bind--aria-disabled="' . $datelark_path . 'todayOff"'
+			. ' data-wp-on--click="actions.go">' . esc_html__( 'Today', 'datelark' ) . '</a>';
+	}
+}
+
+// The forms are outside the router region, so focus stays in the field.
+$datelark_search_form = Search::shows_form( $attributes, 'datelark/month-calendar' ) ? Search::form( $datelark_term, __( 'Search the calendar', 'datelark' ) ) : '';
+$datelark_date_form   = $datelark_goto ? DateField::form( $datelark_goto['base'], $datelark_goto['arg'], $datelark_first_day, $datelark_last_day ) : '';
 ?>
 <div
 	<?php echo $datelark_wrapper; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
@@ -517,33 +577,27 @@ $datelark_view_link = static function ( string $view, string $href, string $labe
 	data-wp-class--is-view-day="<?php echo esc_attr( $datelark_path . 'isDay' ); ?>"
 	data-wp-class--is-view-summary="<?php echo esc_attr( $datelark_path . 'isSummary' ); ?>"
 >
-	<div class="datelark-month__header">
-		<?php echo $datelark_nav( 'prev', $datelark_prev, $datelark_calendar['prevLabel'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-		<h2 class="datelark-month__title" tabindex="-1" data-wp-text="<?php echo esc_attr( $datelark_path . 'title' ); ?>"><?php echo esc_html( $datelark_title ); ?></h2>
-		<?php echo $datelark_nav( 'next', $datelark_next, $datelark_calendar['nextLabel'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-		<?php if ( count( $datelark_views ) > 1 ) : ?>
-		<nav class="datelark-month__views" aria-label="<?php echo esc_attr( Blocks::unique_name( __( 'Calendar view', 'datelark' ) ) ); ?>">
-			<?php
-			foreach ( $datelark_views as $datelark_view_key => $datelark_view_item ) {
-				if ( in_array( $datelark_view_key, Month::VIEWS, true ) ) {
-					// Built-in views change in place through the router.
-					echo $datelark_view_link( $datelark_view_key, $datelark_view_item['url'], $datelark_view_item['label'], $datelark_view_key === $datelark_view ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-				} else {
-					// Views added by add-ons load their own page.
-					echo '<a class="datelark-month__view-link is-' . esc_attr( $datelark_view_key ) . '" href="' . esc_url( $datelark_view_item['url'] ) . '" rel="nofollow" data-wp-bind--href="' . esc_attr( $datelark_path . $datelark_view_key ) . 'Url">' . esc_html( $datelark_view_item['label'] ) . '</a>';
-				}
-			}
-			?>
-		</nav>
-		<?php endif; ?>
-	</div>
 	<?php
-	// Outside the router region, so focus stays in the field.
-	$datelark_search_form = Search::shows_form( $attributes, 'datelark/month-calendar' ) ? Search::form( $datelark_term, __( 'Search the calendar', 'datelark' ) ) : '';
-	if ( $datelark_goto ) {
-		$datelark_search_form = '<div class="datelark-month__tools">' . $datelark_search_form . DateField::form( $datelark_goto['base'], $datelark_goto['arg'], $datelark_first_day, $datelark_last_day ) . '</div>';
-	}
-	echo $datelark_search_form; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Search::form() and DateField::form().
+	// The parts are escaped where they are made. In the open layout, the search
+	// and the views share a bar above the title; their order on the page is the
+	// order on the screen.
+	// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped
+	if ( $datelark_open ) :
+		if ( '' !== $datelark_search_form . $datelark_views_nav ) :
+			?>
+	<div class="datelark-month__bar"><?php echo $datelark_search_form . $datelark_views_nav; ?></div>
+		<?php endif; ?>
+	<div class="datelark-month__header">
+		<?php echo $datelark_prev_link . $datelark_next_link . $datelark_today_link . $datelark_heading . $datelark_date_form; ?>
+	</div>
+	<?php else : ?>
+	<div class="datelark-month__header">
+		<?php echo $datelark_prev_link . $datelark_heading . $datelark_next_link . $datelark_views_nav; ?>
+	</div>
+		<?php
+		echo '' !== $datelark_date_form ? '<div class="datelark-month__tools">' . $datelark_search_form . $datelark_date_form . '</div>' : $datelark_search_form;
+	endif;
+	// phpcs:enable
 	?>
 	<p class="datelark-sr" role="status" data-wp-text="context.announcement"></p>
 	<?php // WordPress 6.9 swaps a region only when it has data-wp-interactive itself. ?>

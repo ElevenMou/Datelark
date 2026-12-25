@@ -66,6 +66,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 		views,
 		listShows,
 		listCount,
+		layout,
 		showPast,
 		showColors,
 		showSearch,
@@ -157,6 +158,29 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 							);
 						} ) }
 					</BaseControl>
+					<SelectControl
+						label={ __( 'Layout', 'datelark' ) }
+						help={ __(
+							'Open has photos and short texts in the list, and the search and views in one bar.',
+							'datelark'
+						) }
+						value={ layout }
+						options={ [
+							{
+								value: 'open',
+								label: __( 'Open', 'datelark' ),
+							},
+							{
+								value: 'compact',
+								label: __( 'Compact', 'datelark' ),
+							},
+						] }
+						onChange={ ( value ) =>
+							setAttributes( { layout: value } )
+						}
+						__nextHasNoMarginBottom
+						__next40pxDefaultSize
+					/>
 					<SelectControl
 						label={ __( 'Default view', 'datelark' ) }
 						value={ defaultView }
