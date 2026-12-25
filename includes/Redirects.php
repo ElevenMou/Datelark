@@ -7,6 +7,7 @@
  *
  *   /{single}/{slug}/             ──► the copied event
  *   /{single}/{slug}/{Y-m-d}/     ──► that date of the copied series
+ *   /{single}/{slug}/{Y-m-d}/{n}/ ──► its first, second … time that day
  *   /{single}/{slug}/all/         ──► the copied event
  *   /{events}/category/{slug}/    ──► the Datelark category
  *   /{events}/tag/{slug}/         ──► the tag
@@ -22,7 +23,7 @@
  *   /{events}/, /{events}/list|month|…/, /?post_type=tribe_events
  *                                 ──► the feed of all events
  *   /{events}/category/{slug}/    ──► that category's feed
- *   /{single}/{slug}/[{Y-m-d}/]   ──► the .ics file of that event or date
+ *   /{single}/{slug}/[{Y-m-d}/[{n}/]] ──► the .ics file of that event or date
  *
  * The copy is found by its source mark and slug, so no list of addresses is stored.
  *
@@ -112,7 +113,7 @@ final class Redirects {
 			$event = sanitize_title( $word( TecSource::EVENT ) );
 		}
 		if ( '' !== $event ) {
-			$url = self::event_target( $event, $parts[2] ?? $word( 'eventDate' ), $status );
+			$url = self::event_target( $event, $parts[2] ?? $word( 'eventDate' ), $parts[3] ?? $word( 'eventSequence' ), $status );
 			if ( '' !== $url ) {
 				return add_query_arg( Calendar::QUERY_VAR, '1', $url );
 			}
@@ -253,7 +254,7 @@ final class Redirects {
 		}
 
 		if ( $parts[0] === $slugs['single'] && isset( $parts[1] ) ) {
-			return self::event_target( $parts[1], $parts[2] ?? '', $status );
+			return self::event_target( $parts[1], $parts[2] ?? '', $parts[3] ?? '', $status );
 		}
 
 		if ( $parts[0] === $slugs['events'] ) {
@@ -303,26 +304,42 @@ final class Redirects {
 	 *
 	 * @param string $slug   Old event slug.
 	 * @param string $extra  What followed it: a date, "all" or nothing.
+	 * @param string $nth    What followed the date: 1 for its first time that day, 2 for the second …, or nothing.
 	 * @param int    $status Redirect status; see target().
 	 */
-	private static function event_target( string $slug, string $extra, int &$status ): string {
+	private static function event_target( string $slug, string $extra, string $nth, int &$status ): string {
 		$event_id = self::copied_event( $slug );
 		if ( ! $event_id ) {
 			return '';
 		}
 		if ( Permalinks::is_day( $extra ) ) {
-			$row = Occurrences::on_day( $event_id, $extra );
-			if ( $row ) {
-				return Permalinks::occurrence_url( $event_id, (string) $row->start_local );
+			$url = self::nth_url( $event_id, $extra, $nth );
+			if ( '' !== $url ) {
+				return $url;
 			}
 			// A date changed since the import, alone or with the later ones, has another page.
-			$moved = Permalinks::moved_url( $event_id, $extra );
-			if ( '' !== $moved ) {
+			$moved = Permalinks::moved_to( $event_id, $extra );
+			if ( $moved ) {
 				$status = 302;
-				return $moved;
+				$url    = self::nth_url( $moved, $extra, $nth );
+				return '' !== $url ? $url : (string) get_permalink( $moved );
 			}
 		}
 		return (string) get_permalink( $event_id );
+	}
+
+	/**
+	 * The address of the nth time of an event on a day; of its first time when
+	 * there is no such one; '' when the event does not start that day.
+	 *
+	 * @param int    $event_id Event post ID.
+	 * @param string $day      Day, Y-m-d.
+	 * @param string $nth      Number as written in the old address, from 1, or ''.
+	 */
+	private static function nth_url( int $event_id, string $day, string $nth ): string {
+		$rows = Occurrences::all_on_day( $event_id, $day );
+		$row  = ( ctype_digit( $nth ) ? $rows[ (int) $nth - 1 ] ?? null : null ) ?? $rows[0] ?? null;
+		return $row ? Permalinks::occurrence_url( $event_id, (string) $row->start_local ) : '';
 	}
 
 	/**

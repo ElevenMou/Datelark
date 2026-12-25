@@ -211,15 +211,25 @@ final class Calendar {
 			return;
 		}
 
-		$slug = (string) get_post_field( 'post_name', $event_id );
-		$name = sanitize_file_name( ( '' !== $slug ? $slug : 'event' ) . '-' . substr( $row->start_local, 0, 10 ) . '.ics' );
-
 		status_header( 200 );
 		header( 'Content-Type: text/calendar; charset=utf-8' );
-		header( 'Content-Disposition: attachment; filename="' . $name . '"' );
+		header( 'Content-Disposition: attachment; filename="' . self::file_name( $event_id, $row ) . '"' );
 		header( 'X-Robots-Tag: noindex, nofollow', true );
 		echo self::ics( $event_id, $row ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a text/calendar file, escaped for iCalendar in ics().
 		exit;
+	}
+
+	/**
+	 * The name of the .ics file of one date, such as yoga-2027-03-14.ics. With
+	 * the time for the second and later times of a day.
+	 *
+	 * @param int    $event_id Event post ID.
+	 * @param object $row      Occurrence row.
+	 */
+	public static function file_name( int $event_id, object $row ): string {
+		$slug = (string) get_post_field( 'post_name', $event_id );
+		$time = Permalinks::later_time( $event_id, $row->start_local );
+		return sanitize_file_name( ( '' !== $slug ? $slug : 'event' ) . '-' . substr( $row->start_local, 0, 10 ) . ( '' !== $time ? '-' . $time : '' ) . '.ics' );
 	}
 
 	/**
@@ -321,7 +331,8 @@ final class Calendar {
 	 * adding a copy. A one-date edit keeps the identifier of the series date it
 	 * replaced; a one-off event keeps one identifier when its date moves. Events
 	 * that continue one another (see Continuation) share the identifiers of the first,
-	 * so a subscribed calendar updates the dates that changed.
+	 * so a subscribed calendar updates the dates that changed. The second and later
+	 * times of a day add their time; the first keeps the identifier of the day.
 	 *
 	 * @param int    $event_id Event post ID.
 	 * @param object $row      Occurrence row.
@@ -334,8 +345,10 @@ final class Calendar {
 			return 'datelark-' . self::uid_owner( $series_id, $day ) . '-' . str_replace( '-', '', $day ) . '@' . $host;
 		}
 		if ( '' !== Continuation::first_day( $event_id ) || Permalinks::is_series( $event_id ) ) {
-			$day = substr( $row->start_local, 0, 10 );
-			return 'datelark-' . self::uid_owner( $event_id, $day ) . '-' . str_replace( '-', '', $day ) . '@' . $host;
+			$day  = substr( $row->start_local, 0, 10 );
+			$time = Permalinks::later_time( $event_id, $row->start_local );
+			$time = '' !== $time ? 'T' . $time : '';
+			return 'datelark-' . self::uid_owner( $event_id, $day ) . '-' . str_replace( '-', '', $day . $time ) . '@' . $host;
 		}
 		return 'datelark-' . $event_id . '@' . $host;
 	}

@@ -4,6 +4,7 @@
  *
  * /events/yoga/                 the series page (next date)
  * /events/yoga/2027-03-14/      one date of the series
+ * /events/yoga/2027-03-14/13-30/  a later time on that date, when it has several
  * /events/past/                 events whose dates have all ended
  * /event-category/music/past/   the same, in one category
  *
@@ -11,6 +12,7 @@
  *
  *   not a series ─────────────────────────────► 301 to the event's own page
  *   day has a row ────────────────────────────► the page, for that date
+ *   day has rows, but none at the time asked ─► 404
  *   day edited on its own, edit published ────► 301 to the edit
  *   day outside the stored rows (old or far) ─► 301 to the series page
  *   anything else ────────────────────────────► 404
@@ -39,6 +41,14 @@ final class Permalinks {
 	public const DATE_VAR = 'datelark_date';
 
 	/**
+	 * Query variable holding the requested time of that day, H-i. Only the
+	 * second and later times of a day have it in their address: the first one
+	 * keeps the day's own. An address with a time opens that time for as long as
+	 * it is there, also once it is the day's first or only one.
+	 */
+	public const TIME_VAR = 'datelark_time';
+
+	/**
 	 * Query variable asking for the past-events list.
 	 */
 	public const PAST_VAR = 'datelark_past';
@@ -49,9 +59,9 @@ final class Permalinks {
 	public const RULES_OPTION = 'datelark_rewrite_rules';
 
 	/**
-	 * Bump when the rules below change. 2: the datelark-ics feed.
+	 * Bump when the rules below change. 2: the datelark-ics feed. 3: a time after the day.
 	 */
-	private const RULES_VERSION = '2';
+	private const RULES_VERSION = '3';
 
 	/**
 	 * Request outcome: the date has its own page.
@@ -137,6 +147,7 @@ final class Permalinks {
 	 */
 	public static function add_rules(): void {
 		add_rewrite_tag( '%' . self::DATE_VAR . '%', '([0-9]{4}-[0-9]{2}-[0-9]{2})' );
+		add_rewrite_tag( '%' . self::TIME_VAR . '%', '([0-9]{2}-[0-9]{2})' );
 		add_rewrite_tag( '%' . self::PAST_VAR . '%', '([01])' );
 	}
 
@@ -158,6 +169,7 @@ final class Permalinks {
 			"^{$cat}/(.+?)/{$past}/?$"                  => 'index.php?' . PostTypes::CATEGORY . "=\$matches[1]&{$is_old}",
 			"^{$cat}/(.+?)/{$past}/page/([0-9]{1,})/?$" => 'index.php?' . PostTypes::CATEGORY . "=\$matches[1]&{$is_old}&paged=\$matches[2]",
 			"^{$events}/([^/]+)/([0-9]{4}-[0-9]{2}-[0-9]{2})/?$" => 'index.php?' . PostTypes::EVENT . '=$matches[1]&' . self::DATE_VAR . '=$matches[2]',
+			"^{$events}/([^/]+)/([0-9]{4}-[0-9]{2}-[0-9]{2})/([0-9]{2}-[0-9]{2})/?$" => 'index.php?' . PostTypes::EVENT . '=$matches[1]&' . self::DATE_VAR . '=$matches[2]&' . self::TIME_VAR . '=$matches[3]',
 		);
 	}
 
@@ -300,10 +312,10 @@ final class Permalinks {
 
 	/**
 	 * The address of one date of an event: dated for a series, the event's own
-	 * address otherwise.
+	 * address otherwise. With the time for the second and later times of a day.
 	 *
 	 * @param int    $event_id    Event post ID.
-	 * @param string $start_local Local start, Y-m-d H:i:s (or Y-m-d).
+	 * @param string $start_local Local start, Y-m-d H:i:s (or Y-m-d for the day's first time).
 	 */
 	public static function occurrence_url( int $event_id, string $start_local ): string {
 		$link = (string) get_permalink( $event_id );
@@ -311,20 +323,34 @@ final class Permalinks {
 		if ( '' === $link || ! self::is_series( $event_id ) || ! self::is_day( $day ) ) {
 			return $link;
 		}
-		return self::dated( $link, $day );
+		return self::dated( $link, $day, self::later_time( $event_id, $start_local ) );
 	}
 
 	/**
-	 * Adds a day to an event address, in the site's permalink style.
+	 * The time that tells a date apart from an earlier one on the same day, as
+	 * written in addresses (13-30), or '' for the first or only one of its day.
+	 *
+	 * @param int    $event_id    Event post ID.
+	 * @param string $start_local Local start, Y-m-d H:i:s.
+	 */
+	public static function later_time( int $event_id, string $start_local ): string {
+		$starts = Occurrences::shared_days( $event_id )[ substr( $start_local, 0, 10 ) ] ?? array();
+		return in_array( $start_local, array_slice( $starts, 1 ), true ) ? Occurrences::address_time( $start_local ) : '';
+	}
+
+	/**
+	 * Adds a day, and a time if any, to an event address, in the site's permalink style.
 	 *
 	 * @param string $link Event address.
 	 * @param string $day  Y-m-d.
+	 * @param string $time H-i, or ''.
 	 */
-	private static function dated( string $link, string $day ): string {
+	private static function dated( string $link, string $day, string $time = '' ): string {
 		if ( '' === (string) get_option( 'permalink_structure' ) || str_contains( $link, '?' ) ) {
-			return add_query_arg( self::DATE_VAR, $day, $link );
+			$link = add_query_arg( self::DATE_VAR, $day, $link );
+			return '' !== $time ? add_query_arg( self::TIME_VAR, $time, $link ) : $link;
 		}
-		return user_trailingslashit( trailingslashit( $link ) . $day );
+		return user_trailingslashit( trailingslashit( $link ) . $day . ( '' !== $time ? '/' . $time : '' ) );
 	}
 
 	/**
@@ -356,25 +382,39 @@ final class Permalinks {
 	}
 
 	/**
+	 * Whether a string is a time of day as written in addresses, such as 13-30.
+	 *
+	 * @param string $time Value to check.
+	 */
+	private static function is_time( string $time ): bool {
+		return 1 === preg_match( '/^([01][0-9]|2[0-3])-[0-5][0-9]$/D', $time );
+	}
+
+	/**
 	 * Decides what a request for one day of an event gets.
 	 *
 	 * @param int    $event_id Event post ID.
 	 * @param string $day      Requested day.
+	 * @param string $time     Requested time of that day (H-i), or '' for its first.
 	 * @return array{0: string, 1: mixed} Outcome and its value: the row to show, or the address to redirect to.
 	 */
-	public static function decide( int $event_id, string $day ): array {
-		if ( ! self::is_day( $day ) ) {
+	public static function decide( int $event_id, string $day, string $time = '' ): array {
+		if ( ! self::is_day( $day ) || ( '' !== $time && ! self::is_time( $time ) ) ) {
 			return array( self::NOT_FOUND, null );
 		}
 		if ( ! self::is_series( $event_id ) ) {
 			return array( self::REDIRECT, (string) get_permalink( $event_id ) );
 		}
 		$row = Occurrences::on_day( $event_id, $day );
+		if ( $row && '' !== $time ) {
+			$row = Occurrences::at( $event_id, $day, $time );
+			return $row ? array( self::SHOW, $row ) : array( self::NOT_FOUND, null );
+		}
 		if ( $row ) {
 			return array( self::SHOW, $row );
 		}
 		// The day has no row: a one-date edit or a later part may have it instead.
-		$moved = self::moved_url( $event_id, $day );
+		$moved = self::moved_url( $event_id, $day, $time );
 		if ( '' !== $moved ) {
 			return array( self::MOVED, $moved );
 		}
@@ -393,23 +433,34 @@ final class Permalinks {
 	}
 
 	/**
-	 * Where a day went that an event no longer has: to its published one-date
-	 * edit, or to the event that took over from an earlier day on (see Continuation).
+	 * The event that has a day another event no longer has: its published
+	 * one-date edit, or the event that took over from an earlier day on (see
+	 * Continuation). 0 when the day did not move.
 	 *
 	 * @param int    $event_id Event post ID.
 	 * @param string $day      Day, Y-m-d.
+	 */
+	public static function moved_to( int $event_id, string $day ): int {
+		$edit_id = Series::edit_on( $event_id, $day, Series::LIVE_STATUSES );
+		return $edit_id ? $edit_id : Continuation::taken_over_by( $event_id, $day );
+	}
+
+	/**
+	 * Where a day went that an event no longer has: see moved_to().
+	 *
+	 * @param int    $event_id Event post ID.
+	 * @param string $day      Day, Y-m-d.
+	 * @param string $time     Time of that day (H-i), kept when the other event has it too, or ''.
 	 * @return string Address, or '' when the day did not move.
 	 */
-	public static function moved_url( int $event_id, string $day ): string {
-		$edit_id = Series::edit_on( $event_id, $day, Series::LIVE_STATUSES );
-		if ( $edit_id ) {
-			return (string) get_permalink( $edit_id );
-		}
-		$part_id = Continuation::taken_over_by( $event_id, $day );
-		if ( ! $part_id ) {
+	public static function moved_url( int $event_id, string $day, string $time = '' ): string {
+		$other_id = self::moved_to( $event_id, $day );
+		if ( ! $other_id ) {
 			return '';
 		}
-		return Occurrences::on_day( $part_id, $day ) ? self::occurrence_url( $part_id, $day ) : (string) get_permalink( $part_id );
+		$row = '' !== $time ? Occurrences::at( $other_id, $day, $time ) : null;
+		$row = $row ?? Occurrences::on_day( $other_id, $day );
+		return $row ? self::occurrence_url( $other_id, $row->start_local ) : (string) get_permalink( $other_id );
 	}
 
 	/**
@@ -425,7 +476,7 @@ final class Permalinks {
 		}
 
 		$event_id         = (int) $wp_query->get_queried_object_id();
-		[ $what, $value ] = self::decide( $event_id, $day );
+		[ $what, $value ] = self::decide( $event_id, $day, (string) get_query_var( self::TIME_VAR ) );
 
 		if ( self::SHOW === $what ) {
 			self::$current = $value;
@@ -499,17 +550,23 @@ final class Permalinks {
 		if ( ! is_string( $link ) || ! self::is_day( $day ) ) {
 			return $link;
 		}
-		return self::dated( $link, $day );
+		$time = (string) get_query_var( self::TIME_VAR );
+		return self::dated( $link, $day, self::is_time( $time ) ? $time : '' );
 	}
 
 	/**
-	 * Marks the comment form of a date page with its day.
+	 * Marks the comment form of a date page with its day, and its time when the
+	 * day has an earlier one.
 	 */
 	public static function comment_form_field(): void {
 		if ( null === self::$current ) {
 			return;
 		}
 		printf( '<input type="hidden" name="%1$s" value="%2$s" />', esc_attr( self::DATE_VAR ), esc_attr( substr( self::$current->start_local, 0, 10 ) ) );
+		$time = self::later_time( get_queried_object_id(), self::$current->start_local );
+		if ( '' !== $time ) {
+			printf( '<input type="hidden" name="%1$s" value="%2$s" />', esc_attr( self::TIME_VAR ), esc_attr( $time ) );
+		}
 	}
 
 	/**
@@ -519,13 +576,20 @@ final class Permalinks {
 	 * @param \WP_Comment $comment  The new comment.
 	 */
 	public static function comment_redirect( $location, $comment ) {
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- the comment form has no nonce; the value only picks a page of the same event and is validated.
-		$day = isset( $_POST[ self::DATE_VAR ] ) ? sanitize_text_field( wp_unslash( $_POST[ self::DATE_VAR ] ) ) : '';
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- the comment form has no nonce; the values only pick a page of the same event and are validated.
+		$day  = isset( $_POST[ self::DATE_VAR ] ) ? sanitize_text_field( wp_unslash( $_POST[ self::DATE_VAR ] ) ) : '';
+		$time = isset( $_POST[ self::TIME_VAR ] ) ? sanitize_text_field( wp_unslash( $_POST[ self::TIME_VAR ] ) ) : '';
+		// phpcs:enable
 		if ( ! is_string( $location ) || ! $comment instanceof \WP_Comment || ! self::is_day( $day ) ) {
 			return $location;
 		}
 		$event_id = (int) $comment->comment_post_ID;
-		if ( PostTypes::EVENT !== get_post_type( $event_id ) || ! Occurrences::on_day( $event_id, $day ) ) {
+		if ( PostTypes::EVENT !== get_post_type( $event_id ) ) {
+			return $location;
+		}
+		$row = '' !== $time ? Occurrences::at( $event_id, $day, $time ) : null;
+		$row = $row ?? Occurrences::on_day( $event_id, $day );
+		if ( ! $row ) {
 			return $location;
 		}
 		$link = (string) get_permalink( $event_id );
@@ -536,7 +600,7 @@ final class Permalinks {
 		// Keep core's query arguments, such as the moderation preview, and the anchor.
 		$fragment = (string) wp_parse_url( $location, PHP_URL_FRAGMENT );
 		$query    = (string) wp_parse_url( $location, PHP_URL_QUERY );
-		$dated    = self::occurrence_url( $event_id, $day );
+		$dated    = self::occurrence_url( $event_id, $row->start_local );
 		if ( '' !== $query ) {
 			$dated = add_query_arg( wp_parse_args( $query ), $dated );
 		}
@@ -583,13 +647,28 @@ final class Permalinks {
 	}
 
 	/**
-	 * The shown date in the site's date format.
+	 * The shown date in the site's date format, with the time when the event
+	 * starts more than once that day.
 	 */
 	public static function current_date_label(): string {
 		if ( null === self::$current ) {
 			return '';
 		}
-		return Blocks::format_local( self::$current->start_local, (string) get_option( 'date_format' ) );
+		return self::date_label( (int) get_queried_object_id(), self::$current->start_local );
+	}
+
+	/**
+	 * A date of an event in the site's date format, with the time when the event
+	 * starts more than once that day.
+	 *
+	 * @param int    $event_id    Event post ID.
+	 * @param string $start_local Local start, Y-m-d H:i:s.
+	 */
+	public static function date_label( int $event_id, string $start_local ): string {
+		$format = (string) get_option( 'date_format' );
+		return isset( Occurrences::shared_days( $event_id )[ substr( $start_local, 0, 10 ) ] )
+			? Details::date_and_time_text( $start_local, $format )
+			: Blocks::format_local( $start_local, $format );
 	}
 
 	/**

@@ -61,12 +61,13 @@ function fullDate( local, allDay ) {
  *
  * @param {boolean} enabled Fetch at all: a one-off event has nothing to preview.
  * @param {Object}  request Preview request body.
- * @return {{dates: Object[], hasMore: boolean, isLoading: boolean, error: string, retry: () => void}} State.
+ * @return {{dates: Object[], hasMore: boolean, severalTimes: boolean, isLoading: boolean, error: string, retry: () => void}} State.
  */
 function usePreview( enabled, request ) {
 	const [ state, setState ] = useState( {
 		dates: [],
 		hasMore: false,
+		severalTimes: false,
 		isLoading: true,
 		error: '',
 	} );
@@ -95,6 +96,7 @@ function usePreview( enabled, request ) {
 					setState( {
 						dates: response.dates || [],
 						hasMore: !! response.has_more,
+						severalTimes: !! response.several_times,
 						isLoading: false,
 						error: '',
 					} );
@@ -105,6 +107,7 @@ function usePreview( enabled, request ) {
 					setState( {
 						dates: [],
 						hasMore: false,
+						severalTimes: false,
 						isLoading: false,
 						error:
 							error?.message ||
@@ -319,6 +322,14 @@ export default function DatesList( {
 					);
 				} ) }
 			</ul>
+			{ preview.severalTimes && (
+				<p className="datelark-repeat__note">
+					{ __(
+						'Some days have more than one time. Skipping a date or editing only that date changes the whole day, with all its times.',
+						'datelark'
+					) }
+				</p>
+			) }
 			{ hasRule && postId > 0 && ! isSaved && (
 				<p className="datelark-repeat__note">
 					{ __(
