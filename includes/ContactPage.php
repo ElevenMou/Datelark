@@ -16,7 +16,8 @@
  * same parts around the text (see Templates::add_details_to_content()).
  *
  * A page that says nothing, without text and without upcoming events, is kept
- * out of search engines and sitemaps until it does.
+ * out of search engines and sitemaps until it does. A text that is hidden from
+ * visitors (see HiddenText) counts as none.
  *
  * @package Datelark
  */
@@ -173,7 +174,7 @@ final class ContactPage {
 		if ( Templates::is_past_list() ) {
 			return ! self::has_events( $post_id, true );
 		}
-		return ! self::has_text( (string) get_post_field( 'post_content', $post_id ) ) && ! self::has_events( $post_id, false );
+		return ( HiddenText::is_hidden( $post_id ) || ! self::has_text( (string) get_post_field( 'post_content', $post_id ) ) ) && ! self::has_events( $post_id, false );
 	}
 
 	/**
@@ -189,13 +190,15 @@ final class ContactPage {
 		}
 		global $wpdb;
 		$busy = array_flip( Occurrences::upcoming_contacts( self::TYPES[ $post_type ] ) );
+		$mute = array_flip( HiddenText::ids() );
 		$skip = array();
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- sitemaps only.
 		$posts = (array) $wpdb->get_results( $wpdb->prepare( "SELECT ID, post_name, post_type, post_password, post_content FROM {$wpdb->posts} WHERE post_type = %s AND post_status = 'publish'", $post_type ) );
 		$taken = Permalinks::contact_base_taken( $post_type );
 		foreach ( $posts as $post ) {
-			$id = (int) $post->ID;
-			if ( '' !== $post->post_password || ( ! isset( $busy[ $id ] ) && ! self::has_text( (string) $post->post_content ) ) || ( $taken && ! self::has_page( $id ) ) ) {
+			$id    = (int) $post->ID;
+			$empty = ! isset( $busy[ $id ] ) && ( isset( $mute[ $id ] ) || ! self::has_text( (string) $post->post_content ) );
+			if ( '' !== $post->post_password || $empty || ( $taken && ! self::has_page( $id ) ) ) {
 				$skip[] = $id;
 			}
 		}

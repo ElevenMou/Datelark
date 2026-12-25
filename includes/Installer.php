@@ -17,7 +17,7 @@ final class Installer {
 	/**
 	 * Bump this whenever the schema in create_tables() changes.
 	 */
-	public const DB_VERSION = '3';
+	public const DB_VERSION = '4';
 
 	/**
 	 * Option that stores the installed schema version.
@@ -85,7 +85,8 @@ final class Installer {
 	 *
 	 * Version 2 adds all_day, and a unique key so the same event can never
 	 * hold the same local start twice. Version 3 adds the second table, the
-	 * organizers of each event (see OrganizerIndex).
+	 * organizers of each event (see OrganizerIndex). Version 4 has the same tables,
+	 * and marks texts that visitors never saw (see HiddenText).
 	 *
 	 * is_override is 1 on the rows of a one-date edit ("Edit only this date"),
 	 * and override_post_id then holds the series it was detached from.
@@ -141,6 +142,9 @@ final class Installer {
 		);
 		// Before the version is saved, so a request that stops halfway is made up for by the next.
 		OrganizerIndex::backfill();
+		if ( self::DB_VERSION !== $old_version ) {
+			HiddenText::mark_existing();
+		}
 
 		// Autoloaded: checked on every request.
 		update_option( self::DB_VERSION_OPTION, self::DB_VERSION, true );

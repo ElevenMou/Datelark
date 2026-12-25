@@ -6,7 +6,7 @@
  * position, locks saving until it is fixed; the server checks the same rules
  * again (Meta::validate_rest_contact()).
  */
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { registerPlugin } from '@wordpress/plugins';
 import {
 	PluginDocumentSettingPanel,
@@ -20,6 +20,7 @@ import {
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useEntityProp } from '@wordpress/core-data';
 import { useEffect, useState } from '@wordpress/element';
+import { store as noticesStore } from '@wordpress/notices';
 
 /**
  * Internal dependencies
@@ -33,6 +34,11 @@ import {
 import './style.scss';
 
 const LOCK = 'datelark-contact-details';
+const HIDDEN_NOTICE = 'datelark-hidden-text';
+
+function showTextLabel() {
+	return __( 'Show this text and picture on the page', 'datelark' );
+}
 
 /**
  * Title and fields of the panel for a post type. Keys match
@@ -239,6 +245,8 @@ function ContactPanel( {
 		postId
 	);
 	const { lockPostSaving, unlockPostSaving } = useDispatch( editorStore );
+	const { createWarningNotice, removeNotice } = useDispatch( noticesStore );
+	const isTextHidden = !! meta._datelark_hide_text;
 	// Kept here, as a closed panel drops its fields.
 	const [ position, setPosition ] = useState( null );
 	const wrongPosition = positionError(
@@ -259,6 +267,26 @@ function ContactPanel( {
 
 	// Never leave saving locked once the panel is gone.
 	useEffect( () => () => unlockPostSaving( LOCK ), [ unlockPostSaving ] );
+
+	// Above the text itself: this panel may be closed.
+	useEffect( () => {
+		if ( isTextHidden ) {
+			createWarningNotice(
+				sprintf(
+					/* translators: 1: name of a setting. 2: name of the panel it is in. */
+					__(
+						'Visitors do not see this text and picture. To show them, turn on “%1$s” under %2$s.',
+						'datelark'
+					),
+					showTextLabel(),
+					title
+				),
+				{ id: HIDDEN_NOTICE, isDismissible: false }
+			);
+		} else {
+			removeNotice( HIDDEN_NOTICE );
+		}
+	}, [ isTextHidden, title, createWarningNotice, removeNotice ] );
 
 	return (
 		<PluginDocumentSettingPanel
@@ -312,6 +340,18 @@ function ContactPanel( {
 						__nextHasNoMarginBottom
 					/>
 				) }
+				<ToggleControl
+					label={ showTextLabel() }
+					help={ __(
+						'The text and featured image in this editor. When off, only editors see them.',
+						'datelark'
+					) }
+					checked={ ! isTextHidden }
+					onChange={ ( next ) =>
+						setMeta( { ...meta, _datelark_hide_text: ! next } )
+					}
+					__nextHasNoMarginBottom
+				/>
 				{ hasPosition && (
 					<PositionControl
 						meta={ meta }

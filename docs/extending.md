@@ -152,6 +152,14 @@ An organizer's `_datelark_phone`, `_datelark_email` and
 `_datelark_show_contact` (boolean, show both to visitors) are in the REST API
 with `context=edit` only.
 
+The text and picture of a venue or organizer are hidden from visitors while its
+boolean meta `_datelark_hide_text` is on (`context=edit` only as well). The
+update turns it on for texts and pictures from before the pages existed.
+`Datelark\HiddenText::is_hidden( int $post_id ): bool` tells. The text is then
+empty in `get_the_content()`, excerpts, feeds and the public REST answers, and
+there is no `get_post_thumbnail_id()`. Code that prints `$post->post_content`
+itself has to ask first.
+
 ### Featured events
 
 An event marked "Featured event" has the boolean meta `_datelark_featured`

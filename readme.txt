@@ -143,12 +143,12 @@ Datelark's code is free software under the GPL. The Datelark name and logo are t
 
 = Unreleased =
 * New: every venue and organizer has a page of its own, at /venue/name/ and /organizer/name/, with its text and picture, its upcoming events and a link to its past ones. A venue page has the address, directions, map, phone and website; an organizer page has the website. Block themes get a "Venue" and an "Organizer" template; classic themes show the same in the page.
-* Please check: the text and picture you gave a venue or organizer in the editor are now public, on its page. They used to show nowhere.
+* Your notes stay private: a text or picture you gave a venue or organizer before this version is not on its page until you turn on "Show this text and picture on the page" in its editor. Texts and pictures copied from The Events Calendar show, as they did there, unless you changed them after the import. New venues and organizers show theirs.
 * New: on event pages, the names of the venue and the organizers link to their pages.
 * New: "Show phone and email to visitors" in the organizer editor. It is off for every organizer, also imported ones, until you turn it on.
 * New: old venue and organizer addresses from The Events Calendar lead to the copied venue or organizer, also after you rename it. They used to lead to the events list.
 * New: a venue or organizer page with no text and no upcoming events stays out of search engines and sitemaps. The event data for Google has the page address of the venue and organizers.
-* Changed: WordPress's public REST routes no longer give out the phone number and email address of organizers. Editors still get them.
+* Changed: WordPress's public REST routes no longer give out the phone number and email address of organizers, nor a text or picture that is not shown. Editors still get them.
 * A page of yours at one of the new addresses goes first, and while The Events Calendar is active its own venue and organizer pages stay as they are.
 
 = 1.9.0 =

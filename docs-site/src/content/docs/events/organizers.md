@@ -27,7 +27,7 @@ In the organizer editor, the **Organizer details** panel in the sidebar has:
 | **Email** | Must look like *name@example.com* |
 | **Website** | Must start with `https://` |
 
-The title is the organizer's name. The content area and featured image show on [the organizer's page](#the-organizers-page). Before version 1.10 they showed nowhere, so check them if you kept notes there.
+The title is the organizer's name. The content area and featured image show on [the organizer's page](#the-organizers-page). To keep them to yourself, turn off **Show this text and picture on the page** in the panel.
 
 ![The Organizer details panel in the organizer editor, with phone, email and website filled in](../../../assets/screens/organizer-details.png)
 
@@ -46,6 +46,8 @@ A draft or trashed organizer is not shown.
 Every published organizer has a page at `/organizer/organizer-name/` with its name, featured image, text and website, its upcoming events, and a **Past events** link when there are any. In a block theme you can change the layout in **Appearance > Editor > Templates > Organizer**.
 
 A page with no text and no upcoming events is kept out of search engines and your sitemap until it has one of them.
+
+A text or picture you gave an organizer before version 1.10 stays hidden until you turn on **Show this text and picture on the page** in the **Organizer details** panel. It works [as for venues](/docs/events/venues/#texts-from-before-version-110).
 
 ### Phone and email
 

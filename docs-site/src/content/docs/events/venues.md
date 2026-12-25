@@ -38,7 +38,7 @@ In the venue editor, open the sidebar's **Venue** tab and find the **Venue detai
 | **Website** | *https://citypark.example* (must start with `https://`) |
 | **Map position** (from 1.5) | *33.5931, -7.6203*, or a map link, see below |
 
-Fill in what you know and click **Save**. The title is the venue's name. The content area and featured image show on [the venue's page](#the-venues-page), not on event pages. Before version 1.10 they showed nowhere, so check them if you kept notes there.
+Fill in what you know and click **Save**. The title is the venue's name. The content area and featured image show on [the venue's page](#the-venues-page), not on event pages. To keep them to yourself, turn off **Show this text and picture on the page** in the panel.
 
 ![The Venue details panel in the venue editor, with address, phone and website filled in](../../../assets/screens/venue-details.png)
 
@@ -89,6 +89,18 @@ Events that are drafts, have a password or are hidden from lists do not show the
 In a block theme you can change the layout in **Appearance > Editor > Templates > Venue**. If a page of your site already has the same address, your page shows instead, and event pages do not link the name. See [Event pages and addresses](/docs/display/addresses/).
 
 A venue with no text and no upcoming events is kept out of search engines and your sitemap until it has one of them.
+
+### Texts from before version 1.10
+
+Before version 1.10, the text and featured image of a venue showed nowhere, so you may have kept notes there. The update does not publish them:
+
+- A venue that already had a text or picture keeps them hidden. Its page shows everything else. The editor says so at the top.
+- A venue copied from The Events Calendar shows its text and picture, as it did on your old site. If you changed them after the import, they are hidden too.
+- A venue you add from now on shows them.
+
+To show or hide them, open the venue, turn **Show this text and picture on the page** on or off in the **Venue details** panel, and click **Save**. While they are hidden, they are also left out of feeds, search results, the public REST API and what Yoast SEO, Rank Math and similar plugins tell search engines and social sites. A description you wrote yourself in Yoast SEO or Rank Math still shows. The image file itself stays in your media library, where anyone with its address can open it.
+
+A hidden text counts as no text for the rule above about search engines.
 
 Search engines get the venue's name and address in the event data, which Google needs to show an event in its results.
 

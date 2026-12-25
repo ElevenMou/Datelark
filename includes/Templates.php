@@ -188,7 +188,8 @@ final class Templates {
 	 * @param string $content Post content.
 	 */
 	public static function add_details_to_content( $content ) {
-		if ( get_the_ID() === self::$content_done_for || ! is_string( $content ) || ! self::inject() || is_feed() || ! is_singular( array( PostTypes::EVENT, PostTypes::VENUE, PostTypes::ORGANIZER ) ) || ! in_the_loop() || ! is_main_query() || get_the_ID() !== get_queried_object_id() ) {
+		// An excerpt is made from the content of any post, also of another one than this page's.
+		if ( doing_filter( 'get_the_excerpt' ) || get_the_ID() === self::$content_done_for || ! is_string( $content ) || ! self::inject() || is_feed() || ! is_singular( array( PostTypes::EVENT, PostTypes::VENUE, PostTypes::ORGANIZER ) ) || ! in_the_loop() || ! is_main_query() || get_the_ID() !== get_queried_object_id() ) {
 			return $content;
 		}
 		self::$content_done_for = (int) get_the_ID();

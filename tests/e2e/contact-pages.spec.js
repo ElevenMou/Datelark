@@ -237,6 +237,62 @@ test.describe( 'Venue and organizer pages', () => {
 		).toBeVisible();
 	} );
 
+	test( 'a text from before the update shows once the owner turns it on', async ( {
+		admin,
+		editor,
+		page,
+		requestUtils,
+	} ) => {
+		const setHidden = ( hidden ) =>
+			requestUtils.rest( {
+				method: 'POST',
+				path: `${ VENUES }/${ venue.id }`,
+				data: { meta: { _datelark_hide_text: hidden } },
+			} );
+		// As the upgrade leaves it.
+		await setHidden( true );
+		const response = await page.goto( venue.link );
+		expect( await response.text() ).not.toContain( 'built in 1902' );
+		await expect( page.locator( '.datelark-details' ) ).toContainText(
+			'4 Clay Lane, Limoges'
+		);
+
+		await admin.editPost( venue.id );
+		await expect(
+			editor.canvas.getByText( 'built in 1902' )
+		).toBeVisible();
+		const notice = page
+			.getByRole( 'region', { name: 'Editor content' } )
+			.getByText( 'Visitors do not see this text and picture.' );
+		await expect( notice ).toBeVisible();
+		await editor.openDocumentSettingsSidebar();
+		const show = page.getByRole( 'checkbox', {
+			name: 'Show this text and picture on the page',
+		} );
+		if ( ! ( await show.isVisible() ) ) {
+			await page.getByRole( 'button', { name: 'Venue details' } ).click();
+		}
+		await expect( show ).not.toBeChecked();
+		await show.check();
+		await expect( notice ).toBeHidden();
+		await page.evaluate( () =>
+			window.wp.data.dispatch( 'core/editor' ).savePost()
+		);
+		await expect
+			.poll( async () => {
+				const { meta } = await requestUtils.rest( {
+					path: `${ VENUES }/${ venue.id }`,
+					params: { context: 'edit' },
+				} );
+				return meta._datelark_hide_text;
+			} )
+			.toBe( false );
+		await page.goto( venue.link );
+		await expect( page.locator( 'main' ) ).toContainText(
+			'A pottery built in 1902.'
+		);
+	} );
+
 	for ( const theme of [ 'twentytwentyone', 'astra' ] ) {
 		test( `the classic theme ${ theme } shows the same`, async ( {
 			page,

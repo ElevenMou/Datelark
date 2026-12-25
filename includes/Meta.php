@@ -188,6 +188,7 @@ final class Meta {
 			),
 			'_datelark_lat'      => $number,
 			'_datelark_lng'      => $number,
+			HiddenText::META     => self::hide_text(),
 		);
 	}
 
@@ -225,6 +226,25 @@ final class Meta {
 				'type'         => 'boolean',
 				'default'      => false,
 				'show_in_rest' => $editors( 'boolean' ),
+			),
+			HiddenText::META       => self::hide_text(),
+		);
+	}
+
+	/**
+	 * The mark that keeps a text and picture from visitors. Only editors read it.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function hide_text(): array {
+		return array(
+			'type'         => 'boolean',
+			'default'      => false,
+			'show_in_rest' => array(
+				'schema' => array(
+					'type'    => 'boolean',
+					'context' => array( 'edit' ),
+				),
 			),
 		);
 	}

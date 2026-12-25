@@ -58,6 +58,7 @@ final class Plugin {
 		Hidden::hooks();
 		OrganizerIndex::hooks();
 		ContactPage::hooks();
+		HiddenText::hooks();
 		Permalinks::hooks();
 		Templates::hooks();
 		Bindings::hooks();
