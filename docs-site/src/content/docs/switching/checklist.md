@@ -50,5 +50,5 @@ Print this page or tick it off as you go.
 
 ## After
 
-- [ ] Tell your subscribers the new feed address if they subscribed to the old one: `yoursite.com/events/feed/datelark-ics/`.
+- [ ] People who subscribed to your old calendar keep getting your events by themselves. Give new subscribers the new address: `yoursite.com/events/feed/datelark-ics/`.
 - [ ] After a few weeks without problems, click **Keep the import** and delete The Events Calendar.

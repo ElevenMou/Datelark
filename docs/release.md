@@ -7,6 +7,7 @@ How a version goes from the `main` branch to a GitHub release and, once the plug
 1. Set the new version everywhere: the `Version:` line and `DATELARK_VERSION` in `datelark.php`, `Stable tag:` in `readme.txt`, `npm version x.y.z --no-git-tag-version`, and `"version"` in each `src/blocks/*/block.json`. `tests/php/VersionTest.php` fails if any of them disagree.
 2. Put the version's changes in `== Changelog ==` and `== Upgrade Notice ==` (300 characters at most) in `readme.txt`, and add the full list to `changelog.txt`. `readme.txt` holds the current version only, so it stays under the 10 KB WordPress.org asks for.
 3. If the screens changed, take new store screenshots: start the tests site (`npm run test:env`), then run `npm run screenshots`. It writes `.wordpress-org/screenshot-1.png` to `screenshot-5.png`.
+   The version on the website and on the first page of the user guide needs no step: the "Landing page" workflow takes it from `package.json`, and the Pro version from the newest entry under "Datelark Pro" in `docs-site/src/content/docs/reference/changelog.md`. The guides in `site/` say only when they were last checked. Change that date after you compare their facts with the new version.
 4. Build the zip from a clean folder, so no old files slip in:
 
    ```

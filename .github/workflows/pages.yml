@@ -9,6 +9,8 @@ on:
     paths:
       - 'site/**'
       - 'docs-site/**'
+      - 'package.json'
+      - 'bin/stamp-site-version.mjs'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -38,6 +40,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: docs-site/package-lock.json
+      - name: Write the current version into the landing page
+        run: node bin/stamp-site-version.mjs
       - name: Build the docs into site/docs
         working-directory: docs-site
         run: |
