@@ -3,6 +3,11 @@ Datelark changelog
 
 Every version, newest first. readme.txt holds the current version only.
 
+= 1.11.1 =
+* Better: an AI agent that helps with the switch gets up to three events with their old and new address, so you can compare them. One of them repeats, if there is one.
+* Better: agents are told to name the event when its text tries to give them instructions.
+* Changed: in the answers of the abilities, repeating events are now "repeating_events" and the pages that group events are always "event_series". Both were called "series" in places.
+
 = 1.11.0 =
 * New: AI agents can move a calendar to Datelark. Five abilities, for WordPress's Abilities API, check The Events Calendar with a dry run, import it, import a CSV or .ics file, undo an import, and draft the calendar page. They use the same importer as the Import screen.
 * An agent reaches them through WP-CLI ("wp ability run"), or through an MCP plugin such as MCP Adapter that you install yourself. Datelark opens no connection and contacts no service.

@@ -7,6 +7,10 @@ sidebar:
 
 ## Datelark (free)
 
+### 1.11.1
+
+- **Better:** the [switch with an AI agent](/docs/switching/ai-agent/) gives you a few old and new event links to compare, and its counts no longer mix up repeating events and event series.
+
 ### 1.11.0
 
 - **New:** an AI agent such as Claude or ChatGPT can [do the switch from The Events Calendar with you](/docs/switching/ai-agent/), or add the events of a CSV or `.ics` file. It uses the same importer, with a dry run first and an undo.

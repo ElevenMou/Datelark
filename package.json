@@ -1,6 +1,6 @@
 {
 	"name": "datelark",
-	"version": "1.11.0",
+	"version": "1.11.1",
 	"private": true,
 	"description": "A light, block-editor-first events calendar for WordPress.",
 	"author": "Moussa Saidi",

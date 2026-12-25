@@ -5,7 +5,7 @@ Tags: events, calendar, event calendar, recurring events, ical
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.11.0
+Stable tag: 1.11.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -141,6 +141,9 @@ Datelark's code is free software under the GPL. The Datelark name and logo are t
 
 == Changelog ==
 
+= 1.11.1 =
+* Better: when an AI agent helps you switch, it gives you a few old and new event links to compare, and its counts are clearer.
+
 = 1.11.0 =
 * New: an AI agent such as Claude or ChatGPT can do the switch from The Events Calendar with you, or add the events of a CSV or .ics file. Dry run first, and an undo.
 * It works through WP-CLI, or through an MCP plugin you install yourself. Datelark opens no connection and contacts no service. Only administrators can run it.
@@ -149,5 +152,5 @@ Older versions and changes for developers are in changelog.txt.
 
 == Upgrade Notice ==
 
-= 1.11.0 =
-An AI agent can now help you switch from The Events Calendar. Nothing changes if you do not use one.
+= 1.11.1 =
+Small improvements for switching from The Events Calendar with an AI agent. Nothing changes if you do not use one.
