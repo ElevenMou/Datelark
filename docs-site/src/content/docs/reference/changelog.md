@@ -7,6 +7,11 @@ sidebar:
 
 ## Datelark (free)
 
+### 1.11.0
+
+- **New:** an AI agent such as Claude or ChatGPT can [do the switch from The Events Calendar with you](/docs/switching/ai-agent/), or add the events of a CSV or `.ics` file. It uses the same importer, with a dry run first and an undo.
+- Only administrators can let an agent do this, and Datelark opens no connection by itself.
+
 ### 1.10.0
 
 - **New:** every [venue](/docs/events/venues/#the-venues-page) and [organizer](/docs/events/organizers/#the-organizers-page) has a page of its own, with its text and picture, its upcoming events and a link to its past ones. Event pages link to them.

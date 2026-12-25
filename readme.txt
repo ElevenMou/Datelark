@@ -5,7 +5,7 @@ Tags: events, calendar, event calendar, recurring events, ical
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.10.0
+Stable tag: 1.11.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -141,16 +141,13 @@ Datelark's code is free software under the GPL. The Datelark name and logo are t
 
 == Changelog ==
 
-= 1.10.0 =
-* New: a page for every venue and organizer, with its text, picture, upcoming and past events. Event pages link to them.
-* Texts and pictures you gave them before this version stay hidden until you turn on "Show this text and picture on the page" in their editor. Unchanged copies from The Events Calendar show theirs.
-* New: "Show phone and email to visitors" for each organizer, off by default.
-* New: their old addresses from The Events Calendar lead to the copies.
-* Changed: public REST routes no longer give out organizers' phone numbers and email addresses.
+= 1.11.0 =
+* New: an AI agent such as Claude or ChatGPT can do the switch from The Events Calendar with you, or add the events of a CSV or .ics file. Dry run first, and an undo.
+* It works through WP-CLI, or through an MCP plugin you install yourself. Datelark opens no connection and contacts no service. Only administrators can run it.
 
 Older versions and changes for developers are in changelog.txt.
 
 == Upgrade Notice ==
 
-= 1.10.0 =
-Venues and organizers get their own pages. Texts and pictures you gave them before stay hidden until you turn them on. If you use a page cache, empty it.
+= 1.11.0 =
+An AI agent can now help you switch from The Events Calendar. Nothing changes if you do not use one.
