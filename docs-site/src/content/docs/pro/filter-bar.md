@@ -2,7 +2,7 @@
 title: "Filter bar"
 description: "Let visitors search and filter every calendar and list on a page by words, category, series, venue, day, time, dates and custom fields."
 sidebar:
-  order: 5
+  order: 6
 ---
 
 The **Event Filter Bar** block puts a filter form above your calendars and lists. One filter bar filters **every** Datelark calendar and list on the same page: month, list, day, summary, week, photo and upcoming events.

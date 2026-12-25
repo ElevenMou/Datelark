@@ -82,10 +82,14 @@ Event Date and Time, Event Date, Event Time, Event Venue, Event Venue Address, E
 
 | Setting | Values | Default |
 | --- | --- | --- |
+| Layout | By the hour, List | By the hour for new blocks, List for older ones |
 | Week starts on | Site setting, Sunday, Monday, Saturday | Site setting |
 | Show events that have ended | On / Off | On |
 | Show category colors | On / Off | On |
+| Show subscribe links | On / Off | On for new blocks, off for older ones |
 | Categories | Any; none = all | All |
+
+Details: [Week view](/docs/pro/week-view/).
 
 ### Event Photos
 
@@ -93,9 +97,35 @@ Event Date and Time, Event Date, Event Time, Event Venue, Event Venue Address, E
 | --- | --- | --- |
 | Events per page | Number | 9 |
 | Columns | Number (wide screens) | 3 |
+| Pictures | Fill the frame, Show the whole picture | Fill the frame |
 | Show venue | On / Off | On |
 | Show category colors | On / Off | On |
+| Show subscribe links | On / Off | On for new blocks, off for older ones |
 | Categories | Any; none = all | All |
+
+Details: [Photo view](/docs/pro/photo-view/).
+
+### Week and Photo views in the Event Calendar block
+
+Pro adds this panel to the settings of the free **Event Calendar (Month)** block.
+
+| Setting | Values | Default |
+| --- | --- | --- |
+| Week | List, By the hour | List |
+| Photo | Fill the frame, Show the whole picture | Fill the frame |
+
+### Related Events
+
+| Setting | Values | Default |
+| --- | --- | --- |
+| Heading | Text; empty = none | Related events |
+| Number of events | 1 to 6 | 3 |
+| Show pictures | On / Off | On |
+| Same category | On / Off | On |
+| Same series | On / Off (needs Datelark 1.9) | On |
+| Same venue | On / Off | On |
+
+Details: [Related events](/docs/pro/related-events/).
 
 ### Event Filter Bar
 
