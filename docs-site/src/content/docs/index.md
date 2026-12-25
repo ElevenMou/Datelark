@@ -20,7 +20,7 @@ Datelark is an events calendar for WordPress, made for the block editor. These p
 | Showing events | The calendar and list blocks, event pages, patterns, templates and design |
 | Calendar apps | "Add to calendar" buttons and subscribe feeds for Google, Apple and Outlook |
 | Switching from The Events Calendar | The importer, step by step, and what happens to old addresses |
-| Datelark Pro | Week and photo views, filter bar, custom fields, the event submission form, your license |
+| Datelark Pro | Week and photo views, related events, filter bar, custom fields, the event submission form, your license |
 | Search engines, privacy and speed | Google event data, what Datelark stores, why it stays light |
 | Help | Fixes for common problems, questions and answers, how to get support |
 | Reference | Every block setting, every address, the command line tools, the changelog |

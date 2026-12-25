@@ -2,7 +2,7 @@
 title: "Custom fields"
 description: "Add your own event fields, show them on event pages, use them in blocks and in the filter bar."
 sidebar:
-  order: 6
+  order: 7
 ---
 
 Custom fields add your own details to events: an age range, a dress code, a language, the speaker's name. They show in the event editor, on event pages, in block bindings and in the filter bar.

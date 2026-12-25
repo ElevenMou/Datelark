@@ -2,7 +2,7 @@
 title: "Submit Event form"
 description: "Let visitors send you events from a form on your site, review them, and publish the good ones."
 sidebar:
-  order: 7
+  order: 8
 ---
 
 The **Submit Event Form** block lets visitors suggest events. Every event sent waits as **pending** until you review and publish it. Nothing appears on your site on its own.
