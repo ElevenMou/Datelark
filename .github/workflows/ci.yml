@@ -72,6 +72,9 @@ jobs:
       - name: Check internal links
         run: node docs-site/bin/check-links.mjs docs-site/dist
 
+      - name: Check that the landing page can take the version
+        run: node bin/stamp-site-version.mjs
+
   js-tests:
     name: JS tests
     runs-on: ubuntu-latest

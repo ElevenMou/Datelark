@@ -354,6 +354,15 @@ p {
 	max-width: 28rem;
 }
 
+.hero-switch {
+	max-width: 30rem;
+	font: 650 clamp(1.2rem, 1rem + 0.8vw, 1.5rem)/1.3 var(--display);
+}
+
+.hero-switch a {
+	color: var(--navy);
+}
+
 .lark {
 	position: relative;
 	z-index: 1;
@@ -531,7 +540,7 @@ p {
 
 /* Importing a file. Two white sections in a row share one gap. */
 
-.changes,
+.pages,
 .files {
 	padding-top: 0;
 }
@@ -886,7 +895,7 @@ p {
 	}
 
 	.extras {
-		grid-template-columns: repeat(3, minmax(0, 1fr));
+		grid-template-columns: repeat(4, minmax(0, 1fr));
 	}
 }
 
