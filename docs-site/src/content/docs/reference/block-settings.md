@@ -82,11 +82,11 @@ Event Date and Time, Event Date, Event Time, Event Venue, Event Venue Address, E
 
 | Setting | Values | Default |
 | --- | --- | --- |
-| Layout | By the hour, List | By the hour for new blocks, List for older ones |
+| Layout (from Pro 1.2) | By the hour, List | By the hour for new blocks, List for older ones |
 | Week starts on | Site setting, Sunday, Monday, Saturday | Site setting |
 | Show events that have ended | On / Off | On |
 | Show category colors | On / Off | On |
-| Show subscribe links | On / Off | On for new blocks, off for older ones |
+| Show subscribe links (from Pro 1.2) | On / Off | On for new blocks, off for older ones |
 | Categories | Any; none = all | All |
 
 Details: [Week view](/docs/pro/week-view/).
@@ -97,15 +97,15 @@ Details: [Week view](/docs/pro/week-view/).
 | --- | --- | --- |
 | Events per page | Number | 9 |
 | Columns | Number (wide screens) | 3 |
-| Pictures | Fill the frame, Show the whole picture | Fill the frame |
+| Pictures (from Pro 1.2) | Fill the frame, Show the whole picture | Fill the frame |
 | Show venue | On / Off | On |
 | Show category colors | On / Off | On |
-| Show subscribe links | On / Off | On for new blocks, off for older ones |
+| Show subscribe links (from Pro 1.2) | On / Off | On for new blocks, off for older ones |
 | Categories | Any; none = all | All |
 
 Details: [Photo view](/docs/pro/photo-view/).
 
-### Week and Photo views in the Event Calendar block
+### Week and Photo views in the Event Calendar block (from Pro 1.2)
 
 Pro adds this panel to the settings of the free **Event Calendar (Month)** block.
 
@@ -114,7 +114,7 @@ Pro adds this panel to the settings of the free **Event Calendar (Month)** block
 | Week | List, By the hour | List |
 | Photo | Fill the frame, Show the whole picture | Fill the frame |
 
-### Related Events
+### Related Events (from Pro 1.2)
 
 | Setting | Values | Default |
 | --- | --- | --- |

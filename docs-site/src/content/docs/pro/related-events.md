@@ -5,7 +5,7 @@ sidebar:
   order: 5
 ---
 
-The **Related Events** block shows visitors of one event a few others they may like. It picks them for you and shows them as cards, like the [photo view](/docs/pro/photo-view/).
+The **Related Events** block shows visitors of one event a few others they may like. It picks them for you and shows them as cards, like the [photo view](/docs/pro/photo-view/). New in Pro 1.2.
 
 ## Add it
 

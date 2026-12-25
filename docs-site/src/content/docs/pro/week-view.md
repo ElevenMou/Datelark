@@ -13,7 +13,7 @@ The week view shows seven days side by side. Events sit at their hour, or one be
 
 **As its own block.** Add the **Event Calendar (Week)** block (search *week* in the inserter). It shows the current week with **previous week** and **next week** buttons.
 
-**In the Event Calendar switch.** With Pro active, every [Event Calendar (Month)](/docs/display/calendar-block/) block gets **Week** and **Photo** buttons in its view switch, next to Month, List, Day and Summary. The Week view opens on the current week. To choose how it looks there, select the Event Calendar block and open **Week and Photo views** in its settings.
+**In the Event Calendar switch.** With Pro active, every [Event Calendar (Month)](/docs/display/calendar-block/) block gets **Week** and **Photo** buttons in its view switch, next to Month, List, Day and Summary. The Week view opens on the current week. To choose how it looks there, select the Event Calendar block and open **Week and Photo views** in its settings (from Pro 1.2).
 
 ## Settings of the Week block
 
@@ -21,16 +21,18 @@ Under **Calendar settings**:
 
 | Setting | What it does | Default |
 | --- | --- | --- |
-| **Layout** | **By the hour** or **List** | By the hour for new blocks, List for older ones |
+| **Layout** (from Pro 1.2) | **By the hour** or **List** | By the hour for new blocks, List for older ones |
 | **Week starts on** | Site setting, Sunday, Monday or Saturday | Site setting |
 | **Show events that have ended** | Off hides events that are over | On |
 | **Show category colors** | Colored bars from category colors | On |
-| **Show subscribe links** | A menu to follow the calendar, see [below](#subscribe-links) | On for new blocks, off for older ones |
+| **Show subscribe links** (from Pro 1.2) | A menu to follow the calendar, see [below](#subscribe-links) | On for new blocks, off for older ones |
 | **Categories** | Show only these categories | All |
 
 In the Event Calendar switch the week is a list until you change **Week** under **Week and Photo views**.
 
 ## By the hour
+
+New in Pro 1.2.
 
 - The day runs from 8:00 to 18:00, and longer when an event starts earlier or ends later.
 - All-day events and events over several days are in rows at the top.
@@ -44,9 +46,11 @@ Your site's **Time Format** (**Settings > General**) decides between a 12-hour a
 
 ## Subscribe links
 
+New in Pro 1.2.
+
 With **Show subscribe links** on, a **Subscribe to calendar** menu sits below the week: Google Calendar, Apple Calendar, Outlook and the [feed address](/docs/calendar-apps/subscribe-feeds/). With one category chosen under **Categories**, the links follow that category. Otherwise they follow all your events.
 
-Blocks you add have it on. Blocks from before this setting have it off until you turn it on. In the Event Calendar switch, that block's own **Show subscribe links** setting decides, so there is only ever one menu.
+Blocks you add have it on. Blocks you added before Pro 1.2 have it off until you turn it on. In the Event Calendar switch, that block's own **Show subscribe links** setting decides, so there is only ever one menu.
 
 ## What it shows
 

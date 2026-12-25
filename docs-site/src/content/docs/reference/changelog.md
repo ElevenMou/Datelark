@@ -152,13 +152,15 @@ First public release: events, venues, organizers and categories; repeating event
 
 ## Datelark Pro
 
-### Unreleased
+### 1.2.0
 
 - **New:** the [week by the hour](/docs/pro/week-view/#by-the-hour), with events at their time and overlapping ones side by side. New Week blocks start this way. Blocks you already have stay a list until you change **Layout**.
 - **New:** the [Related Events](/docs/pro/related-events/) block, with upcoming events that share a category, an event series or a venue with the event on the page.
 - **New:** [**Show the whole picture**](/docs/pro/photo-view/#posters-and-other-tall-pictures) in the Event Photos settings, for posters that must not be cropped.
-- **New:** subscribe links below the Week and Photo views. On in new blocks, off in the ones you already have. In the Event Calendar switch they follow that block's own setting, so its Week and Photo views show them now too.
+- **New:** subscribe links below the Week and Photo views. On in new blocks, off in the ones you already have. In the Event Calendar switch they follow that block's own setting, so **its Week and Photo views show them now too**. To hide them, turn off **Show subscribe links** in the Event Calendar block.
 - **New:** a **Week and Photo views** panel in the settings of the Event Calendar block.
+
+If you use a page cache, empty it after the update.
 
 ### 1.1.0
 
