@@ -39,6 +39,7 @@ const scripts = withEntries( scriptConfig, {
 	'admin/category-color': './src/admin/category-color.js',
 	'admin/importer': './src/admin/importer/index.js',
 	'admin/file-importer': './src/admin/file-importer/index.js',
+	'styles/calendar-open': './src/blocks/month-calendar/open.scss',
 } );
 
 // Script modules are built only with --experimental-modules.

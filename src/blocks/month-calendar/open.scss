@@ -1,0 +1,196 @@
+// The open layout, loaded only with a calendar that has it
+// (Blocks::OPEN_STYLE). Colors and fonts come from the theme here too.
+$line: 1px solid color-mix(in srgb, currentcolor 20%, transparent);
+
+.datelark-month.is-layout-open {
+
+	// The search and the views.
+	.datelark-month__bar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0 1.5em;
+		margin-block-end: 1.75em;
+		padding: 0.6em 1em;
+		background: color-mix(in srgb, currentcolor 5%, transparent);
+		border: $line;
+	}
+
+	.datelark-search {
+		flex: 1 1 20em;
+		min-width: 0;
+		margin: 0;
+
+		label {
+			flex-basis: auto;
+		}
+
+		input {
+			box-sizing: border-box;
+			flex: 1 1 8em;
+			padding: 0.5em;
+		}
+
+		button {
+			padding-inline: 1.25em;
+		}
+	}
+
+	.datelark-month__views {
+		flex: 0 1 auto;
+		gap: 0 1.25em;
+		justify-content: start;
+
+		a {
+			padding-block: 0.6em;
+			border-block-end: 2px solid transparent;
+			text-decoration: none;
+
+			&:hover,
+			&[aria-current] {
+				border-color: currentcolor;
+			}
+		}
+	}
+
+	// Arrows, Today and the title.
+	.datelark-month__header {
+		gap: 0.5em;
+		margin-block-end: 1.5em;
+	}
+
+	.datelark-month__title {
+		flex: 1 1 auto;
+		margin-inline-start: 0.35em;
+		font-size: 1.6em;
+		text-align: start;
+	}
+
+	.datelark-month__today {
+		padding: 0.4em 0.9em;
+		border: $line;
+		border-radius: 3px;
+		font-size: 0.85em;
+		text-decoration: none;
+
+		&[aria-disabled="true"] {
+			opacity: 0.6;
+			cursor: default;
+		}
+	}
+
+	.datelark-goto {
+		font-size: 0.85em;
+
+		label {
+			flex-basis: auto;
+		}
+
+		input {
+			flex: 0 1 auto;
+		}
+
+		button {
+			padding: 0.4em 0.9em;
+		}
+	}
+
+	// The list: a heading for each month, and the days in a column of their own.
+	.datelark-month__list-month {
+		display: flex;
+		align-items: center;
+		gap: 1.25em;
+		margin: 2em 0 1.75em;
+		font-size: 1em;
+
+		&::after {
+			content: "";
+			flex: 1;
+			border-block-start: $line;
+		}
+	}
+
+	.has-details .datelark-month__list-day {
+		display: flex;
+		gap: 1.5em;
+		margin-block-end: 2.75em;
+	}
+
+	.has-details .datelark-month__list-events {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.has-details .datelark-day__event {
+		gap: 1em 2.5em;
+		padding-block: 0;
+		border-block-end: 0;
+
+		+ .datelark-day__event {
+			margin-block-start: 2.75em;
+		}
+	}
+
+	.has-details .datelark-day__when {
+		font-weight: 400;
+	}
+
+	.has-details .datelark-day__title {
+		margin-block: 0.15em 0.4em;
+		font-size: 1.4em;
+		line-height: 1.3;
+
+		a:not(:hover, :focus-visible) {
+			text-decoration: none;
+		}
+	}
+
+	.has-details .datelark-day__excerpt {
+		margin-block-start: 0.9em;
+	}
+
+	// At the end of the line, so all texts start at the same place.
+	.has-details .datelark-day__image {
+		order: 1;
+		flex-basis: min(34%, 360px);
+
+		// The whole photo, and a tall one no taller than a square.
+		img {
+			max-height: 360px;
+			object-fit: contain;
+			object-position: top;
+		}
+	}
+
+	@container (max-width: 600px) {
+
+		.datelark-search,
+		.datelark-search label {
+			flex-basis: 100%;
+		}
+
+		.datelark-month__title {
+			flex-basis: 100%;
+			margin-inline-start: 0;
+			font-size: 1.4em;
+		}
+
+		.datelark-goto {
+			flex-basis: 100%;
+		}
+
+		.has-details .datelark-month__list-day {
+			gap: 0.75em;
+		}
+
+		// The photo above the text.
+		.has-details .datelark-day__event {
+			flex-wrap: wrap;
+		}
+
+		.has-details .datelark-day__image {
+			order: -1;
+			flex-basis: 100%;
+		}
+	}
+}

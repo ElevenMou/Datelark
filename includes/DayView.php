@@ -120,7 +120,15 @@ final class DayView {
 		$out = '<li class="' . esc_attr( implode( ' ', $classes ) ) . '"' . $style . '>';
 		if ( $thumb ) {
 			$out .= '<a class="datelark-day__image" href="' . esc_url( $link ) . '" tabindex="-1" aria-hidden="true">'
-				. wp_get_attachment_image( $thumb, $in_list ? 'medium' : 'thumbnail', false, array( 'alt' => '' ) ) . '</a>';
+				. wp_get_attachment_image(
+					$thumb,
+					$in_list ? 'medium' : 'thumbnail',
+					false,
+					$in_list ? array(
+						'alt'   => '',
+						'sizes' => '(max-width: 700px) 90vw, 360px',
+					) : array( 'alt' => '' )
+				) . '</a>';
 		}
 		$out   .= '<div class="datelark-day__text">'
 			. '<span class="datelark-day__when">' . esc_html( $in_list ? MonthView::when( $entry ) : self::when( $entry ) ) . '</span> '
@@ -141,14 +149,16 @@ final class DayView {
 			$address = $in_list ? Fields::venue_address( $venue_id ) : '';
 			$out    .= ' <span class="datelark-day__venue">' . esc_html( implode( ', ', array_filter( array( $venue, $address ), 'strlen' ) ) ) . '</span>';
 		}
-		$names = self::category_names( $event_id );
+		// A list has the names only where a color needs explaining.
+		$names = $in_list && '' === $color ? '' : self::category_names( $event_id );
 		if ( '' !== $names ) {
 			$out .= ' <span class="datelark-day__cats">' . esc_html( $names ) . '</span>';
 		}
 		if ( $open ) {
+			$words   = $in_list ? 45 : 30;
 			$excerpt = has_excerpt( $event_id )
-				? wp_trim_words( trim( html_entity_decode( wp_strip_all_tags( (string) get_post_field( 'post_excerpt', $event_id ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ), 30 )
-				: Details::opening_text( $event_id );
+				? wp_trim_words( trim( html_entity_decode( wp_strip_all_tags( (string) get_post_field( 'post_excerpt', $event_id ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ), $words )
+				: Details::opening_text( $event_id, $words );
 			if ( '' !== $excerpt ) {
 				$out .= '<p class="datelark-day__excerpt">' . esc_html( $excerpt ) . '</p>';
 			}

@@ -142,7 +142,7 @@ Datelark's code is free software under the GPL. The Datelark name and logo are t
 == Changelog ==
 
 = 1.12.0 =
-* New: photos, short texts and addresses in the List view. Older calendars: turn it on in the block.
+* New: an open layout, with photos and short texts in the List view. Older calendars: choose it in the block.
 * Better: when an AI agent helps you switch, it gives you a few old and new event links to compare.
 * Better: the page made after a switch is wide and opens in your old calendar's view.
 
@@ -155,4 +155,4 @@ Older versions and changes for developers are in changelog.txt.
 == Upgrade Notice ==
 
 = 1.12.0 =
-Photos and short texts in the List view. Calendars you already have stay as they are.
+An open layout with photos in the List view. Calendars you already have stay as they are.

@@ -8,6 +8,7 @@
 
 namespace Datelark\Tests;
 
+use Datelark\Blocks;
 use Datelark\Clock;
 use Datelark\Month;
 use Datelark\MonthView;
@@ -479,7 +480,7 @@ class NextEventsTest extends TestCase {
 		$variation = \WP_Block_Type_Registry::get_instance()->get_registered( 'datelark/month-calendar' )->variations[0];
 		$this->assertTrue( $variation['isDefault'] );
 		$this->assertSame( 'upcoming', $variation['attributes']['listShows'] );
-		$this->assertTrue( $variation['attributes']['listDetails'] );
+		$this->assertSame( 'open', $variation['attributes']['layout'] );
 	}
 
 	/**
@@ -530,8 +531,8 @@ class NextEventsTest extends TestCase {
 		$plain = $this->render( array( 'listShows' => $shows ) );
 		$html  = $this->render(
 			array(
-				'listShows'   => $shows,
-				'listDetails' => true,
+				'listShows' => $shows,
+				'layout'    => 'open',
 			)
 		);
 
@@ -549,7 +550,7 @@ class NextEventsTest extends TestCase {
 
 	public function test_details_name_both_days_of_a_long_event(): void {
 		$this->event( 'Exhibition', '2027-12-01 09:00:00', '2027-12-20 17:00:00' );
-		$html = $this->render( array( 'listDetails' => true ) );
+		$html = $this->render( array( 'layout' => 'open' ) );
 		$this->assertStringContainsString( '1 December 9:00 am to 20 December 5:00 pm', $html );
 		$this->assertStringNotContainsString( 'has-image', $html );
 	}
@@ -559,17 +560,94 @@ class NextEventsTest extends TestCase {
 		$html = $this->render(
 			array(
 				'defaultView' => 'month',
-				'listDetails' => true,
+				'layout'      => 'open',
 			)
 		);
 		$this->assertStringNotContainsString( 'has-details', $html );
 		$this->assertStringNotContainsString( 'candlelight', $html );
 	}
 
+	public function test_the_open_list_has_month_headings_and_date_columns(): void {
+		$this->event( 'Tonight', '2027-12-10 20:00:00', '2027-12-10 21:00:00' );
+		$this->event( 'Tomorrow', '2027-12-11 20:00:00', '2027-12-11 21:00:00' );
+		$this->event( 'New year', '2028-01-01 10:00:00', '2028-01-01 11:00:00' );
+		$html = $this->render( array( 'layout' => 'open' ) );
+
+		preg_match_all( '#<h3 class="datelark-month__list-month">(.*?)</h3>#', $html, $months );
+		$this->assertSame( array( 'December 2027', 'January 2028' ), $months[1] );
+		$this->assertSame( 3, substr_count( $html, '<h4 class="datelark-summary__date"' ) );
+		$this->assertStringContainsString( '<span class="datelark-sr">Saturday 1 January 2028</span>', $html );
+		$this->assertSame( substr_count( $html, '<ul' ), substr_count( $html, '</ul>' ) );
+
+		// One month needs no heading: the calendar's title has it.
+		$month = $this->render(
+			array(
+				'layout'    => 'open',
+				'listShows' => 'month',
+			)
+		);
+		$this->assertStringNotContainsString( 'datelark-month__list-month', $month );
+		$this->assertSame( 2, substr_count( $month, '<h3 class="datelark-summary__date"' ) );
+	}
+
+	public function test_the_open_layout_has_a_bar_and_its_stylesheet(): void {
+		$this->days( '2027-12-28', 7 );
+		wp_dequeue_style( Blocks::OPEN_STYLE );
+		$compact = $this->render();
+		$this->assertStringNotContainsString( 'is-layout-open', $compact );
+		$this->assertStringNotContainsString( 'datelark-month__bar', $compact );
+		$this->assertStringNotContainsString( 'datelark-month__today', $compact );
+		$this->assertFalse( wp_style_is( Blocks::OPEN_STYLE ) );
+
+		$open = $this->render( array( 'layout' => 'open' ) );
+		$this->assertStringContainsString( 'is-layout-open', $open );
+		$this->assertMatchesRegularExpression( '#datelark-month__bar"><form class="datelark-search".*?</form><nav class="datelark-month__views"#s', $open );
+		$this->assertTrue( wp_style_is( Blocks::OPEN_STYLE ) );
+
+		$plain = $this->render(
+			array(
+				'layout'     => 'open',
+				'showSearch' => false,
+				'views'      => array( 'list' ),
+			)
+		);
+		$this->assertStringNotContainsString( 'datelark-month__bar', $plain );
+	}
+
+	public function test_today_leads_back_in_every_view(): void {
+		$this->days( '2027-12-28', 7 );
+		$open = array( 'layout' => 'open' );
+		$this->render( $open );
+		$this->assertNull( $this->state()['today'] );
+		$this->assertSame( 'true', $this->state()['todayOff'] );
+
+		foreach (
+			array(
+				'/calendar/'                         => array( 'datelark_day_cal' => '2027-12-30' ),
+				'/calendar/?datelark_view_cal=month' => array(
+					'datelark_view_cal'  => 'month',
+					'datelark_month_cal' => '2028-01',
+				),
+				'/calendar/?datelark_view_cal=day'   => array(
+					'datelark_view_cal' => 'day',
+					'datelark_day_cal'  => '2027-12-30',
+				),
+			) as $url => $args
+		) {
+			$this->visit( $args );
+			$this->render( $open );
+			$this->assertSame( $url, $this->state()['today'] );
+			$this->assertNull( $this->state()['todayOff'] );
+		}
+
+		$this->visit( array() );
+		$this->assertStringNotContainsString( 'datelark-month__today', $this->render( $open + array( 'startDate' => '2027-12-29' ) ) );
+	}
+
 	public function test_the_shortcode_turns_details_on(): void {
 		$this->detailed_event();
 		$this->assertStringNotContainsString( 'candlelight', do_shortcode( '[datelark_calendar view="list" list="upcoming"]' ) );
-		$this->assertStringContainsString( 'candlelight', do_shortcode( '[datelark_calendar view="list" list="upcoming" list_details="yes"]' ) );
+		$this->assertStringContainsString( 'candlelight', do_shortcode( '[datelark_calendar view="list" list="upcoming" layout="open"]' ) );
 	}
 
 	public function test_empty_list_says_so(): void {

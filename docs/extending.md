@@ -255,10 +255,13 @@ day it starts on from the day argument, and its page from
 (`Month::page_arg()`), up to `Blocks::MAX_LIST_PAGES`. An address with only a
 month starts the list on that month's first day.
 
-From 1.12, the block's `listDetails` attribute adds photos, short texts and
-addresses to the List view. It is `false` by default, and the default variation
-sets it to `true`. Its events then have the Day view's markup and classes
-(`datelark-day__event`), inside `.datelark-month__list.has-details`.
+From 1.12, the block's `layout` attribute is `compact`, the default, or `open`,
+which the default variation sets. An open calendar has the class
+`is-layout-open`, a `.datelark-month__bar` with the search and the views, and a
+`.datelark-month__today` link. Its List view has the class `has-details`, month
+headings (`.datelark-month__list-month`), and events with the Day view's markup
+(`datelark-day__event`). Its stylesheet, `datelark-calendar-open`
+(`Blocks::OPEN_STYLE`), loads only with such a calendar.
 
 ```php
 add_filter( 'datelark_calendar_views', function ( array $views, array $context ) {

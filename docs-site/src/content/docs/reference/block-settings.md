@@ -14,10 +14,10 @@ The two [shortcodes](/docs/display/shortcodes/) offer most of these settings too
 | Setting | Values | Default |
 | --- | --- | --- |
 | Views to show | Month, List, Day, Summary (tick any) | All |
+| Layout (from 1.12) | Open, Compact | Open for new blocks, Compact for older ones |
 | Default view | Month, List, Day, Summary | Month |
 | List shows (from 1.8) | The next events, One month | The next events for new blocks, One month for older ones |
 | Events per list page (from 1.8) | 1 to 50 (when the list shows the next events) | 10 |
-| Show photos and texts in the list (from 1.12) | On / Off | On for new blocks, Off for older ones |
 | Week starts on | Site setting, Sunday, Monday, Saturday | Site setting |
 | Events shown per day | 1 to 10 | 3 |
 | Show events that have ended | On / Off | On |

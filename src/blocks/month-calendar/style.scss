@@ -300,19 +300,6 @@
 		}
 	}
 
-	// At the end of the line in a list, so all texts start at the same place.
-	.has-details .datelark-day__image {
-		order: 1;
-		flex-basis: min(30%, 14em);
-
-		// The whole photo, and a tall one no taller than a square.
-		img {
-			max-height: 14em;
-			object-fit: contain;
-			object-position: top;
-		}
-	}
-
 	.datelark-day__text {
 		flex: 1 1 auto;
 		min-width: 0;

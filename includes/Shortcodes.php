@@ -82,23 +82,23 @@ final class Shortcodes {
 		$raw  = self::clean( $atts );
 		$atts = shortcode_atts(
 			array(
-				'views'        => '',
-				'view'         => 'month',
-				'category'     => '',
-				'featured'     => 'no',
-				'keyword'      => '',
-				'date'         => '',
-				'week_start'   => '',
-				'per_day'      => '3',
-				'list'         => 'month', // Calendars placed before 1.8 do not change.
-				'list_count'   => '10',
-				'list_details' => 'no', // Calendars placed before 1.12 do not change.
-				'past'         => 'yes',
-				'colors'       => 'yes',
-				'search'       => 'yes',
-				'jump'         => 'no', // Calendars placed before 1.5 do not change.
-				'subscribe'    => 'yes',
-				'id'           => '',
+				'views'      => '',
+				'view'       => 'month',
+				'category'   => '',
+				'featured'   => 'no',
+				'keyword'    => '',
+				'date'       => '',
+				'week_start' => '',
+				'per_day'    => '3',
+				'list'       => 'month', // Calendars placed before 1.8 do not change.
+				'list_count' => '10',
+				'layout'     => 'compact', // Calendars placed before 1.12 do not change.
+				'past'       => 'yes',
+				'colors'     => 'yes',
+				'search'     => 'yes',
+				'jump'       => 'no', // Calendars placed before 1.5 do not change.
+				'subscribe'  => 'yes',
+				'id'         => '',
 			),
 			$raw,
 			'datelark_calendar'
@@ -113,7 +113,7 @@ final class Shortcodes {
 			'maxPerDay'     => self::number( $atts['per_day'], 3 ),
 			'listShows'     => 'upcoming' === strtolower( trim( (string) $atts['list'] ) ) ? 'upcoming' : 'month',
 			'listCount'     => self::number( $atts['list_count'], 10 ),
-			'listDetails'   => self::flag( $atts['list_details'], false ),
+			'layout'        => 'open' === strtolower( trim( (string) $atts['layout'] ) ) ? 'open' : 'compact',
 			'showPast'      => self::flag( $atts['past'], true ),
 			'showColors'    => self::flag( $atts['colors'], true ),
 			'onlyFeatured'  => self::flag( $atts['featured'], false ),
