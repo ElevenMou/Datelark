@@ -50,6 +50,7 @@ class ImportEventSeriesTest extends TestCase {
 
 	public function tear_down(): void {
 		Clock::freeze( null );
+		TecSource::reset();
 		parent::tear_down();
 	}
 
@@ -275,13 +276,15 @@ class ImportEventSeriesTest extends TestCase {
 	}
 
 	public function test_a_site_without_the_series_table_imports_as_before(): void {
-		global $wpdb;
-		$table = $wpdb->prefix . 'tec_series_relationships';
-		$wpdb->query( "ALTER TABLE {$table} RENAME TO {$table}_off" ); // phpcs:ignore
+		// Hidden, not renamed: MySQL commits the open transaction on ALTER TABLE,
+		// and the import would stay in the database for the tests after this one.
+		add_filter(
+			'query',
+			static fn( $query ) => preg_match( '/^SHOW TABLES LIKE .*series/', $query ) ? "SHOW TABLES LIKE 'no_such_table'" : $query
+		);
 		TecSource::reset();
+		$this->assertNull( TecSource::table( 'tec_series_relationships' ) );
 		$this->import();
 		$this->assertSame( array(), $this->groups_of( 'fair' ) );
-		$wpdb->query( "ALTER TABLE {$table}_off RENAME TO {$table}" ); // phpcs:ignore
-		TecSource::reset();
 	}
 }
