@@ -44,6 +44,8 @@ Details: [Event Calendar block](/docs/display/calendar-block/).
 | Show search box (from 1.3) | On / Off | On for new blocks, off for older ones |
 | Show subscribe links | On / Off | On |
 | Categories | Any; none = all | All |
+| Event series (from 1.9) | Any; none = all events | All |
+| On the page of an event series, list that series (from 1.9) | On / Off | Off |
 
 Details: [Upcoming Events block](/docs/display/upcoming-block/).
 
@@ -104,6 +106,10 @@ Event Date and Time, Event Date, Event Time, Event Venue, Event Venue Address, E
 | Show venue | On |
 | Show dates | On |
 | Show custom field filters | On |
+| Show day of the week (from Pro 1.1) | Off |
+| Show time of day (from Pro 1.1) | Off |
+| Show event series (from Pro 1.1) | Off |
+| Fold the filters behind a button (from Pro 1.1) | Off |
 
 ### Submit Event Form
 

@@ -85,6 +85,11 @@ final class Details {
 			}
 		}
 
+		$groups = $compact ? array() : self::term_links( $event_id, PostTypes::EVENT_SERIES );
+		if ( $groups ) {
+			$items[] = array( _x( 'Part of', 'before the names of the event series an event belongs to', 'datelark' ), implode( ', ', $groups ) );
+		}
+
 		if ( $compact && $repeats ) {
 			$text = Repeats::text( $event_id, self::listed_events() );
 			if ( '' !== $text ) {
@@ -127,7 +132,7 @@ final class Details {
 				$items[] = array( _n( 'Organizer', 'Organizers', count( $organizers ), 'datelark' ), implode( ', ', $organizers ) );
 			}
 
-			$categories = $cats ? self::category_links( $event_id ) : array();
+			$categories = $cats ? self::term_links( $event_id, PostTypes::CATEGORY ) : array();
 			if ( $categories ) {
 				$items[] = array( _n( 'Category', 'Categories', count( $categories ), 'datelark' ), implode( ', ', $categories ) );
 			}
@@ -206,13 +211,14 @@ final class Details {
 	}
 
 	/**
-	 * Links to the pages of an event's categories, by name.
+	 * Links to the pages of an event's categories or event series, by name.
 	 *
-	 * @param int $event_id Event post ID.
+	 * @param int    $event_id Event post ID.
+	 * @param string $taxonomy Taxonomy.
 	 * @return string[] HTML, escaped.
 	 */
-	private static function category_links( int $event_id ): array {
-		$terms = get_the_terms( $event_id, PostTypes::CATEGORY );
+	private static function term_links( int $event_id, string $taxonomy ): array {
+		$terms = get_the_terms( $event_id, $taxonomy );
 		$terms = is_array( $terms ) ? $terms : array();
 		usort( $terms, static fn( \WP_Term $a, \WP_Term $b ): int => strnatcasecmp( $a->name, $b->name ) );
 		$links = array();

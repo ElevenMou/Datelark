@@ -44,6 +44,8 @@ Each category has:
 - a public page at `yoursite.com/event-category/category-name/` with its upcoming events, and `…/past/` for past ones;
 - its own calendar feed at `yoursite.com/event-category/category-name/feed/datelark-ics/` that visitors can subscribe to. See [Subscribe feeds](/docs/calendar-apps/subscribe-feeds/).
 
+For events that belong together, such as the talks of one festival, use an [event series](/docs/events/event-series/) instead.
+
 ## Tags
 
 Events can also have ordinary WordPress tags (**Datelark > Tags**), shared with your posts. Tags do not have colors or feeds; use categories for those.

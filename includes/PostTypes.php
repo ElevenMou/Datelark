@@ -1,6 +1,6 @@
 <?php
 /**
- * Post types and taxonomy.
+ * Post types and taxonomies.
  *
  * @package Datelark
  */
@@ -10,7 +10,7 @@ namespace Datelark;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Registers events, venues, organizers and event categories.
+ * Registers events, venues, organizers, event categories and event series.
  */
 final class PostTypes {
 
@@ -18,6 +18,18 @@ final class PostTypes {
 	public const VENUE     = 'datelark_venue';
 	public const ORGANIZER = 'datelark_organizer';
 	public const CATEGORY  = 'datelark_event_cat';
+
+	/**
+	 * A named group of different events, such as a course or a festival, with a
+	 * page of its own. Not to be confused with the Series class, which is about
+	 * one event that repeats and the dates of it that were changed.
+	 */
+	public const EVENT_SERIES = 'datelark_event_series';
+
+	/**
+	 * The taxonomies that have a list of events as their page.
+	 */
+	public const LISTED_TAXONOMIES = array( self::CATEGORY, self::EVENT_SERIES );
 
 	/**
 	 * Registers everything. Safe to call more than once.
@@ -53,7 +65,7 @@ final class PostTypes {
 					'with_front' => false,
 				),
 				'supports'      => array( 'title', 'editor', 'excerpt', 'thumbnail', 'author', 'custom-fields', 'revisions', 'comments' ),
-				'taxonomies'    => array( self::CATEGORY, 'post_tag' ),
+				'taxonomies'    => array( self::CATEGORY, self::EVENT_SERIES, 'post_tag' ),
 			)
 		);
 
@@ -112,6 +124,43 @@ final class PostTypes {
 				'show_admin_column' => true,
 				'rewrite'           => array(
 					'slug'       => _x( 'event-category', 'URL slug', 'datelark' ),
+					'with_front' => false,
+				),
+			)
+		);
+
+		register_taxonomy(
+			self::EVENT_SERIES,
+			array( self::EVENT ),
+			array(
+				'labels'            => array(
+					'name'                       => __( 'Event Series', 'datelark' ),
+					'singular_name'              => __( 'Event Series', 'datelark' ),
+					'add_new_item'               => __( 'Add New Event Series', 'datelark' ),
+					'new_item_name'              => __( 'New Event Series Name', 'datelark' ),
+					'edit_item'                  => __( 'Edit Event Series', 'datelark' ),
+					'view_item'                  => __( 'View Event Series', 'datelark' ),
+					'update_item'                => __( 'Update Event Series', 'datelark' ),
+					'search_items'               => __( 'Search Event Series', 'datelark' ),
+					'popular_items'              => null,
+					'all_items'                  => __( 'All Event Series', 'datelark' ),
+					'back_to_items'              => __( 'Go to Event Series', 'datelark' ),
+					'not_found'                  => __( 'No event series found.', 'datelark' ),
+					'no_terms'                   => __( 'No event series', 'datelark' ),
+					'separate_items_with_commas' => __( 'Separate event series with commas', 'datelark' ),
+					'add_or_remove_items'        => __( 'Add or remove event series', 'datelark' ),
+					'choose_from_most_used'      => __( 'Choose from the most used event series', 'datelark' ),
+					'menu_name'                  => __( 'Series', 'datelark' ),
+				),
+				'description'       => __( 'Groups different events that belong together, such as a course or a festival, on a page of their own.', 'datelark' ),
+				'hierarchical'      => false,
+				'public'            => true,
+				'show_tagcloud'     => false,
+				'show_in_rest'      => true,
+				'show_admin_column' => true,
+				'rewrite'           => array(
+					/* translators: the word in the address of an event series page. Do not use "series" alone: old addresses of The Events Calendar begin with it. */
+					'slug'       => _x( 'event-series', 'URL slug', 'datelark' ),
 					'with_front' => false,
 				),
 			)

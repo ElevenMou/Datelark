@@ -16,8 +16,11 @@ sidebar:
 | `/events/event-name/2027-03-14/13-30/` | A later time on that date, when the event starts more than once that day (from 1.8.1) |
 | `/event-category/category-name/` | Upcoming events of one category |
 | `/event-category/category-name/past/` | Past events of that category |
+| `/event-series/series-name/` | One [event series](/docs/events/event-series/): its description and upcoming dates (from 1.9) |
+| `/event-series/series-name/past/` | Past dates of that series |
 | `/events/feed/datelark-ics/` | Subscribe feed of all events |
 | `/event-category/category-name/feed/datelark-ics/` | Subscribe feed of one category |
+| `/event-series/series-name/feed/datelark-ics/` | Subscribe feed of one series |
 
 These need **pretty permalinks**: in **Settings > Permalinks**, any choice except *Plain*.
 
@@ -53,9 +56,11 @@ Pages **under** your page work too, such as `/events/hall-rental/`. If a publish
 
 If your `/events/` page is the site's **front page**, WordPress shows it at the site's main address, and `/events/` shows Datelark's list.
 
+A page of yours at an address such as `/event-series/jazz-week/` keeps it too. A series with the same slug then shows your page, so change the slug of one of them.
+
 ## Translated addresses
 
-The words `events`, `event-category` and `past` are translated with the plugin. A French site, for example, can use its own words once the French translation includes them. Change the site language before you share links widely.
+The words `events`, `event-category`, `event-series` and `past` are translated with the plugin. A French site, for example, can use its own words once the French translation includes them. Change the site language before you share links widely.
 
 ## After moving from The Events Calendar
 

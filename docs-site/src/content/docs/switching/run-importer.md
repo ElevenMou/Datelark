@@ -13,7 +13,7 @@ If The Events Calendar's data is found, a notice on Datelark's screens says *Eve
 
 The screen first shows what is on your site:
 
-- how many events (upcoming and past), repeating series, venues, organizers and categories;
+- how many events (upcoming and past), repeating series, venues, organizers and categories, and (from 1.9) event series pages;
 - how many tickets or RSVPs (these will not be copied);
 - **Pages that still show the old calendar**: pages and posts holding The Events Calendar's blocks or shortcodes, in two lists. Some **keep working by themselves**, because Datelark answers the old shortcode. The others **need a change** before you turn the old plugin off, and the list says why. See [Old calendar blocks and shortcodes](/docs/switching/redirects/#old-calendar-blocks-and-shortcodes).
 
@@ -31,7 +31,7 @@ When it says *Dry run done. Nothing was written.*, the table shows each item and
 | **Copy updated** | Was copied before and will be refreshed |
 | **Already copied, no change** | Nothing to do |
 | **Kept your changes** | Was copied before, you edited the copy, so it is left alone |
-| **Uses your existing category** | A Datelark category with the same name exists and will be used |
+| **Uses the one you already have** | A Datelark category or event series with the same address name exists and will be used. Before 1.9 this read *Uses your existing category* |
 | **Skipped** | Cannot be copied (the reason is shown) |
 
 Under the table, **Repeating series** says for each series whether its repeat rule is kept, or why only its dates are copied. See [Recurring events](/docs/switching/overview/#recurring-events). If you use Yoast SEO or Rank Math, a line says how many events get their search title and description copied. From 1.5, another line says how many venues have no map position; you can [add one](/docs/events/venues/#add-a-map) to each. From 1.8, those with an address have a link to Google Maps until then.
@@ -42,7 +42,7 @@ The **Worth a look** list flags items to check afterwards, such as a time zone t
 
 ## 3. Import
 
-Click **Import now**. Datelark copies in this order: categories, venues, organizers, then events, in small batches so it never times out. Keep the page open until it says *Import done.*
+Click **Import now**. Datelark copies in this order: categories, event series, venues, organizers, then events, in small batches so it never times out. Keep the page open until it says *Import done.*
 
 If the page is closed or the connection drops, come back to the importer: it says *An import was stopped before it finished.* Click **Continue** and it picks up where it stopped.
 

@@ -169,10 +169,9 @@ class SummaryViewTest extends TestCase {
 		$this->assertStringNotContainsString( 'datelark-list__venue', $html );
 
 		// An event already under way goes under today, not its first day.
-		$today = wp_date( 'Y-m-d' );
-		$this->event( 'Under way', gmdate( 'Y-m-d H:i:s', time() - DAY_IN_SECONDS ), gmdate( 'Y-m-d H:i:s', time() + DAY_IN_SECONDS ) );
+		$this->event( 'Under way', '2027-02-09 12:00:00', '2027-02-11 12:00:00' );
 		$now = do_blocks( '<!-- wp:datelark/upcoming-list {"listId":"t","layout":"summary","count":1} /-->' );
 		$this->assertStringContainsString( 'Under way', $now );
-		$this->assertStringContainsString( '<h3 class="datelark-list__day">' . esc_html( wp_date( (string) get_option( 'date_format' ) ) ) . '</h3>', $now, $today );
+		$this->assertStringContainsString( '<h3 class="datelark-list__day">February 10, 2027</h3>', $now );
 	}
 }

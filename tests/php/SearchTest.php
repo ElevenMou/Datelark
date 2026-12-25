@@ -142,7 +142,7 @@ class SearchTest extends TestCase {
 	 * @param int $days Days ahead.
 	 */
 	private function ahead( int $days ): string {
-		return gmdate( 'Y-m-d', time() + $days * DAY_IN_SECONDS );
+		return gmdate( 'Y-m-d', Clock::now()->getTimestamp() + $days * DAY_IN_SECONDS );
 	}
 
 	public function test_matches_venue_name_and_city_once(): void {

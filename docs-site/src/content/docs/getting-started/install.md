@@ -38,7 +38,7 @@ A new **Datelark** menu appears in the dashboard, with a calendar icon.
 ## What happens when you activate it
 
 - Datelark creates one database table that stores the dates of your events, so calendars stay fast even with many repeating events.
-- It adds the addresses `/events/` and `/event-category/…/` to your site. If you already have a page called "events", see [Event pages and addresses](/docs/display/addresses/).
+- It adds the addresses `/events/`, `/event-category/…/` and `/event-series/…/` to your site. If you already have a page called "events", see [Event pages and addresses](/docs/display/addresses/).
 - If The Events Calendar is installed, a notice on Datelark's own screens offers to copy your events. Nothing is copied until you ask. See [Switching from The Events Calendar](/docs/switching/overview/).
 
 Datelark shows no notices outside its own screens and sends nothing to any outside server.
@@ -46,7 +46,7 @@ Datelark shows no notices outside its own screens and sends nothing to any outsi
 ## Deactivating and deleting
 
 - **Deactivate** keeps all your events. Reactivate at any time and everything is back.
-- **Delete** (on the Plugins screen, after deactivating) removes Datelark's files but **keeps your events, venues, organizers and categories**, so you can reinstall later without losing anything.
+- **Delete** (on the Plugins screen, after deactivating) removes Datelark's files but **keeps your events, venues, organizers, categories and series**, so you can reinstall later without losing anything.
 
 To remove all Datelark data as well when you delete the plugin, turn on the removal setting first. It has no screen on purpose; run this with [WP-CLI](https://wp-cli.org/) before deleting:
 
@@ -54,7 +54,7 @@ To remove all Datelark data as well when you delete the plugin, turn on the remo
 wp option update datelark_remove_data_on_uninstall 1
 ```
 
-Then deleting the plugin also deletes every event, venue, organizer and event category, and Datelark's table. This cannot be undone, so make a backup first.
+Then deleting the plugin also deletes every event, venue, organizer, event category and series, and Datelark's table. This cannot be undone, so make a backup first.
 
 ## Next step
 

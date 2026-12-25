@@ -43,7 +43,7 @@ Print this page or tick it off as you go.
 
 - [ ] If you added events in The Events Calendar since the import, click **Run the import again**.
 - [ ] Deactivate The Events Calendar (and its add-ons, except any ticket plugin you still use).
-- [ ] Visit `/events/`, an old event address, and an old category address: they should show or lead to Datelark's pages.
+- [ ] Visit `/events/`, an old event address, an old category address and an old series address (`/series/…/`): they should show or lead to Datelark's pages.
 - [ ] If addresses show "Page not found", go to **Settings > Permalinks** and click **Save Changes**.
 - [ ] Clear any page cache (caching plugin, host or CDN).
 

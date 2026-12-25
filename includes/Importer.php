@@ -59,16 +59,23 @@ final class Importer {
 	public const HASH_META = ImportCopies::HASH_META;
 
 	/**
-	 * Term meta on an existing category reused for an old one. Undo removes the
+	 * Term meta on an existing category or event series reused for an old one. Undo removes the
 	 * meta but never the term, which was there before.
 	 */
 	public const LINKED_META = ImportCopies::LINKED_META;
 
 	/**
-	 * Term meta: the old category's slug, so old shortcodes still find the
-	 * category after it is renamed and the old data is deleted.
+	 * Term meta: the slug of the old category or series, so old shortcodes and
+	 * addresses still find it after it is renamed and the old data is deleted.
 	 */
 	public const SLUG_META = '_datelark_source_slug';
+
+	/**
+	 * Post meta: the event series the import put a copy in, as "old ID:term ID"
+	 * pairs. Kept apart from the fingerprint, so series can be added to copies
+	 * made by an older version without writing those events again.
+	 */
+	public const EVENT_SERIES_META = '_datelark_source_series';
 
 	/**
 	 * Items per batch.
@@ -83,12 +90,12 @@ final class Importer {
 	/**
 	 * Copy order, so every link points to a copy that already exists.
 	 */
-	public const PHASES = array( 'categories', 'venues', 'organizers', 'events' );
+	public const PHASES = array( 'categories', 'series', 'venues', 'organizers', 'events' );
 
 	/**
 	 * Undo order: events first, so shared venues and categories can be checked.
 	 */
-	public const UNDO_PHASES = array( 'events', 'venues', 'organizers', 'categories' );
+	public const UNDO_PHASES = array( 'events', 'venues', 'organizers', 'series', 'categories' );
 
 	/**
 	 * Forgets the copies found so far. Each batch starts fresh, so a copy
@@ -416,6 +423,15 @@ final class Importer {
 				$items[] = self::category( $term, $dry_run, $run );
 			}
 			$next = self::next_cursor( $phase );
+		} elseif ( 'series' === $phase ) {
+			$posts = TecSource::event_series( $after, self::BATCH );
+			foreach ( $posts as $post ) {
+				$items[] = self::event_series( $post, $dry_run, $run );
+			}
+			$next = count( $posts ) < self::BATCH ? self::next_cursor( $phase ) : array(
+				'phase' => $phase,
+				'after' => (int) max( array_keys( $posts ) ),
+			);
 		} else {
 			$type  = self::old_type( $phase );
 			$posts = TecSource::posts( $type, $after, self::BATCH );
@@ -449,12 +465,69 @@ final class Importer {
 	 * @return array<string, mixed> Report item.
 	 */
 	private static function category( object $term, bool $dry_run, string $run ): array {
-		$source = 'tec:category:' . $term->term_id;
-		$item   = self::item( 'category', (int) $term->term_id, (string) $term->name );
+		return self::term( 'category', PostTypes::CATEGORY, $term, $dry_run, $run );
+	}
 
-		$copy = self::term_copy( $source );
+	/**
+	 * Copies one old series page into an event series.
+	 *
+	 * @param object $post    Old series page.
+	 * @param bool   $dry_run Write nothing.
+	 * @param string $run     Run ID.
+	 * @return array<string, mixed> Report item.
+	 */
+	private static function event_series( object $post, bool $dry_run, string $run ): array {
+		$content = (string) $post->post_content;
+		$term    = (object) array(
+			'term_id'     => (int) $post->ID,
+			'name'        => mb_substr( '' !== trim( (string) $post->post_title ) ? (string) $post->post_title : (string) $post->post_name, 0, 200 ), // The most a term's name holds.
+			'slug'        => (string) $post->post_name,
+			'description' => self::description( $content ),
+			'parent'      => 0,
+		);
+		$item    = self::term( 'series', PostTypes::EVENT_SERIES, $term, $dry_run, $run );
+		if ( 'create' === $item['action'] && preg_match( '/<(img|video|audio|iframe|table|form)\b/i', $content ) ) {
+			$item['warnings'][] = array(
+				'code'    => 'series_text_only',
+				'message' => __( 'The description of a series holds text and links only. Its images and other content were not copied.', 'datelark' ),
+			);
+		}
+		return $item;
+	}
+
+	/**
+	 * A page's content as the description of a term: text with links, bold and
+	 * italics, which is all WordPress keeps there. Paragraphs become empty lines.
+	 *
+	 * @param string $content Page content.
+	 */
+	private static function description( string $content ): string {
+		$content = strip_shortcodes( excerpt_remove_blocks( $content ) );
+		$content = (string) preg_replace( '#<(script|style)\b.*?</\1>#is', '', $content );
+		$content = (string) preg_replace( '#<br\s*/?>#i', "\n", $content );
+		$content = (string) preg_replace( '#</(p|div|h[1-6]|li|ul|ol|blockquote|figure|table|tr)>#i', "\n\n", $content );
+		$content = wp_kses( $content, 'pre_term_description' );
+		$content = (string) preg_replace( "/[ \t\r]*\n[ \t\r]*/", "\n", $content );
+		return trim( (string) preg_replace( "/\n{3,}/", "\n\n", $content ) );
+	}
+
+	/**
+	 * Copies one old term, or a series page read as one.
+	 *
+	 * @param string $type     Item type: category or series.
+	 * @param string $taxonomy Taxonomy of the copy.
+	 * @param object $term     Old ID, name, slug, description and parent.
+	 * @param bool   $dry_run  Write nothing.
+	 * @param string $run      Run ID.
+	 * @return array<string, mixed> Report item.
+	 */
+	private static function term( string $type, string $taxonomy, object $term, bool $dry_run, string $run ): array {
+		$source = 'tec:' . $type . ':' . $term->term_id;
+		$item   = self::item( $type, (int) $term->term_id, (string) $term->name );
+
+		$copy = self::term_copy( $source, $taxonomy );
 		if ( $copy ) {
-			// Categories are not updated on a rerun: the site owner may have renamed them.
+			// Terms are not updated on a rerun: the site owner may have renamed them.
 			$item['action'] = 'unchanged';
 			$item['new_id'] = $copy;
 			if ( ! $dry_run ) {
@@ -463,7 +536,10 @@ final class Importer {
 			return $item;
 		}
 
-		$existing = term_exists( (string) $term->slug, PostTypes::CATEGORY );
+		// Two old series may share a name, so only the slug tells them apart.
+		$existing = PostTypes::EVENT_SERIES === $taxonomy
+			? get_term_by( 'slug', (string) $term->slug, $taxonomy, ARRAY_A )
+			: term_exists( (string) $term->slug, $taxonomy );
 		if ( $existing ) {
 			$item['action'] = 'linked';
 			$item['new_id'] = (int) ( is_array( $existing ) ? $existing['term_id'] : $existing );
@@ -483,7 +559,7 @@ final class Importer {
 		$parent = $term->parent ? self::term_copy( 'tec:category:' . $term->parent ) : 0;
 		$made   = wp_insert_term(
 			wp_slash( (string) $term->name ),
-			PostTypes::CATEGORY,
+			$taxonomy,
 			wp_slash(
 				array(
 					'slug'        => (string) $term->slug,
@@ -532,6 +608,7 @@ final class Importer {
 		$tags  = TecSource::term_ids( $ids, 'post_tag' );
 		$cats  = 'events' === $phase ? TecSource::term_ids( $ids, TecSource::CATEGORY ) : array();
 		$dates = 'events' === $phase ? TecSource::series_dates( $ids ) : array();
+		$group = 'events' === $phase ? TecSource::event_series_of( $ids ) : array();
 		$now   = Clock::now()->format( Meta::DATETIME_FORMAT );
 		$type  = rtrim( $phase, 's' );
 
@@ -564,7 +641,7 @@ final class Importer {
 				$item['no_position'] = ! isset( $mapped['meta']['_datelark_lat'] );
 			}
 
-			$items[] = self::write( $item, $source, $mapped, $terms, $dry_run, $run );
+			$items[] = self::write( $item, $source, $mapped, $terms, $group[ $id ] ?? array(), $dry_run, $run );
 		}
 		return $items;
 	}
@@ -576,12 +653,14 @@ final class Importer {
 	 * @param string               $source  Source mark.
 	 * @param array<string, mixed> $mapped  From TecMapper.
 	 * @param array<string, int[]> $terms   Taxonomy => term IDs.
+	 * @param array<int, string>   $group   Old series pages the event belongs to: ID => title.
 	 * @param bool                 $dry_run Write nothing.
 	 * @param string               $run     Run ID.
 	 * @return array<string, mixed> Report item.
 	 */
-	private static function write( array $item, string $source, array $mapped, array $terms, bool $dry_run, string $run ): array {
+	private static function write( array $item, string $source, array $mapped, array $terms, array $group, bool $dry_run, string $run ): array {
 		$old_id   = (int) $item['old_id'];
+		$series   = self::event_series_copies( $group, $dry_run );
 		$comments = TecSource::comments( $old_id );
 		$seo      = $mapped['seo'] ?? array();
 		$hash     = md5( (string) wp_json_encode( array( $mapped['post'], array_merge( $mapped['meta'], $seo ), $terms, wp_list_pluck( $comments, 'comment_ID' ) ) ) );
@@ -606,10 +685,28 @@ final class Importer {
 				if ( 'venue' === $item['type'] ) {
 					$item['no_position'] = ! VenueMap::position( $copy ); // The owner may have set one.
 				}
+				$missing = self::missing_event_series( $copy, $series, $group );
+				if ( $missing ) {
+					$item['warnings'][] = array(
+						'code'    => 'series_not_added',
+						/* translators: %s: names of event series, separated by commas. */
+						'message' => sprintf( __( 'You edited this event, so it was not added to its series: %s. You can add it in the event editor.', 'datelark' ), implode( ', ', $missing ) ),
+					);
+				}
 				return $item;
 			}
 			if ( get_post_meta( $copy, self::HASH_META, true ) === $hash ) {
-				$item['action'] = 'unchanged';
+				if ( self::event_series_mark( $series ) === (string) get_post_meta( $copy, self::EVENT_SERIES_META, true ) ) {
+					$item['action'] = 'unchanged';
+					return $item;
+				}
+				// Only its series are new, such as after an import by an older version.
+				$item['action'] = 'update';
+				if ( ! $dry_run ) {
+					self::set_event_series( $copy, $series );
+					Occurrences::flush_cache();
+					self::imported( $copy, $old_id, 'update' );
+				}
 				return $item;
 			}
 			$item['action'] = 'update';
@@ -652,6 +749,9 @@ final class Importer {
 		foreach ( $terms as $taxonomy => $ids ) {
 			wp_set_object_terms( $new_id, array_map( 'intval', $ids ), $taxonomy );
 		}
+		if ( 'event' === $item['type'] ) {
+			self::set_event_series( $new_id, $series );
+		}
 		self::copy_comments( $comments, $new_id );
 		if ( $seo['write'] || $seo['clear'] ) {
 			TecSeo::remember( $new_id, array_keys( $seo['write'] ), $seo['clear'] );
@@ -660,18 +760,96 @@ final class Importer {
 		ImportCopies::finish( $new_id, $hash );
 
 		if ( 'event' === $item['type'] ) {
-			/**
-			 * Fires after an event from The Events Calendar was copied, or its
-			 * copy brought up to date, with its dates, terms and comments.
-			 * Meta added here does not count as an edit by the site owner.
-			 *
-			 * @param int    $new_id Datelark event ID.
-			 * @param int    $old_id The Events Calendar's event ID, which is only read.
-			 * @param string $action "create" or "update".
-			 */
-			do_action( 'datelark_imported_event', $new_id, $old_id, (string) $item['action'] );
+			self::imported( $new_id, $old_id, (string) $item['action'] );
 		}
 		return $item;
+	}
+
+	/**
+	 * Tells add-ons that an event was copied or brought up to date.
+	 *
+	 * @param int    $new_id Datelark event ID.
+	 * @param int    $old_id Old event ID.
+	 * @param string $action "create" or "update".
+	 */
+	private static function imported( int $new_id, int $old_id, string $action ): void {
+		/**
+		 * Fires after an event from The Events Calendar was copied, or its
+		 * copy brought up to date, with its dates, terms and comments.
+		 * Meta added here does not count as an edit by the site owner.
+		 *
+		 * @param int    $new_id Datelark event ID.
+		 * @param int    $old_id The Events Calendar's event ID, which is only read.
+		 * @param string $action "create" or "update".
+		 */
+		do_action( 'datelark_imported_event', $new_id, $old_id, $action );
+	}
+
+	/**
+	 * The event series made for old series pages.
+	 *
+	 * @param array<int, string> $group   Old series pages: ID => title.
+	 * @param bool               $dry_run In a dry run a series that is not copied yet counts, as 0.
+	 * @return array<int, int> Old ID => term ID.
+	 */
+	private static function event_series_copies( array $group, bool $dry_run ): array {
+		$copies = array();
+		foreach ( array_keys( $group ) as $old_id ) {
+			$copy = self::term_copy( 'tec:series:' . $old_id, PostTypes::EVENT_SERIES );
+			if ( $copy || $dry_run ) {
+				$copies[ $old_id ] = $copy;
+			}
+		}
+		return $copies;
+	}
+
+	/**
+	 * How a copy's series are remembered.
+	 *
+	 * @param array<int, int> $series Old ID => term ID.
+	 */
+	private static function event_series_mark( array $series ): string {
+		return implode( ',', array_map( static fn( int $old_id, int $term_id ): string => $old_id . ':' . $term_id, array_keys( $series ), $series ) );
+	}
+
+	/**
+	 * Puts a copy in its event series, and takes it out of those an earlier
+	 * import put it in when the old event left them. Others are not touched.
+	 *
+	 * @param int             $post_id Copy's ID.
+	 * @param array<int, int> $series  Old ID => term ID.
+	 */
+	private static function set_event_series( int $post_id, array $series ): void {
+		$before = (string) get_post_meta( $post_id, self::EVENT_SERIES_META, true );
+		$gone   = array_diff( array_map( static fn( string $pair ): int => (int) ( explode( ':', $pair )[1] ?? 0 ), array_filter( explode( ',', $before ) ) ), $series );
+		if ( $gone ) {
+			wp_remove_object_terms( $post_id, array_values( $gone ), PostTypes::EVENT_SERIES );
+		}
+		if ( $series ) {
+			wp_set_object_terms( $post_id, array_values( $series ), PostTypes::EVENT_SERIES, true );
+			update_post_meta( $post_id, self::EVENT_SERIES_META, self::event_series_mark( $series ) );
+		} elseif ( '' !== $before ) {
+			delete_post_meta( $post_id, self::EVENT_SERIES_META );
+		}
+	}
+
+	/**
+	 * Names of the series that an edited copy was never put in.
+	 *
+	 * @param int                $post_id Copy's ID.
+	 * @param array<int, int>    $series  Old ID => term ID.
+	 * @param array<int, string> $group   Old ID => title.
+	 * @return string[]
+	 */
+	private static function missing_event_series( int $post_id, array $series, array $group ): array {
+		$before  = explode( ',', (string) get_post_meta( $post_id, self::EVENT_SERIES_META, true ) );
+		$missing = array();
+		foreach ( $series as $old_id => $term_id ) {
+			if ( ! in_array( $old_id . ':' . $term_id, $before, true ) && ( ! $term_id || ! has_term( $term_id, PostTypes::EVENT_SERIES, $post_id ) ) ) {
+				$missing[] = html_entity_decode( $group[ $old_id ], ENT_QUOTES, 'UTF-8' );
+			}
+		}
+		return $missing;
 	}
 
 	/**
@@ -810,12 +988,13 @@ final class Importer {
 	}
 
 	/**
-	 * The Datelark category made for, or linked to, an old category, or 0.
+	 * The Datelark category or event series made for, or linked to, an old one, or 0.
 	 *
-	 * @param string $source Source mark.
+	 * @param string $source   Source mark.
+	 * @param string $taxonomy Taxonomy.
 	 */
-	public static function term_copy( string $source ): int {
-		return ImportCopies::term_copy( $source );
+	public static function term_copy( string $source, string $taxonomy = PostTypes::CATEGORY ): int {
+		return ImportCopies::term_copy( $source, $taxonomy );
 	}
 
 	/**
@@ -893,7 +1072,7 @@ final class Importer {
 	 * How many old items a full run goes through.
 	 */
 	private static function total(): int {
-		return count( TecSource::categories() ) + TecSource::count_posts( TecSource::VENUE ) + TecSource::count_posts( TecSource::ORGANIZER ) + TecSource::count_events();
+		return count( TecSource::categories() ) + TecSource::count_event_series() + TecSource::count_posts( TecSource::VENUE ) + TecSource::count_posts( TecSource::ORGANIZER ) + TecSource::count_events();
 	}
 
 	/**
@@ -941,7 +1120,7 @@ final class Importer {
 	/**
 	 * A fresh report item.
 	 *
-	 * @param string $type   category, venue, organizer or event.
+	 * @param string $type   category, series, venue, organizer or event.
 	 * @param int    $old_id Old ID.
 	 * @param string $title  Old title.
 	 * @return array<string, mixed>

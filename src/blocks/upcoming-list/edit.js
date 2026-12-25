@@ -14,6 +14,7 @@ import { useSelect } from '@wordpress/data';
 import { useEffect } from '@wordpress/element';
 import { ServerSideRender } from '@wordpress/server-side-render';
 import CategoryPicker from '../../shared/category-picker';
+import EventSeriesPicker from '../../shared/event-series-picker';
 
 /**
  * A short random ID that names this list's page number in the address.
@@ -37,6 +38,8 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 	const {
 		count,
 		categories,
+		eventSeries,
+		followSeriesPage,
 		layout,
 		showExcerpt,
 		showDayNumbers,
@@ -218,6 +221,32 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 						value={ categories }
 						onChange={ ( value ) =>
 							setAttributes( { categories: value } )
+						}
+					/>
+				</PanelBody>
+				<PanelBody
+					title={ __( 'Event series', 'datelark' ) }
+					initialOpen={ false }
+				>
+					<ToggleControl
+						label={ __(
+							'On the page of an event series, list that series',
+							'datelark'
+						) }
+						help={ __(
+							'For the "Event series" template. Everywhere else the list follows the choice below.',
+							'datelark'
+						) }
+						checked={ !! followSeriesPage }
+						onChange={ ( value ) =>
+							setAttributes( { followSeriesPage: value } )
+						}
+						__nextHasNoMarginBottom
+					/>
+					<EventSeriesPicker
+						value={ eventSeries }
+						onChange={ ( value ) =>
+							setAttributes( { eventSeries: value } )
 						}
 					/>
 				</PanelBody>

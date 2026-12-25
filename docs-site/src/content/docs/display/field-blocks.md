@@ -21,6 +21,7 @@ Search the block inserter for *event*:
 | **Event Venue** | The venue's name |
 | **Event Venue Address** | The venue's address |
 | **Event Organizer** | The organizers' names |
+| **Event Series** (from 1.9) | The names of the event's [series](/docs/events/event-series/) |
 | **Event Cost** | The cost as typed |
 | **Add to Calendar Buttons** | Four buttons: Google Calendar, Outlook (Microsoft 365), Outlook.com, Download .ics |
 | **Event Website Button** | A button to the event website. Change its text to *Get tickets*, *Register*… |
@@ -47,7 +48,7 @@ Any paragraph, heading or button can show an event field (WordPress 6.9 or newer
 2. In the sidebar, open the **Attributes** panel.
 3. Choose the attribute (for example **Content**) and pick **Datelark event**, then the field.
 
-Available fields: Event date, Event time, Event date and time, Repeat summary, Venue name, Venue address, Organizers, Cost, Status notice, Event website, Online event link, Add to Google Calendar link, Add to Outlook (Microsoft 365) link, Add to Outlook.com link, Download .ics link.
+Available fields: Event date, Event time, Event date and time, Repeat summary, Venue name, Venue address, Organizers, Event series, Cost, Status notice, Event website, Online event link, Event series page, Add to Google Calendar link, Add to Outlook (Microsoft 365) link, Add to Outlook.com link, Download .ics link.
 
 With Datelark Pro, your [custom fields](/docs/pro/custom-fields/) are in the list too.
 

@@ -16,13 +16,14 @@ GET /wp-json/datelark/v1/occurrences?start=2027-03-01&end=2027-04-01
 | `start` | `YYYY-MM-DD` | Required. Range start, in the site time zone |
 | `end` | `YYYY-MM-DD` | Required. Range end, in the site time zone, not included. At most 100 days after `start` |
 | `cat` | integer array | Event category IDs, e.g. `cat[]=3&cat[]=7` |
+| `series` | integer array | From 1.9. [Event series](/docs/events/event-series/) IDs, e.g. `series[]=12` |
 | `venue` | integer | Venue ID |
 | `search` | string | Words in the title or description, or (from 1.3) the venue's name or city, up to 100 characters |
 | `featured` | boolean | `1` for featured events only |
 | `per_page` | integer | 1 to 500, default 100 |
 | `page` | integer | Page number, default 1 |
 
-Each item has: `id` (date ID), `event_id`, `title` (HTML), `link` (the date's page), `start_utc`, `end_utc`, `start_local`, `end_local` (in the event's time zone), `all_day`, `multi_day`, `timezone`, `status`, `featured`, `categories` (with their calendar colors) and `venue` (or `null`).
+Each item has: `id` (date ID), `event_id`, `title` (HTML), `link` (the date's page), `start_utc`, `end_utc`, `start_local`, `end_local` (in the event's time zone), `all_day`, `multi_day`, `timezone`, `status`, `featured`, `categories` (with their calendar colors), `series` (from 1.9: `id`, `name` and `slug` of each) and `venue` (or `null`).
 
 `status` is `scheduled`, `cancelled`, `postponed`, `moved_online` or `sold_out`. Before version 1.4.1 it was only `scheduled` or `cancelled`: every other status was given as `scheduled`.
 

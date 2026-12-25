@@ -73,6 +73,7 @@ const PARAGRAPHS = [
 		'location-alt',
 	],
 	[ 'organizers', __( 'Event Organizer', 'datelark' ), 'groups' ],
+	[ 'event_series', __( 'Event Series', 'datelark' ), 'portfolio' ],
 	[ 'cost', __( 'Event Cost', 'datelark' ), 'tickets-alt' ],
 ];
 

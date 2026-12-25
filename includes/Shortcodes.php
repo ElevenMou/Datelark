@@ -25,8 +25,8 @@ final class Shortcodes {
 	public const LIST     = 'datelark/upcoming-list';
 
 	/**
-	 * A category ID no site has. A shortcode that names only categories that
-	 * do not exist shows no events; an empty category list would show them all.
+	 * A term ID no site has. A shortcode that names only categories or event
+	 * series that do not exist shows no events; an empty list would show them all.
 	 */
 	public const NO_CATEGORY = PHP_INT_MAX;
 
@@ -136,6 +136,7 @@ final class Shortcodes {
 				'number'      => '5',
 				'layout'      => 'list',
 				'category'    => '',
+				'series'      => '',
 				'featured'    => 'no',
 				'keyword'     => '',
 				'repeats'     => 'all',
@@ -167,7 +168,9 @@ final class Shortcodes {
 			'showSearch'     => self::flag( $atts['search'], true ),
 			'showSubscribe'  => self::flag( $atts['subscribe'], true ),
 		);
-		return self::render( self::LIST, self::with_categories( $attributes, self::categories( (string) $atts['category'] ) ), (string) $atts['id'], $raw );
+		$attributes = self::with_categories( $attributes, self::categories( (string) $atts['category'] ) );
+		$attributes = self::with_event_series( $attributes, self::terms( (string) $atts['series'], PostTypes::EVENT_SERIES ) );
+		return self::render( self::LIST, $attributes, (string) $atts['id'], $raw );
 	}
 
 	/**
@@ -242,6 +245,22 @@ final class Shortcodes {
 	}
 
 	/**
+	 * Adds an event series filter to block attributes.
+	 *
+	 * @param array<string, mixed>                 $attributes Block attributes.
+	 * @param array{ids: int[], unknown: string[]} $found      Event series asked for.
+	 * @return array<string, mixed>
+	 */
+	private static function with_event_series( array $attributes, array $found ): array {
+		$attributes['eventSeries'] = $found['ids'];
+		if ( ! $found['ids'] && $found['unknown'] ) {
+			$attributes['eventSeries']   = array( self::NO_CATEGORY );
+			$attributes['showSubscribe'] = false; // As in with_categories().
+		}
+		return $attributes;
+	}
+
+	/**
 	 * Attribute names in lowercase. A name alone, such as [datelark_events featured],
 	 * means yes.
 	 *
@@ -299,13 +318,24 @@ final class Shortcodes {
 	 * @return array{ids: int[], unknown: string[]}
 	 */
 	private static function categories( string $value ): array {
+		return self::terms( $value, PostTypes::CATEGORY );
+	}
+
+	/**
+	 * Terms from slugs or IDs.
+	 *
+	 * @param string $value    Comma-separated slugs or IDs.
+	 * @param string $taxonomy Taxonomy.
+	 * @return array{ids: int[], unknown: string[]}
+	 */
+	private static function terms( string $value, string $taxonomy ): array {
 		$found = array(
 			'ids'     => array(),
 			'unknown' => array(),
 		);
 		foreach ( self::words( $value ) ?? array() as $word ) {
-			$term = ctype_digit( $word ) ? get_term( (int) $word, PostTypes::CATEGORY ) : null;
-			$term = $term instanceof \WP_Term ? $term : get_term_by( 'slug', sanitize_title( $word ), PostTypes::CATEGORY );
+			$term = ctype_digit( $word ) ? get_term( (int) $word, $taxonomy ) : null;
+			$term = $term instanceof \WP_Term ? $term : get_term_by( 'slug', sanitize_title( $word ), $taxonomy );
 			if ( $term instanceof \WP_Term ) {
 				$found['ids'][] = $term->term_id;
 			} else {

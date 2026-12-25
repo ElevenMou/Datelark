@@ -61,6 +61,12 @@ final class Rest {
 							'items'   => array( 'type' => 'integer' ),
 							'default' => array(),
 						),
+						'series'   => array(
+							'description' => __( 'Only events in one of these event series, by term ID.', 'datelark' ),
+							'type'        => 'array',
+							'items'       => array( 'type' => 'integer' ),
+							'default'     => array(),
+						),
 						'venue'    => array(
 							'type'    => 'integer',
 							'default' => 0,
@@ -379,9 +385,10 @@ final class Rest {
 		$from  = $start->setTimezone( $utc )->format( Meta::DATETIME_FORMAT );
 		$to    = $end->setTimezone( $utc )->format( Meta::DATETIME_FORMAT );
 		$args  = array(
-			'categories' => (array) $request['cat'],
-			'venue'      => (int) $request['venue'],
-			'search'     => (string) $request['search'],
+			'categories'   => (array) $request['cat'],
+			'event_series' => (array) $request['series'],
+			'venue'        => (int) $request['venue'],
+			'search'       => (string) $request['search'],
 		);
 		if ( $request['featured'] ) {
 			$args['meta'] = Featured::query_meta();
@@ -434,6 +441,16 @@ final class Rest {
 			}
 		}
 
+		$groups = array();
+		$terms  = get_the_terms( $event_id, PostTypes::EVENT_SERIES );
+		foreach ( is_array( $terms ) ? $terms : array() as $term ) {
+			$groups[] = array(
+				'id'   => (int) $term->term_id,
+				'name' => html_entity_decode( $term->name, ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
+				'slug' => $term->slug,
+			);
+		}
+
 		$venue    = null;
 		$venue_id = (int) get_post_meta( $event_id, '_datelark_venue_id', true );
 		if ( $open && $venue_id && 'publish' === get_post_status( $venue_id ) ) {
@@ -458,6 +475,7 @@ final class Rest {
 			'status'      => Meta::sanitize_status( get_post_meta( $event_id, '_datelark_status', true ) ),
 			'featured'    => Featured::is( $event_id ),
 			'categories'  => $categories,
+			'series'      => $groups,
 			'venue'       => $venue,
 		);
 	}
@@ -541,6 +559,20 @@ final class Rest {
 							'name'  => array( 'type' => 'string' ),
 							'slug'  => array( 'type' => 'string' ),
 							'color' => array( 'type' => 'string' ),
+						),
+					),
+				),
+				'series'      => array(
+					'description' => __( 'Event series the event belongs to.', 'datelark' ),
+					'type'        => 'array',
+					'context'     => array( 'view' ),
+					'readonly'    => true,
+					'items'       => array(
+						'type'       => 'object',
+						'properties' => array(
+							'id'   => array( 'type' => 'integer' ),
+							'name' => array( 'type' => 'string' ),
+							'slug' => array( 'type' => 'string' ),
 						),
 					),
 				),

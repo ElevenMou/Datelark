@@ -7,6 +7,7 @@
  * /events/yoga/2027-03-14/13-30/  a later time on that date, when it has several
  * /events/past/                 events whose dates have all ended
  * /event-category/music/past/   the same, in one category
+ * /event-series/jazz-week/past/ the same, in one series of events
  *
  * A dated request is checked once, on the `wp` action, before any output:
  *
@@ -60,8 +61,9 @@ final class Permalinks {
 
 	/**
 	 * Bump when the rules below change. 2: the datelark-ics feed. 3: a time after the day.
+	 * 4: event series.
 	 */
-	private const RULES_VERSION = '3';
+	private const RULES_VERSION = '4';
 
 	/**
 	 * Request outcome: the date has its own page.
@@ -135,6 +137,14 @@ final class Permalinks {
 	}
 
 	/**
+	 * The event series' URL slug, as registered.
+	 */
+	public static function event_series_slug(): string {
+		$tax = get_taxonomy( PostTypes::EVENT_SERIES );
+		return $tax && is_array( $tax->rewrite ) ? (string) $tax->rewrite['slug'] : 'event-series';
+	}
+
+	/**
 	 * The URL word for past events.
 	 */
 	public static function past_slug(): string {
@@ -159,6 +169,7 @@ final class Permalinks {
 	public static function rules(): array {
 		$events = preg_quote( self::event_slug(), '#' );
 		$cat    = preg_quote( self::category_slug(), '#' );
+		$group  = preg_quote( self::event_series_slug(), '#' );
 		$past   = preg_quote( self::past_slug(), '#' );
 		$type   = 'post_type=' . PostTypes::EVENT;
 		$is_old = self::PAST_VAR . '=1';
@@ -168,6 +179,8 @@ final class Permalinks {
 			"^{$events}/{$past}/page/([0-9]{1,})/?$"    => "index.php?{$type}&{$is_old}&paged=\$matches[1]",
 			"^{$cat}/(.+?)/{$past}/?$"                  => 'index.php?' . PostTypes::CATEGORY . "=\$matches[1]&{$is_old}",
 			"^{$cat}/(.+?)/{$past}/page/([0-9]{1,})/?$" => 'index.php?' . PostTypes::CATEGORY . "=\$matches[1]&{$is_old}&paged=\$matches[2]",
+			"^{$group}/([^/]+)/{$past}/?$"              => 'index.php?' . PostTypes::EVENT_SERIES . "=\$matches[1]&{$is_old}",
+			"^{$group}/([^/]+)/{$past}/page/([0-9]{1,})/?$" => 'index.php?' . PostTypes::EVENT_SERIES . "=\$matches[1]&{$is_old}&paged=\$matches[2]",
 			"^{$events}/([^/]+)/([0-9]{4}-[0-9]{2}-[0-9]{2})/?$" => 'index.php?' . PostTypes::EVENT . '=$matches[1]&' . self::DATE_VAR . '=$matches[2]',
 			"^{$events}/([^/]+)/([0-9]{4}-[0-9]{2}-[0-9]{2})/([0-9]{2}-[0-9]{2})/?$" => 'index.php?' . PostTypes::EVENT . '=$matches[1]&' . self::DATE_VAR . '=$matches[2]&' . self::TIME_VAR . '=$matches[3]',
 		);
@@ -191,7 +204,7 @@ final class Permalinks {
 	 * Fingerprint of the rules: changes with the code or a translated slug.
 	 */
 	public static function rules_fingerprint(): string {
-		return self::RULES_VERSION . ':' . md5( self::event_slug() . '|' . self::category_slug() . '|' . self::past_slug() );
+		return self::RULES_VERSION . ':' . md5( self::event_slug() . '|' . self::category_slug() . '|' . self::event_series_slug() . '|' . self::past_slug() );
 	}
 
 	/**
@@ -224,6 +237,9 @@ final class Permalinks {
 		global $wp, $wp_rewrite;
 		if ( ! is_array( $vars ) || '' === (string) get_option( 'permalink_structure' ) ) {
 			return $vars;
+		}
+		if ( ! empty( $vars[ PostTypes::EVENT_SERIES ] ) ) {
+			return self::prefer_page_to_series( $vars );
 		}
 		foreach ( array( self::PAST_VAR, self::DATE_VAR, PostTypes::CATEGORY, 'feed', 'embed', 'tb', 's' ) as $ours ) {
 			if ( isset( $vars[ $ours ] ) && '' !== $vars[ $ours ] ) {
@@ -264,6 +280,27 @@ final class Permalinks {
 		}
 
 		unset( $vars['post_type'], $vars['name'], $vars['attachment'], $vars[ PostTypes::EVENT ] );
+		$vars['pagename'] = $path;
+		return $vars;
+	}
+
+	/**
+	 * A page that was at /event-series/something/ before there were event
+	 * series keeps its address, with its later parts and comment pages.
+	 *
+	 * @param array<string, mixed> $vars Query variables of a series request.
+	 * @return array<string, mixed>
+	 */
+	private static function prefer_page_to_series( array $vars ): array {
+		global $wp;
+		if ( ! empty( $vars['feed'] ) || ! empty( $vars[ self::PAST_VAR ] ) || ! empty( $vars['embed'] ) ) {
+			return $vars;
+		}
+		$path = trim( self::event_series_slug(), '/' ) . '/' . $vars[ PostTypes::EVENT_SERIES ];
+		if ( ! str_contains( '/' . trim( rawurldecode( (string) $wp->request ), '/' ) . '/', '/' . rawurldecode( $path ) . '/' ) || ! self::published_page( $path ) ) {
+			return $vars;
+		}
+		unset( $vars[ PostTypes::EVENT_SERIES ] );
 		$vars['pagename'] = $path;
 		return $vars;
 	}
@@ -354,12 +391,13 @@ final class Permalinks {
 	}
 
 	/**
-	 * The address of the past-events list, for the whole calendar or one category.
+	 * The address of the past-events list, for the whole calendar, one category
+	 * or one event series.
 	 *
-	 * @param int $term_id Category term ID, or 0.
+	 * @param int $term_id Category or event series term ID, or 0.
 	 */
 	public static function past_url( int $term_id = 0 ): string {
-		$base = $term_id ? get_term_link( $term_id, PostTypes::CATEGORY ) : get_post_type_archive_link( PostTypes::EVENT );
+		$base = $term_id ? get_term_link( $term_id ) : get_post_type_archive_link( PostTypes::EVENT );
 		if ( ! is_string( $base ) || '' === $base ) {
 			return '';
 		}

@@ -58,7 +58,7 @@ final class ImportScreen {
 		register_importer(
 			self::SLUG,
 			__( 'The Events Calendar to Datelark', 'datelark' ),
-			__( 'Copy events, venues, organizers and categories from The Events Calendar. The old data is left untouched.', 'datelark' ),
+			__( 'Copy events, venues, organizers, categories and event series from The Events Calendar. The old data is left untouched.', 'datelark' ),
 			array( self::class, 'render' )
 		);
 		register_importer(
@@ -191,7 +191,7 @@ final class ImportScreen {
 		if ( ! $screen || ! current_user_can( 'import' ) ) {
 			return;
 		}
-		$ours = in_array( $screen->post_type, array( PostTypes::EVENT, PostTypes::VENUE, PostTypes::ORGANIZER ), true ) || PostTypes::CATEGORY === $screen->taxonomy;
+		$ours = in_array( $screen->post_type, array( PostTypes::EVENT, PostTypes::VENUE, PostTypes::ORGANIZER ), true ) || in_array( $screen->taxonomy, PostTypes::LISTED_TAXONOMIES, true );
 		if ( ! $ours || str_ends_with( (string) $screen->id, self::SLUG ) || get_user_meta( get_current_user_id(), self::HIDE_META, true ) ) {
 			return;
 		}

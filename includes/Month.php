@@ -67,7 +67,9 @@ final class Month {
 
 		// Rendered months show category colors and names, and the list shows venues.
 		foreach ( array( 'created_', 'edited_', 'delete_' ) as $action ) {
-			add_action( $action . PostTypes::CATEGORY, array( Occurrences::class, 'flush_cache' ) );
+			foreach ( PostTypes::LISTED_TAXONOMIES as $taxonomy ) {
+				add_action( $action . $taxonomy, array( Occurrences::class, 'flush_cache' ) );
+			}
 		}
 		// After its meta is saved too, REST saves included: searches read the venue's city.
 		add_action( 'wp_after_insert_post', array( self::class, 'on_venue_change' ) );

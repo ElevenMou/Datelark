@@ -5,8 +5,9 @@
  *
  * /events/feed/datelark-ics/                 every event
  * /event-category/music/feed/datelark-ics/   one category
+ * /event-series/jazz-week/feed/datelark-ics/ one event series
  *
- * Registered with add_feed(), so WordPress writes the addresses of both
+ * Registered with add_feed(), so WordPress writes the addresses of all
  * (and the plain-permalink ?feed=datelark-ics forms) itself.
  *
  * @package Datelark
@@ -50,7 +51,7 @@ final class Feed {
 
 	/**
 	 * How long a built feed is kept. The cache version also changes whenever
-	 * an event, venue, organizer or category changes.
+	 * an event, venue, organizer, category or event series changes.
 	 */
 	public const CACHE_TTL = 6 * HOUR_IN_SECONDS;
 
@@ -134,15 +135,27 @@ final class Feed {
 	}
 
 	/**
-	 * The feed's address: every event, or one category.
+	 * The category or event series with an ID, or null.
 	 *
-	 * @param int $term_id Category term ID, or 0 for every event.
+	 * @param int $term_id Term ID, or 0.
+	 */
+	private static function term( int $term_id ): ?\WP_Term {
+		$term = $term_id ? get_term( $term_id ) : null;
+		return $term instanceof \WP_Term && in_array( $term->taxonomy, PostTypes::LISTED_TAXONOMIES, true ) ? $term : null;
+	}
+
+	/**
+	 * The feed's address: every event, one category or one event series.
+	 *
+	 * @param int $term_id Category or event series term ID, or 0 for every event.
 	 */
 	public static function url( int $term_id = 0 ): string {
-		$url = $term_id
-			? get_term_feed_link( $term_id, PostTypes::CATEGORY, self::NAME )
+		$term = self::term( $term_id );
+		$url  = $term_id
+			? ( $term ? get_term_feed_link( $term_id, $term->taxonomy, self::NAME ) : '' )
 			: get_post_type_archive_feed_link( PostTypes::EVENT, self::NAME );
-		return is_string( $url ) ? $url : '';
+		// With plain permalinks WordPress gives a term's feed address written for HTML.
+		return is_string( $url ) ? str_replace( '&amp;', '&', $url ) : '';
 	}
 
 	/**
@@ -174,13 +187,13 @@ final class Feed {
 	}
 
 	/**
-	 * The calendar name: the site name, and the category for a category feed.
+	 * The calendar name: the site name, and the category or event series when the feed has one.
 	 *
-	 * @param int $term_id Category term ID, or 0.
+	 * @param int $term_id Category or event series term ID, or 0.
 	 */
 	public static function calendar_name( int $term_id = 0 ): string {
 		$site = trim( html_entity_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
-		$term = $term_id ? get_term( $term_id, PostTypes::CATEGORY ) : null;
+		$term = self::term( $term_id );
 		if ( '' === $site ) {
 			return $term instanceof \WP_Term ? html_entity_decode( $term->name, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) : __( 'Events', 'datelark' );
 		}
@@ -189,7 +202,7 @@ final class Feed {
 			return sprintf( __( '%s events', 'datelark' ), $site );
 		}
 		return sprintf(
-			/* translators: 1: site name, 2: event category name. */
+			/* translators: 1: site name, 2: name of an event category or event series. */
 			__( '%1$s: %2$s', 'datelark' ),
 			$site,
 			html_entity_decode( $term->name, ENT_QUOTES | ENT_HTML5, 'UTF-8' )
@@ -197,12 +210,12 @@ final class Feed {
 	}
 
 	/**
-	 * On `do_feed_datelark-ics`: sends the feed of the events archive or of a
-	 * category, or a 404 for any other address.
+	 * On `do_feed_datelark-ics`: sends the feed of the events archive, of a
+	 * category or of an event series, or a 404 for any other address.
 	 */
 	public static function serve(): void {
 		$term_id = 0;
-		if ( is_tax( PostTypes::CATEGORY ) ) {
+		if ( is_tax( PostTypes::LISTED_TAXONOMIES ) ) {
 			$term    = get_queried_object();
 			$term_id = $term instanceof \WP_Term ? (int) $term->term_id : 0;
 		}
@@ -254,7 +267,7 @@ final class Feed {
 	/**
 	 * The feed file, from the cache when it is there.
 	 *
-	 * @param int $term_id Category term ID, or 0 for every event.
+	 * @param int $term_id Category or event series term ID, or 0 for every event.
 	 */
 	public static function build( int $term_id = 0 ): string {
 		$today = Clock::now()->format( 'Y-m-d' );
@@ -305,18 +318,20 @@ final class Feed {
 	 * The dates in the feed: published, public, no password, from 30 days
 	 * ago to 12 months ahead, soonest first, at most 500.
 	 *
-	 * @param int $term_id Category term ID, or 0 for every event.
+	 * @param int $term_id Category or event series term ID, or 0 for every event.
 	 * @return array<int, object>
 	 */
 	public static function rows( int $term_id = 0 ): array {
 		$utc  = new \DateTimeZone( 'UTC' );
 		$now  = Clock::now()->setTimezone( $utc );
+		$term = self::term( $term_id );
+		$by   = $term && PostTypes::EVENT_SERIES === $term->taxonomy ? 'event_series' : 'categories';
 		$rows = Occurrences::between(
 			$now->modify( '-' . self::PAST_DAYS . ' days' )->format( 'Y-m-d 00:00:00' ),
 			$now->modify( '+' . self::AHEAD_MONTHS . ' months' )->format( 'Y-m-d 00:00:00' ),
 			array(
-				'categories' => $term_id ? array( $term_id ) : array(),
-				'limit'      => self::MAX_DATES,
+				$by     => $term_id ? array( $term_id ) : array(),
+				'limit' => self::MAX_DATES,
 			)
 		);
 		MonthView::prime( $rows );
@@ -326,10 +341,10 @@ final class Feed {
 	/**
 	 * A file name for the feed.
 	 *
-	 * @param int $term_id Category term ID, or 0.
+	 * @param int $term_id Category or event series term ID, or 0.
 	 */
 	private static function file_name( int $term_id ): string {
-		$term = $term_id ? get_term( $term_id, PostTypes::CATEGORY ) : null;
+		$term = self::term( $term_id );
 		return ( $term instanceof \WP_Term ? 'events-' . $term->slug : 'events' ) . '.ics';
 	}
 }

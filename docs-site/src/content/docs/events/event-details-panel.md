@@ -79,6 +79,7 @@ An event is a normal WordPress post in every other way:
 - **Excerpt**: a short summary shown in lists. Without one, the start of the content is used.
 - **Featured image**: shown in lists, the photo view (Pro) and on the event page, depending on your template.
 - **Categories** and **Tags**: in the sidebar, like posts. See [Categories and colors](/docs/events/categories/).
+- **Series** (from 1.9): different events that belong together. See [Event series](/docs/events/event-series/).
 - **Author**, **Discussion** (comments), **Revisions**: as for posts. Revisions also keep the event details, so you can go back to older dates.
 - **Duplicate event**: a button in the **Summary** part of the sidebar, once the event is saved. See [Duplicating an event](/docs/events/duplicate/).
 

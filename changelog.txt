@@ -3,6 +3,15 @@ Datelark changelog
 
 Every version, newest first. readme.txt holds the current version only.
 
+= 1.9.0 =
+* New: event series. Put different events that belong together, such as a course or a festival, in a series. It has a page of its own at /event-series/name/ with a description, its upcoming dates, its past events and a subscribe feed. Block themes get an "Event series" template; classic themes show it like a category.
+* New: the event page has a row "Part of" that links to the event's series. Events in no series look as before.
+* New: the Upcoming Events block and the [datelark_events] shortcode can list chosen series, and there are block bindings for the names and the page of an event's series.
+* New: the importer copies the series pages of The Events Calendar Pro with their events, and their old addresses lead to the new pages. If you imported before, run the import again. Undo removes the copies.
+* New: occurrence queries can ask for days of the week, times of day and all-day events. The filter bar of Datelark Pro 1.1.0 uses it.
+* A page of yours below an /event-series/ page keeps its address when a series has the same name.
+* For developers: `PostTypes::EVENT_SERIES`, `PostTypes::LISTED_TAXONOMIES`, `Occurrences::DATE_FILTERS`, and the occurrence query arguments `event_series`, `ended_by`, `weekdays`, `times` and `all_day`. The REST route takes and returns `series`. See docs/extending.md.
+
 = 1.8.1 =
 * Fixed: when an event starts more than once on a day, every time has its own page. They used to share one address, which showed the first time only. The first time keeps the address of the day, such as /events/yoga/2027-03-14/, and the later ones add their time, such as /events/yoga/2027-03-14/13-30/. An address with a time keeps opening that time, also when an earlier one is removed. No existing address changes.
 * Fixed: the page of such an event links to the other times that day, its title names the time, and "Next dates" shows the times.

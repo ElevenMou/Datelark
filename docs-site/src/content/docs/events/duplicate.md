@@ -12,7 +12,7 @@ To start a new event from an existing one:
 
 ![The row of an event in All Events with its actions: Edit, Quick Edit, Trash, View and Duplicate](../../../assets/screens/duplicate-event.png)
 
-Datelark creates a **draft** copy and opens it in the editor. The copy has the same title, content, excerpt, featured image, categories, tags and event details (dates, repeat, venue, organizers, cost, links, status and its reason, hidden from lists).
+Datelark creates a **draft** copy and opens it in the editor. The copy has the same title, content, excerpt, featured image, categories, series, tags and event details (dates, repeat, venue, organizers, cost, links, status and its reason, hidden from lists).
 
 Change what is different, usually the title and dates, then publish.
 

@@ -19,11 +19,6 @@ defined( 'ABSPATH' ) || exit;
 final class TecReport {
 
 	/**
-	 * Post type of a series in The Events Calendar Pro 6 and later.
-	 */
-	public const PRO_SERIES = 'tribe_event_series';
-
-	/**
 	 * Series read per query, to keep memory flat on big sites.
 	 */
 	private const CHUNK = 200;
@@ -52,7 +47,7 @@ final class TecReport {
 				'Upcoming'          => $counts['upcoming'],
 				'Past'              => $counts['past'],
 				'Series'            => $counts['series'],
-				'Pro series pages'  => TecSource::count_posts( self::PRO_SERIES ),
+				'Pro series pages'  => TecSource::count_posts( TecSource::EVENT_SERIES ),
 				'Venues'            => $counts['venues'],
 				'Several venues'    => $counts['two_venues'],
 				'Organizers'        => $counts['organizers'],

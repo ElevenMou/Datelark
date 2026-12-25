@@ -53,6 +53,7 @@ final class Installer {
 		remove_filter( 'rewrite_rules_array', array( Permalinks::class, 'put_rules_first' ) );
 		unregister_post_type( PostTypes::EVENT );
 		unregister_taxonomy( PostTypes::CATEGORY );
+		unregister_taxonomy( PostTypes::EVENT_SERIES );
 		delete_option( Permalinks::RULES_OPTION );
 		flush_rewrite_rules();
 	}

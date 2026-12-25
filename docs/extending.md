@@ -60,6 +60,7 @@ Keys of `$args` (anything else is dropped):
 | Key          | Type                  | Notes                                                        |
 | ------------ | --------------------- | ------------------------------------------------------------ |
 | `categories` | int[]                 | Event category term IDs; an event in any of them matches.   |
+| `event_series` | int[]               | From 1.9. Term IDs of event series (`datelark_event_series`, groups of different events); an event in any of them matches. |
 | `venue`      | int                   | Venue post ID.                                               |
 | `search`     | string                | Words the title or description, or the published venue's name or city, contains (up to 100 chars). Results of a search are kept in the object cache only, never in the options table. |
 | `keyword`    | string                | The same match as `search`, set by the page's owner on a block or shortcode. Both apply together. |
@@ -67,6 +68,10 @@ Keys of `$args` (anything else is dropped):
 | `from_utc`   | string                | `Y-m-d H:i:s` UTC. Narrows the range: only occurrences that end at or after it. Never widens it. |
 | `to_utc`     | string                | `Y-m-d H:i:s` UTC. Narrows the range: only occurrences that start before it. Never widens it. |
 | `from_day`   | string                | From 1.8. `Y-m-d`. Only dates that are on this day or later, by the event's own local days. Never widens the range. |
+| `ended_by`   | string                | From 1.9. `Y-m-d H:i:s` UTC. Only dates that ended before it, and the latest first. With `once`, the last such date of each event. |
+| `weekdays`   | int[]                 | From 1.9. Only dates that begin on one of these days, 0 (Sunday) to 6. |
+| `times`      | array                 | From 1.9. Only dates that begin in one of these `[ from, to ]` pairs of `H:i`; `to` itself is not in it, and a pair such as `[ '21:00', '06:00' ]` runs past midnight. All-day dates never match. |
+| `all_day`    | bool or null          | From 1.9. `true` for all-day dates only, `false` for dates with a time only, `null` (the default) for both. |
 | `once`       | bool                  | From 1.5, default false. Only the first date of each event within the range, after `from_utc` and `to_utc` have narrowed it. A count then counts events, not dates. |
 | `limit`      | int                   | Most rows, default 500. Ignored for counts.                  |
 | `offset`     | int                   | Rows to skip. Ignored for counts.                            |
@@ -80,6 +85,12 @@ add_filter( 'datelark_occurrence_query_args', function ( array $args ) {
 	return $args;
 } );
 ```
+
+`weekdays`, `times` and `all_day` look at the start of each date in the event's
+own time zone, so an event of several days counts on its first day. With `once`,
+an event is listed on its first date that matches. An add-on that also runs with
+an older Datelark can check `defined( 'Datelark\Occurrences::DATE_FILTERS' )`:
+older versions ignore these keys.
 
 `once` is what the Upcoming Events block's "Show repeating events once" sets.
 Limits, offsets and counts follow it, so pages stay right. A filter that adds
@@ -100,6 +111,17 @@ The REST route `GET /wp-json/datelark/v1/occurrences` also takes `search`
 (string, at most 100 characters): `?start=2027-01-01&end=2027-02-01&search=jazz`,
 and `featured` (boolean): `&featured=1` returns featured events only. Each
 item carries `featured` (boolean).
+
+### Event series
+
+From 1.9. An event series is a named group of different events: a term of the
+taxonomy `Datelark\PostTypes::EVENT_SERIES` (`datelark_event_series`), with a
+page at `/event-series/{slug}/`. It has nothing to do with `Datelark\Series`,
+which looks after the dates of one event that repeats.
+
+The REST route above takes `series` (term IDs): `&series[]=12`, and each item
+has `series`, a list of `id`, `name` and `slug`. The feed of a series is
+`Datelark\Feed::url( $term_id )`, as for a category.
 
 ### Featured events
 
@@ -153,7 +175,7 @@ Datelark\Occurrences::count_between( string $start_utc, string $end_utc, array $
 Published, public occurrences that overlap the UTC range, oldest first, with
 the `$args` above, without events hidden from lists. Each row is an object with `id`, `event_id`, `start_utc`,
 `end_utc`, `start_local`, `end_local`, `all_day` and `post_title`. Results are
-cached and cleared whenever an event, category or venue changes.
+cached and cleared whenever an event, category, event series or venue changes.
 
 ## Calendar block
 
@@ -322,6 +344,10 @@ add_filter( 'datelark_event_details_rows', function ( array $items, int $event_i
 On classic event pages, the event's categories are a row too, "Category" or
 "Categories". In the block it is off unless "Show categories" is on, and
 `datelark_event_details()` leaves it out.
+
+From 1.9, an event in one or more event series has the row "Part of", before the
+venue, with a link to each. It is always there, also in
+`datelark_event_details()`, but not in the compact layout.
 
 The venue's phone and website are rows of their own, after the venue. To leave
 them out in a classic theme, where the block's settings are not available:
@@ -501,6 +527,9 @@ editor offers when binding a paragraph, heading or button.
 | --------- | ----- | ----------------------------------------------------------- |
 | `$fields` | array | Field key => `label` and `kind` (`text` or `url`).          |
 
+From 1.9 the fields include `event_series` (names, separated by commas) and
+`series_page` (the address of the first one's page).
+
 ### `datelark_binding_values` (filter)
 
 Fills in the values of the fields added above, as plain text (Datelark
@@ -531,8 +560,8 @@ add_filter( 'datelark_binding_values', function ( array $values, int $event_id )
 
 Since 1.4.0. Fires after Datelark copied an event into a new draft: a duplicate,
 the edit of one date of a series, or the event made by "Change this and later
-dates". Datelark copies only its own fields, the categories, the tags and the
-image, so an add-on with meta of its own copies that here.
+dates". Datelark copies only its own fields, the categories, the event series, the
+tags and the image, so an add-on with meta of its own copies that here.
 
 | Argument     | Type | Notes                              |
 | ------------ | ---- | ---------------------------------- |

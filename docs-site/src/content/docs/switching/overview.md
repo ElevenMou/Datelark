@@ -1,6 +1,6 @@
 ---
 title: "Switching from The Events Calendar"
-description: "Move your events, venues, organizers and categories to Datelark safely, with a dry run and an undo."
+description: "Move your events, venues, organizers, categories and series to Datelark safely, with a dry run and an undo."
 sidebar:
   order: 1
 ---
@@ -34,6 +34,7 @@ No technical person at your club, school or charity? Datelark's maker can [move 
 | Venues (name, description, address, city, region, postcode, country, phone, website, map position) | Venues |
 | Organizers (name, description, phone, email, website) | Organizers |
 | Event categories, including parent categories | Event categories |
+| Series pages of The Events Calendar Pro (from 1.9) | [Event series](/docs/events/event-series/), see [below](#series-pages) |
 | Tags | Tags |
 | Search title and description, and social title and description, from Yoast SEO or Rank Math | The same fields of the same SEO plugin, see below |
 | Additional fields (Pro) | Custom fields, with Datelark Pro active. See [Custom fields](/docs/pro/custom-fields/#importing-from-the-events-calendar-pro) |
@@ -51,6 +52,14 @@ The old plugin's detail blocks (date, venue, organizer, price…) are removed fr
 From version 1.4, the reason given for a cancelled or postponed event is copied to Datelark's [**Reason**](/docs/events/status/#say-why) field, and events hidden from event listings get [**Hide from lists**](/docs/events/visibility/#hide-an-event-from-lists).
 
 If you imported with an older version, run the import again: copies you have not edited get both. Copies you edited stay as they are.
+
+## Series pages
+
+From version 1.9, each published series of The Events Calendar Pro becomes an [event series](/docs/events/event-series/) with the same name and address name, and its events are put in it. Series without events are copied too. Drafts are not.
+
+The description of an event series holds text and links only. When the old page had images or other content, the report says so: you can add them to the **Event series** template, or to a page of your own.
+
+If you imported with an older version, run the import again. It adds the series and puts your copied events in them, and changes nothing else in those events. Events you edited are left alone: the report names their series, so you can add them in the event editor.
 
 ## Recurring events
 
