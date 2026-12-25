@@ -5,7 +5,7 @@ Tags: events, calendar, event calendar, recurring events, ical
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.9.0
+Stable tag: 1.10.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -15,13 +15,13 @@ A light events calendar made for the block editor: repeating events, month, list
 
 Datelark is an events calendar built for the block editor. It adds events, venues and organizers to your site and shows them with blocks that take your theme's colors and fonts.
 
-Documentation: [the Datelark user guide](https://datelark.moussasaidi.dev/docs/) explains every screen, block and setting.
+Documentation: [the Datelark user guide](https://datelark.moussasaidi.dev/docs/) explains every screen and block.
 
 = Events that repeat =
 
 * Repeat daily, weekly, monthly or yearly, with end dates, skipped dates and extra dates
 * Change one date, or that date and all later ones, without touching the rest
-* Every date has its own page and address
+* Every date, venue and organizer has its own page
 * Each event keeps its own time zone
 * Say why an event is cancelled or postponed, hide an event from lists, or feature it
 
@@ -40,7 +40,7 @@ Documentation: [the Datelark user guide](https://datelark.moussasaidi.dev/docs/)
 
 * "Add to calendar" for each date: Google Calendar, Outlook (Microsoft 365), Outlook.com, and an .ics file for Apple Calendar and others
 * A subscribe feed of all your events, and one for each category and event series
-* **Event series**: put different events that belong together, such as a course or a festival, on a page of their own
+* **Event series**: put events that belong together, such as a course, on a page of their own
 * Subscribe links for Google Calendar, Apple Calendar, Outlook (Microsoft 365) and Outlook.com under the calendar and list blocks
 
 = Search engines =
@@ -53,7 +53,7 @@ The importer copies events, recurring series, series pages, venues, organizers a
 
 = Importing a file =
 
-Add events from a CSV spreadsheet or a calendar file (.ics). A dry run shows every event, and each row it cannot read with the reason. Each import can be undone, and importing the file again keeps the events you edited. Up to 5 MB and 5,000 events per file.
+Add events from a CSV spreadsheet or a calendar file (.ics). A dry run comes first. Each import can be undone, and importing again keeps the events you edited. Up to 5 MB and 5,000 events per file.
 
 = Light =
 
@@ -61,7 +61,7 @@ No page builder, no notices outside Datelark's own screens, no tracking. The cal
 
 = Datelark Pro =
 
-Datelark is complete on its own, and everything in it stays free. Datelark Pro is a separate plugin, sold by Moussa Saidi, that adds a week view, a photo view, a filter bar, a public event submission form and custom fields. Datelark > Get Pro shows what it includes.
+Datelark is complete on its own and stays free. Datelark Pro is a separate plugin, sold by Moussa Saidi, that adds a week view, a photo view, a filter bar, a public event submission form and custom fields. See Datelark > Get Pro.
 
 == Installation ==
 
@@ -141,25 +141,16 @@ Datelark's code is free software under the GPL. The Datelark name and logo are t
 
 == Changelog ==
 
-= Unreleased =
-* New: every venue and organizer has a page of its own, at /venue/name/ and /organizer/name/, with its text and picture, its upcoming events and a link to its past ones. A venue page has the address, directions, map, phone and website; an organizer page has the website. Block themes get a "Venue" and an "Organizer" template; classic themes show the same in the page.
-* Your notes stay private: a text or picture you gave a venue or organizer before this version is not on its page until you turn on "Show this text and picture on the page" in its editor. Texts and pictures copied from The Events Calendar show, as they did there, unless you changed them after the import. New venues and organizers show theirs.
-* New: on event pages, the names of the venue and the organizers link to their pages.
-* New: "Show phone and email to visitors" in the organizer editor. It is off for every organizer, also imported ones, until you turn it on.
-* New: old venue and organizer addresses from The Events Calendar lead to the copied venue or organizer, also after you rename it. They used to lead to the events list.
-* New: a venue or organizer page with no text and no upcoming events stays out of search engines and sitemaps. The event data for Google has the page address of the venue and organizers.
-* Changed: WordPress's public REST routes no longer give out the phone number and email address of organizers, nor a text or picture that is not shown. Editors still get them.
-* A page of yours at one of the new addresses goes first, and while The Events Calendar is active its own venue and organizer pages stay as they are.
-
-= 1.9.0 =
-* New: event series. Put different events that belong together, such as a course or a festival, on a page of their own, with past events and a subscribe feed.
-* New: the event page links to the event's series, and the Upcoming Events block and shortcode can list one.
-* New: the importer copies the series pages of The Events Calendar Pro, and their old addresses lead to the new pages. If you imported before, run the import again.
-* New: makes the day, time and series filters of Datelark Pro 1.1.0 possible.
+= 1.10.0 =
+* New: a page for every venue and organizer, with its text, picture, upcoming and past events. Event pages link to them.
+* Texts and pictures you gave them before this version stay hidden until you turn on "Show this text and picture on the page" in their editor. Unchanged copies from The Events Calendar show theirs.
+* New: "Show phone and email to visitors" for each organizer, off by default.
+* New: their old addresses from The Events Calendar lead to the copies.
+* Changed: public REST routes no longer give out organizers' phone numbers and email addresses.
 
 Older versions and changes for developers are in changelog.txt.
 
 == Upgrade Notice ==
 
-= 1.9.0 =
-Adds event series: a page for events that belong together. Update Datelark before Datelark Pro 1.1.0. If you use a page cache, empty it.
+= 1.10.0 =
+Venues and organizers get their own pages. Texts and pictures you gave them before stay hidden until you turn them on. If you use a page cache, empty it.
