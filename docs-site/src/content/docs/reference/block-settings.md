@@ -106,6 +106,10 @@ Event Date and Time, Event Date, Event Time, Event Venue, Event Venue Address, E
 | Show venue | On |
 | Show dates | On |
 | Show custom field filters | On |
+| Show day of the week (from Pro 1.1) | Off |
+| Show time of day (from Pro 1.1) | Off |
+| Show event series (from Pro 1.1) | Off |
+| Fold the filters behind a button (from Pro 1.1) | Off |
 
 ### Submit Event Form
 

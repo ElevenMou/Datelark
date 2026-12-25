@@ -69,6 +69,9 @@ Keys of `$args` (anything else is dropped):
 | `to_utc`     | string                | `Y-m-d H:i:s` UTC. Narrows the range: only occurrences that start before it. Never widens it. |
 | `from_day`   | string                | From 1.8. `Y-m-d`. Only dates that are on this day or later, by the event's own local days. Never widens the range. |
 | `ended_by`   | string                | From 1.9. `Y-m-d H:i:s` UTC. Only dates that ended before it, and the latest first. With `once`, the last such date of each event. |
+| `weekdays`   | int[]                 | From 1.9. Only dates that begin on one of these days, 0 (Sunday) to 6. |
+| `times`      | array                 | From 1.9. Only dates that begin in one of these `[ from, to ]` pairs of `H:i`; `to` itself is not in it, and a pair such as `[ '21:00', '06:00' ]` runs past midnight. All-day dates never match. |
+| `all_day`    | bool or null          | From 1.9. `true` for all-day dates only, `false` for dates with a time only, `null` (the default) for both. |
 | `once`       | bool                  | From 1.5, default false. Only the first date of each event within the range, after `from_utc` and `to_utc` have narrowed it. A count then counts events, not dates. |
 | `limit`      | int                   | Most rows, default 500. Ignored for counts.                  |
 | `offset`     | int                   | Rows to skip. Ignored for counts.                            |
@@ -82,6 +85,12 @@ add_filter( 'datelark_occurrence_query_args', function ( array $args ) {
 	return $args;
 } );
 ```
+
+`weekdays`, `times` and `all_day` look at the start of each date in the event's
+own time zone, so an event of several days counts on its first day. With `once`,
+an event is listed on its first date that matches. An add-on that also runs with
+an older Datelark can check `defined( 'Datelark\Occurrences::DATE_FILTERS' )`:
+older versions ignore these keys.
 
 `once` is what the Upcoming Events block's "Show repeating events once" sets.
 Limits, offsets and counts follow it, so pages stay right. A filter that adds

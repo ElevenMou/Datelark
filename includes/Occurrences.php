@@ -23,6 +23,12 @@ final class Occurrences {
 	public const CACHE_GROUP = 'datelark';
 
 	/**
+	 * Arguments of between() about when a date begins. An add-on can check that
+	 * this is defined to know that they work.
+	 */
+	public const DATE_FILTERS = array( 'weekdays', 'times', 'all_day' );
+
+	/**
 	 * Answers of next_or_last() for this request.
 	 *
 	 * @var array<string, object|null>
@@ -380,6 +386,10 @@ final class Occurrences {
 	 *     @type array<string, string> $meta       Event meta key => exact value, all of which must match.
 	 *     @type string                $from_day   Only dates that are on this day (Y-m-d) or later, by their own local days.
 	 *     @type string                $ended_by   Only dates that were over by this moment (Y-m-d H:i:s UTC), latest first.
+	 *     @type int[]                 $weekdays   Only dates that begin on one of these days, 0 (Sunday) to 6, by their own local start.
+	 *     @type array<int, string[]>  $times      Only dates that begin in one of these [from, to) pairs of H:i, by their own local start.
+	 *                                             A pair may run past midnight. All-day dates have no time, so none of them matches.
+	 *     @type bool|null             $all_day    True for all-day dates only, false for dates with a time only.
 	 *     @type bool                  $once       Only the first date of each event within the range, default false.
 	 *     @type int                   $limit      Max rows, default 500.
 	 *     @type int                   $offset     Rows to skip.
@@ -433,7 +443,7 @@ final class Occurrences {
 	 *
 	 * @param string               $start_utc Range start, Y-m-d H:i:s UTC.
 	 * @param string               $end_utc   Range end, Y-m-d H:i:s UTC.
-	 * @param array<string, mixed> $args      Filters: categories, event_series, venue, search, keyword, meta, ended_by, once.
+	 * @param array<string, mixed> $args      Filters: categories, event_series, venue, search, keyword, meta, ended_by, weekdays, times, all_day, once.
 	 */
 	public static function count_between( string $start_utc, string $end_utc, array $args = array() ): int {
 		global $wpdb;
@@ -487,6 +497,9 @@ final class Occurrences {
 			'to_utc'       => '',
 			'from_day'     => '',
 			'ended_by'     => '',
+			'weekdays'     => array(),
+			'times'        => array(),
+			'all_day'      => null,
 			'once'         => false,
 			'limit'        => 500,
 			'offset'       => 0,
@@ -497,7 +510,7 @@ final class Occurrences {
 		 * before its cache key is made. Used by the calendar and list blocks
 		 * and by the datelark/v1/occurrences REST route.
 		 *
-		 * @param array<string, mixed> $args      Arguments: categories, event_series, venue, search, keyword, meta, from_utc, to_utc, from_day, ended_by, once, limit, offset.
+		 * @param array<string, mixed> $args      Arguments: categories, event_series, venue, search, keyword, meta, from_utc, to_utc, from_day, ended_by, weekdays, times, all_day, once, limit, offset.
 		 * @param string               $start_utc Range start, Y-m-d H:i:s UTC.
 		 * @param string               $end_utc   Range end, Y-m-d H:i:s UTC.
 		 * @param string               $context   "between" for rows, "count" for a count.
@@ -534,10 +547,52 @@ final class Occurrences {
 			'to_utc'       => $bound( $args['to_utc'] ),
 			'from_day'     => is_string( $args['from_day'] ) && Permalinks::is_day( $args['from_day'] ) ? $args['from_day'] : '',
 			'ended_by'     => $bound( $args['ended_by'] ),
+			'weekdays'     => self::weekdays( $args['weekdays'] ),
+			'times'        => self::times( $args['times'] ),
+			'all_day'      => null === $args['all_day'] ? null : (bool) $args['all_day'],
 			'once'         => (bool) $args['once'],
 			'limit'        => absint( $args['limit'] ),
 			'offset'       => absint( $args['offset'] ),
 		);
+	}
+
+	/**
+	 * Days of the week, 0 (Sunday) to 6, sorted, without anything else.
+	 *
+	 * @param mixed $value Days.
+	 * @return int[]
+	 */
+	private static function weekdays( $value ): array {
+		$days = array();
+		foreach ( is_array( $value ) ? $value : array() as $day ) {
+			if ( is_numeric( $day ) && in_array( (int) $day, range( 0, 6 ), true ) ) {
+				$days[] = (int) $day;
+			}
+		}
+		$days = array_values( array_unique( $days ) );
+		sort( $days );
+		return $days;
+	}
+
+	/**
+	 * Pairs of times, H:i, without those that are not times or hold none.
+	 *
+	 * @param mixed $value Pairs: from, and up to but not including.
+	 * @return array<int, array{0: string, 1: string}>
+	 */
+	private static function times( $value ): array {
+		$pairs = array();
+		foreach ( is_array( $value ) ? $value : array() as $pair ) {
+			$pair = is_array( $pair ) ? array_values( $pair ) : array();
+			if ( 2 !== count( $pair ) || $pair[0] === $pair[1] ) {
+				continue;
+			}
+			$valid = array_filter( $pair, static fn( $time ): bool => is_string( $time ) && 1 === preg_match( '/^([01]\d|2[0-3]):[0-5]\d$/D', $time ) );
+			if ( 2 === count( $valid ) ) {
+				$pairs[] = array( $pair[0], $pair[1] );
+			}
+		}
+		return $pairs;
 	}
 
 	/**
@@ -589,6 +644,23 @@ final class Occurrences {
 		}
 		if ( '' !== $args['ended_by'] ) {
 			$where[] = $wpdb->prepare( '%i.end_utc < %s', $alias, $args['ended_by'] );
+		}
+		if ( $args['weekdays'] ) {
+			// MySQL counts from 1, Sunday.
+			$where[] = $wpdb->prepare( 'DAYOFWEEK( %i.start_local ) IN (', $alias ) . implode( ',', array_map( static fn( int $day ): int => $day + 1, $args['weekdays'] ) ) . ')';
+		}
+		if ( $args['times'] ) {
+			$ranges = array();
+			foreach ( $args['times'] as [ $from, $to ] ) {
+				$ranges[] = $from < $to
+					? $wpdb->prepare( '( TIME( %i.start_local ) >= %s AND TIME( %i.start_local ) < %s )', $alias, $from . ':00', $alias, $to . ':00' )
+					: $wpdb->prepare( '( TIME( %i.start_local ) >= %s OR TIME( %i.start_local ) < %s )', $alias, $from . ':00', $alias, $to . ':00' );
+			}
+			$where[] = $wpdb->prepare( '%i.all_day = 0', $alias );
+			$where[] = '( ' . implode( ' OR ', $ranges ) . ' )';
+		}
+		if ( null !== $args['all_day'] ) {
+			$where[] = $wpdb->prepare( '%i.all_day = %d', $alias, (int) $args['all_day'] );
 		}
 		return $where;
 	}
