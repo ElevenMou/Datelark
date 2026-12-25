@@ -7,6 +7,17 @@ sidebar:
 
 ## Datelark (free)
 
+### 1.8.1
+
+- **Fixed:** an event that starts [more than once on a day](/docs/display/addresses/#one-page-per-date) now has a page for each time. They used to share one page, which showed the first time only. No address changes: the first time keeps the address of the day.
+- **Fixed:** the page of such an event links to the other times that day, and **Next dates** shows the times.
+- **Fixed:** calendar apps that subscribe to your feed could show only one of the times of a day.
+- **Fixed:** old addresses from The Events Calendar that end in a number, such as `/event/yoga/2027-03-14/2/`, [lead to the right time](/docs/switching/redirects/).
+- **Fixed:** with Datelark Pro, the calendar's **Week** and **Photo** links keep the filter you chose.
+- The editor says when [skipping or editing a date](/docs/events/skip-and-extra-dates/#days-with-more-than-one-time) affects several times.
+
+If you use a page cache, empty it after the update.
+
 ### 1.8.0
 
 - **New:** the calendar's [List view](/docs/display/calendar-block/#the-list-view) can show the next events, 10 to a page, instead of one month. New calendars do. Calendars you already have keep one month until you change **List shows**.

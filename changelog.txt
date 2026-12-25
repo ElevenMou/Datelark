@@ -3,6 +3,15 @@ Datelark changelog
 
 Every version, newest first. readme.txt holds the current version only.
 
+= 1.8.1 =
+* Fixed: when an event starts more than once on a day, every time has its own page. They used to share one address, which showed the first time only. The first time keeps the address of the day, such as /events/yoga/2027-03-14/, and the later ones add their time, such as /events/yoga/2027-03-14/13-30/. An address with a time keeps opening that time, also when an earlier one is removed. No existing address changes.
+* Fixed: the page of such an event links to the other times that day, its title names the time, and "Next dates" shows the times.
+* Fixed: in the subscribe feed and .ics files, the times of one day had the same identifier, so a calendar app could show only one of them. The first time keeps its identifier.
+* Fixed: old addresses from The Events Calendar with a number after the date, such as /event/yoga/2027-03-14/2/, lead to the first, second or later time of that day. They all led to the first.
+* Fixed: links to views that an add-on adds to the calendar, such as Week and Photo in Datelark Pro, now follow the filters and the month chosen without a page load.
+* The editor says so when an event has a day with several times: "Skip" and "Edit only this date" work on the whole day.
+* For developers: `Permalinks::TIME_VAR`, `Permalinks::later_time()`, `Occurrences::all_on_day()` and `Occurrences::shared_days()`. See docs/extending.md.
+
 = 1.8.0 =
 * New: "List shows" in the Event Calendar block. The List view can show the next events, 10 to a page across months and years, or one month as before. The arrows go to later and sooner events, "Go to date" and "+2 more" start the list on their day, and a search covers all upcoming events. New calendars show the next events. Calendars you already have keep one month until you change the setting. Shortcode: `list="upcoming"` and `list_count="10"`.
 * New: a venue with an address but no map position has a "Show map" link that looks the address up on Google Maps, in a new tab. A venue with a map position still shows its map in the page. "Show map" in the Event Details block hides both.
