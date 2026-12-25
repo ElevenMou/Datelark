@@ -26,7 +26,7 @@ Right after activating, Pro opens its license screen (**Datelark > Datelark Pro*
 1. Paste your **license key** from the purchase email.
 2. Click **Activate License**.
 
-The screen then says *Datelark Pro 1.0.0 is active.* An **Account** item appears under **Datelark**, with your plan, license and billing details.
+The screen then says that Datelark Pro is active, with its version number. An **Account** item appears under **Datelark**, with your plan, license and billing details.
 
 To activate a license, Freemius receives the license key, your site address, your WordPress, PHP and plugin versions, and the administrator's name and email. Nothing else is sent.
 
