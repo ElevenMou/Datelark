@@ -33,6 +33,8 @@ Under **List settings** in the block sidebar:
 | **Show search box** | A search field above the list (from version 1.3). See [Search box](#search-box). | On for new blocks, off for blocks added before 1.3 |
 | **Show subscribe links** | A **Subscribe to calendar** menu under the list. | On |
 | **Categories** | Tick to list only these categories. | All |
+| **Event series** (from 1.9) | Tick to list only events in these [series](/docs/events/event-series/). | All |
+| **On the page of an event series, list that series** (from 1.9) | For the *Event series* template: the list follows the page it is on. No effect anywhere else. | Off |
 
 ## Layouts
 
@@ -101,3 +103,4 @@ Under the list, **Sooner events** and **Later events** links move through pages 
 | Sidebar "Coming up" | Compact layout, 3 to 5 per page, search box and subscribe links off |
 | Home page highlights | Only featured events, Compact, 3 per page |
 | A category page | Categories: tick one |
+| A course or festival | Event series: tick one |

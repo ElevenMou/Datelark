@@ -71,6 +71,7 @@ final class ImportCopies {
 	 */
 	private const TERM_PHASES = array(
 		'categories' => array( 'category', PostTypes::CATEGORY ),
+		'series'     => array( 'series', PostTypes::EVENT_SERIES ),
 		'tags'       => array( 'tag', 'post_tag' ),
 	);
 
@@ -147,11 +148,12 @@ final class ImportCopies {
 	}
 
 	/**
-	 * The Datelark category made for, or linked to, a source mark, or 0.
+	 * The Datelark category or event series made for, or linked to, a source mark, or 0.
 	 *
-	 * @param string $source Source mark.
+	 * @param string $source   Source mark.
+	 * @param string $taxonomy Taxonomy.
 	 */
-	public static function term_copy( string $source ): int {
+	public static function term_copy( string $source, string $taxonomy = PostTypes::CATEGORY ): int {
 		if ( isset( self::$copies[ $source ] ) ) {
 			return self::$copies[ $source ];
 		}
@@ -162,7 +164,7 @@ final class ImportCopies {
 				"SELECT m.term_id FROM {$wpdb->termmeta} m
 				INNER JOIN {$wpdb->term_taxonomy} tt ON tt.term_id = m.term_id AND tt.taxonomy = %s
 				WHERE m.meta_key IN (%s, %s) AND m.meta_value = %s ORDER BY m.term_id ASC LIMIT 1",
-				PostTypes::CATEGORY,
+				$taxonomy,
 				self::SOURCE_META,
 				self::LINKED_META,
 				$source

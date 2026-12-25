@@ -39,7 +39,8 @@ Documentation: [the Datelark user guide](https://datelark.moussasaidi.dev/docs/)
 = Calendar apps =
 
 * "Add to calendar" for each date: Google Calendar, Outlook (Microsoft 365), Outlook.com, and an .ics file for Apple Calendar and others
-* A subscribe feed of all your events, and one for each category
+* A subscribe feed of all your events, and one for each category and event series
+* **Event series**: put different events that belong together, such as a course or a festival, on a page of their own
 * Subscribe links for Google Calendar, Apple Calendar, Outlook (Microsoft 365) and Outlook.com under the calendar and list blocks
 
 = Search engines =
@@ -48,7 +49,7 @@ Each event date tells Google what it is, where and when it takes place, and whet
 
 = Switching from The Events Calendar =
 
-The importer copies events, recurring series, venues, organizers and categories from The Events Calendar. Series keep their repeat rule when it matches their dates, and search titles and descriptions from Yoast SEO and Rank Math come along. A dry run comes first, the old plugin's data is only read, old event addresses lead to the new pages, its main calendar and list shortcodes keep working, and the import can be undone. Tickets are not copied.
+The importer copies events, recurring series, series pages, venues, organizers and categories from The Events Calendar. Series keep their repeat rule when it matches their dates, and search titles and descriptions from Yoast SEO and Rank Math come along. A dry run comes first, the old plugin's data is only read, old event addresses lead to the new pages, its main calendar and list shortcodes keep working, and the import can be undone. Tickets are not copied.
 
 = Importing a file =
 

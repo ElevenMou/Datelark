@@ -40,6 +40,7 @@ abstract class TestCase extends \WP_UnitTestCase {
 	protected function use_permalinks( string $structure = '/%postname%/' ): void {
 		$this->set_permalink_structure( $structure );
 		unregister_taxonomy( PostTypes::CATEGORY );
+		unregister_taxonomy( PostTypes::EVENT_SERIES );
 		foreach ( array( PostTypes::EVENT, PostTypes::VENUE, PostTypes::ORGANIZER ) as $type ) {
 			unregister_post_type( $type );
 		}
@@ -51,7 +52,7 @@ abstract class TestCase extends \WP_UnitTestCase {
 		 */
 		global $wp_rewrite;
 		foreach ( array_keys( $wp_rewrite->extra_rules_top ) as $regex ) {
-			if ( preg_match( '#^(events|event-category|datelark_venue|datelark_organizer)/#', (string) $regex ) ) {
+			if ( preg_match( '#^(events|event-category|event-series|datelark_venue|datelark_organizer)/#', (string) $regex ) ) {
 				unset( $wp_rewrite->extra_rules_top[ $regex ] );
 			}
 		}

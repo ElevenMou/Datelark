@@ -14,6 +14,7 @@
  */
 
 use Datelark\Blocks;
+use Datelark\Clock;
 use Datelark\Details;
 use Datelark\Featured;
 use Datelark\Occurrences;
@@ -23,6 +24,7 @@ use Datelark\Repeats;
 use Datelark\Search;
 use Datelark\Subscribe;
 use Datelark\SummaryView;
+use Datelark\Templates;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -36,22 +38,36 @@ $datelark_show_day = $datelark_full && ! empty( $attributes['showDayNumbers'] );
 $datelark_once     = ! empty( $attributes['repeatsOnce'] );
 $datelark_page_var = Blocks::list_page_var( (string) ( $attributes['listId'] ?? '' ) );
 $datelark_page     = Blocks::list_page( $datelark_page_var );
-$datelark_utc      = new DateTimeZone( 'UTC' );
-$datelark_now      = new DateTimeImmutable( 'now', $datelark_utc );
+$datelark_now      = Clock::now();
+
+// On the page of an event series the block can list that series, with its past dates at their own address.
+$datelark_series = Blocks::category_ids( $attributes['eventSeries'] ?? array() );
+$datelark_past   = false;
+if ( ! empty( $attributes['followSeriesPage'] ) && is_tax( PostTypes::EVENT_SERIES ) ) {
+	$datelark_series = array( (int) get_queried_object_id() );
+	$datelark_past   = Templates::is_past_list();
+}
 
 $datelark_term = empty( $attributes['showSearch'] ) ? '' : Search::term();
 
 // Round "now" to the hour so the cached query is reused for a while. One row
 // more than a page tells whether there is a next page.
-$datelark_from     = $datelark_now->format( 'Y-m-d H:00:00' );
-$datelark_to       = $datelark_now->modify( '+2 years' )->format( 'Y-m-d 00:00:00' );
-$datelark_query    = array(
-	'categories' => Blocks::category_ids( $attributes['categories'] ?? array() ),
-	'meta'       => empty( $attributes['onlyFeatured'] ) ? array() : Featured::query_meta(),
-	'search'     => $datelark_term,
-	'keyword'    => is_string( $attributes['keyword'] ?? null ) ? $attributes['keyword'] : '',
-	'once'       => $datelark_once,
+$datelark_from  = $datelark_now->format( 'Y-m-d H:00:00' );
+$datelark_to    = $datelark_now->modify( '+2 years' )->format( 'Y-m-d 00:00:00' );
+$datelark_query = array(
+	'categories'   => Blocks::category_ids( $attributes['categories'] ?? array() ),
+	'event_series' => $datelark_series,
+	'meta'         => empty( $attributes['onlyFeatured'] ) ? array() : Featured::query_meta(),
+	'search'       => $datelark_term,
+	'keyword'      => is_string( $attributes['keyword'] ?? null ) ? $attributes['keyword'] : '',
+	'once'         => $datelark_once,
 );
+if ( $datelark_past ) {
+	$datelark_query['ended_by'] = $datelark_from;
+
+	$datelark_to   = $datelark_from;
+	$datelark_from = '1000-01-01 00:00:00';
+}
 $datelark_rows     = Occurrences::between(
 	$datelark_from,
 	$datelark_to,
@@ -68,8 +84,11 @@ Blocks::prime_list_caches( $datelark_rows, $datelark_show_img );
 $datelark_ids = array_map( 'intval', array_column( $datelark_rows, 'event_id' ) );
 
 // Under a heading for each month, or all together without one.
-$datelark_today  = wp_date( 'Y-m-d' );
+$datelark_today  = $datelark_past ? '' : wp_date( 'Y-m-d', $datelark_now->getTimestamp() ); // A date that is over is listed under its first day.
 $datelark_months = $datelark_show_day ? SummaryView::months( $datelark_rows, $datelark_today ) : array( $datelark_rows );
+if ( $datelark_past ) {
+	$datelark_months = array_reverse( $datelark_months, true );
+}
 
 $datelark_wrapper = get_block_wrapper_attributes( array( 'class' => 'datelark-list is-layout-' . $datelark_layout ) );
 
@@ -94,12 +113,13 @@ if ( $datelark_box ) {
 	<?php if ( ! $datelark_rows && '' !== $datelark_term ) : ?>
 		<?php // The line above says that nothing matches. ?>
 	<?php elseif ( ! $datelark_rows ) : ?>
-		<p class="datelark-list__empty"><?php esc_html_e( 'No upcoming events.', 'datelark' ); ?></p>
+		<p class="datelark-list__empty"><?php echo esc_html( $datelark_past ? __( 'No past events.', 'datelark' ) : __( 'No upcoming events.', 'datelark' ) ); ?></p>
 	<?php elseif ( 'summary' === $datelark_layout ) : ?>
 		<?php
 		// Grouped under date headings, each event once on its first day; one
 		// already under way is listed under today.
-		foreach ( SummaryView::group( $datelark_rows, wp_date( 'Y-m-d' ) ) as $datelark_day => $datelark_entries ) :
+		$datelark_days_shown = SummaryView::group( $datelark_rows, $datelark_today );
+		foreach ( $datelark_past ? array_reverse( $datelark_days_shown, true ) : $datelark_days_shown as $datelark_day => $datelark_entries ) :
 			?>
 			<h3 class="datelark-list__day"><?php echo esc_html( Blocks::format_local( $datelark_day . ' 00:00:00', (string) get_option( 'date_format' ) ) ); ?></h3>
 			<ul class="datelark-list__summary">
@@ -207,10 +227,10 @@ if ( $datelark_box ) {
 	<?php if ( $datelark_page > 1 || $datelark_has_next ) : ?>
 		<nav class="datelark-list__pages" aria-label="<?php echo esc_attr( Blocks::unique_name( __( 'More events', 'datelark' ) ) ); ?>">
 			<?php if ( $datelark_page > 1 ) : ?>
-				<a class="datelark-list__prev" rel="nofollow" href="<?php echo esc_url( 2 === $datelark_page ? remove_query_arg( $datelark_page_var ) : add_query_arg( $datelark_page_var, $datelark_page - 1 ) ); ?>"><?php esc_html_e( 'Sooner events', 'datelark' ); ?></a>
+				<a class="datelark-list__prev" rel="nofollow" href="<?php echo esc_url( 2 === $datelark_page ? remove_query_arg( $datelark_page_var ) : add_query_arg( $datelark_page_var, $datelark_page - 1 ) ); ?>"><?php echo esc_html( $datelark_past ? __( 'Later events', 'datelark' ) : __( 'Sooner events', 'datelark' ) ); ?></a>
 			<?php endif; ?>
 			<?php if ( $datelark_has_next && $datelark_page < Blocks::MAX_LIST_PAGES ) : ?>
-				<a class="datelark-list__next" rel="nofollow" href="<?php echo esc_url( add_query_arg( $datelark_page_var, $datelark_page + 1 ) ); ?>"><?php esc_html_e( 'Later events', 'datelark' ); ?></a>
+				<a class="datelark-list__next" rel="nofollow" href="<?php echo esc_url( add_query_arg( $datelark_page_var, $datelark_page + 1 ) ); ?>"><?php echo esc_html( $datelark_past ? __( 'Earlier events', 'datelark' ) : __( 'Later events', 'datelark' ) ); ?></a>
 			<?php endif; ?>
 		</nav>
 	<?php endif; ?>
@@ -225,7 +245,7 @@ if ( $datelark_box ) {
 
 	<?php
 	if ( $attributes['showSubscribe'] ?? true ) {
-		echo Subscribe::html( Blocks::category_ids( $attributes['categories'] ?? array() ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Subscribe::html().
+		echo Subscribe::html( Blocks::category_ids( $attributes['categories'] ?? array() ), $datelark_series ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Subscribe::html().
 	}
 	?>
 </div>

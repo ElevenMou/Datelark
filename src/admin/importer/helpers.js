@@ -6,12 +6,13 @@ import { __ } from '@wordpress/i18n';
 /**
  * Words for item types.
  *
- * @param {string} type category, venue, organizer or event.
+ * @param {string} type category, series, venue, organizer or event.
  * @return {string} Label.
  */
 export function typeLabel( type ) {
 	const labels = {
 		category: __( 'Category', 'datelark' ),
+		series: __( 'Event series', 'datelark' ),
 		venue: __( 'Venue', 'datelark' ),
 		organizer: __( 'Organizer', 'datelark' ),
 		event: __( 'Event', 'datelark' ),
@@ -31,7 +32,7 @@ export function actionLabel( action ) {
 		update: __( 'Copy updated', 'datelark' ),
 		unchanged: __( 'Already copied, no change', 'datelark' ),
 		kept: __( 'Kept your changes', 'datelark' ),
-		linked: __( 'Uses your existing category', 'datelark' ),
+		linked: __( 'Uses the one you already have', 'datelark' ),
 		skip: __( 'Skipped', 'datelark' ),
 		imported: __( 'Copied', 'datelark' ),
 	};

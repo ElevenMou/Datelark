@@ -29,6 +29,7 @@ final class Templates {
 		'single-datelark_event',
 		'archive-datelark_event',
 		'taxonomy-datelark_event_cat',
+		'taxonomy-datelark_event_series',
 	);
 
 	/**
@@ -75,9 +76,10 @@ final class Templates {
 			return;
 		}
 		$titles = array(
-			'single-datelark_event'       => array( __( 'Single event', 'datelark' ), __( 'Shows one event, or one date of a repeating event.', 'datelark' ) ),
-			'archive-datelark_event'      => array( __( 'Events list', 'datelark' ), __( 'Lists upcoming events, soonest first, or past events.', 'datelark' ) ),
-			'taxonomy-datelark_event_cat' => array( __( 'Event category', 'datelark' ), __( 'Lists the upcoming events of one category.', 'datelark' ) ),
+			'single-datelark_event'          => array( __( 'Single event', 'datelark' ), __( 'Shows one event, or one date of a repeating event.', 'datelark' ) ),
+			'archive-datelark_event'         => array( __( 'Events list', 'datelark' ), __( 'Lists upcoming events, soonest first, or past events.', 'datelark' ) ),
+			'taxonomy-datelark_event_cat'    => array( __( 'Event category', 'datelark' ), __( 'Lists the upcoming events of one category.', 'datelark' ) ),
+			'taxonomy-datelark_event_series' => array( __( 'Event series', 'datelark' ), __( 'Shows a series of events: its description and its upcoming dates.', 'datelark' ) ),
 		);
 		foreach ( self::TEMPLATES as $slug ) {
 			$file = DATELARK_DIR . 'templates/' . $slug . '.html';
@@ -99,7 +101,7 @@ final class Templates {
 	}
 
 	/**
-	 * Whether a query is the main front-end events list (archive or category),
+	 * Whether a query is the main front-end events list (archive, category or event series),
 	 * as a page or as an RSS feed.
 	 *
 	 * @param \WP_Query $query Query.
@@ -107,7 +109,7 @@ final class Templates {
 	private static function is_events_list( \WP_Query $query ): bool {
 		return ! is_admin()
 			&& $query->is_main_query()
-			&& ( $query->is_post_type_archive( PostTypes::EVENT ) || $query->is_tax( PostTypes::CATEGORY ) );
+			&& ( $query->is_post_type_archive( PostTypes::EVENT ) || $query->is_tax( PostTypes::LISTED_TAXONOMIES ) );
 	}
 
 	/**
@@ -138,7 +140,7 @@ final class Templates {
 		}
 		$past = self::is_past_list( $query );
 		/**
-		 * Filters whether the events archive and category pages hide events that have ended.
+		 * Filters whether the events archive, category and event series pages hide events that have ended.
 		 *
 		 * @param bool $hide Default true.
 		 */
@@ -162,7 +164,7 @@ final class Templates {
 		if ( ! self::inject() ) {
 			return;
 		}
-		if ( is_singular( PostTypes::EVENT ) || is_post_type_archive( PostTypes::EVENT ) || is_tax( PostTypes::CATEGORY ) ) {
+		if ( is_singular( PostTypes::EVENT ) || is_post_type_archive( PostTypes::EVENT ) || is_tax( PostTypes::LISTED_TAXONOMIES ) ) {
 			wp_enqueue_style( 'datelark-event-details-style' );
 		}
 		if ( is_singular( PostTypes::EVENT ) ) {
@@ -196,7 +198,7 @@ final class Templates {
 		if ( ! is_string( $excerpt ) || ! self::inject() || is_feed() || ! in_the_loop() || ! is_main_query() || PostTypes::EVENT !== get_post_type() ) {
 			return $excerpt;
 		}
-		if ( ! is_post_type_archive( PostTypes::EVENT ) && ! is_tax( PostTypes::CATEGORY ) ) {
+		if ( ! is_post_type_archive( PostTypes::EVENT ) && ! is_tax( PostTypes::LISTED_TAXONOMIES ) ) {
 			return $excerpt;
 		}
 		return self::wrap( Details::html( (int) get_the_ID(), true, true, array(), true ), 'is-compact' ) . $excerpt;
@@ -221,12 +223,12 @@ final class Templates {
 	 * @return string HTML, escaped; '' outside the events lists.
 	 */
 	public static function list_switch_html(): string {
-		if ( ! is_post_type_archive( PostTypes::EVENT ) && ! is_tax( PostTypes::CATEGORY ) ) {
+		if ( ! is_post_type_archive( PostTypes::EVENT ) && ! is_tax( PostTypes::LISTED_TAXONOMIES ) ) {
 			return '';
 		}
-		$term_id = is_tax( PostTypes::CATEGORY ) ? (int) get_queried_object_id() : 0;
+		$term_id = is_tax( PostTypes::LISTED_TAXONOMIES ) ? (int) get_queried_object_id() : 0;
 		if ( self::is_past_list() ) {
-			$url   = $term_id ? get_term_link( $term_id, PostTypes::CATEGORY ) : get_post_type_archive_link( PostTypes::EVENT );
+			$url   = $term_id ? get_term_link( $term_id ) : get_post_type_archive_link( PostTypes::EVENT );
 			$label = __( 'Upcoming events', 'datelark' );
 		} else {
 			$url   = Permalinks::past_url( $term_id );

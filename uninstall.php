@@ -29,7 +29,10 @@ if ( ! get_option( 'datelark_remove_data_on_uninstall' ) ) {
 
 // The plugin is not loaded here, and WordPress deletes the terms of known
 // taxonomies only.
-register_taxonomy( 'datelark_event_cat', 'datelark_event' );
+$datelark_taxonomies = array( 'datelark_event_cat', 'datelark_event_series' );
+foreach ( $datelark_taxonomies as $datelark_taxonomy ) {
+	register_taxonomy( $datelark_taxonomy, 'datelark_event' );
+}
 
 $datelark_post_types = array( 'datelark_event', 'datelark_venue', 'datelark_organizer' );
 foreach ( $datelark_post_types as $datelark_post_type ) {
@@ -41,16 +44,16 @@ foreach ( $datelark_post_types as $datelark_post_type ) {
 	}
 }
 
-$datelark_terms = get_terms(
-	array(
-		'taxonomy'   => 'datelark_event_cat',
-		'hide_empty' => false,
-		'fields'     => 'ids',
-	)
-);
-if ( is_array( $datelark_terms ) ) {
-	foreach ( $datelark_terms as $datelark_term ) {
-		wp_delete_term( $datelark_term, 'datelark_event_cat' );
+foreach ( $datelark_taxonomies as $datelark_taxonomy ) {
+	$datelark_terms = get_terms(
+		array(
+			'taxonomy'   => $datelark_taxonomy,
+			'hide_empty' => false,
+			'fields'     => 'ids',
+		)
+	);
+	foreach ( is_array( $datelark_terms ) ? $datelark_terms : array() as $datelark_term ) {
+		wp_delete_term( $datelark_term, $datelark_taxonomy );
 	}
 }
 delete_option( 'datelark_event_cat_children' );

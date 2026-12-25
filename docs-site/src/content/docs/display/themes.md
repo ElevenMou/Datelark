@@ -9,13 +9,14 @@ Datelark works with every theme. What changes is how you adjust the event pages.
 
 ## Block themes
 
-Block themes, such as Twenty Twenty-Five, are edited in **Appearance > Editor**. Datelark adds three templates:
+Block themes, such as Twenty Twenty-Five, are edited in **Appearance > Editor**. Datelark adds these templates:
 
 | Template | Used for |
 | --- | --- |
 | **Single event** | Each event page, and each date page of a repeating event |
 | **Events list** | `/events/` and `/events/past/` |
 | **Event category** | Each category's page |
+| **Event series** (from 1.9) | The page of each [event series](/docs/events/event-series/) |
 
 The **Single event** template holds your theme's header and footer, and the **Single event** pattern in between: title, Event Details, featured image, content, categories, [links to the previous and next event](/docs/display/event-navigation/) (from 1.5) and comments.
 

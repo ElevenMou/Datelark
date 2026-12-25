@@ -85,6 +85,7 @@ class InstallerTest extends TestCase {
 		$trash = self::factory()->post->create( $event );
 		$post  = self::factory()->post->create();
 		wp_set_object_terms( $own, array( 'Classes' ), PostTypes::CATEGORY );
+		wp_set_object_terms( $own, array( 'Winter course' ), PostTypes::EVENT_SERIES );
 		wp_trash_post( $trash );
 		set_transient( 'datelark_month_test', '<table></table>', HOUR_IN_SECONDS );
 		set_transient( 'another_plugin', 'stays', HOUR_IN_SECONDS );
@@ -92,6 +93,7 @@ class InstallerTest extends TestCase {
 		defined( 'WP_UNINSTALL_PLUGIN' ) || define( 'WP_UNINSTALL_PLUGIN', 'datelark/datelark.php' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- WordPress' own.
 		// WordPress runs the file with the plugin switched off.
 		unregister_taxonomy( PostTypes::CATEGORY );
+		unregister_taxonomy( PostTypes::EVENT_SERIES );
 		unregister_post_type( PostTypes::EVENT );
 
 		include DATELARK_DIR . 'uninstall.php';

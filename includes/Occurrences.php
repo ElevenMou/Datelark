@@ -373,11 +373,13 @@ final class Occurrences {
 	 *     Optional filters.
 	 *
 	 *     @type int[]                 $categories Category term IDs.
+	 *     @type int[]                 $event_series Event series term IDs; an event in any of them matches.
 	 *     @type int                   $venue      Venue post ID.
 	 *     @type string                $search     Words the event's title or description, or its published venue's name or city, must contain.
 	 *     @type string                $keyword    The same match, set by the calendar's owner; applies together with $search.
 	 *     @type array<string, string> $meta       Event meta key => exact value, all of which must match.
 	 *     @type string                $from_day   Only dates that are on this day (Y-m-d) or later, by their own local days.
+	 *     @type string                $ended_by   Only dates that were over by this moment (Y-m-d H:i:s UTC), latest first.
 	 *     @type bool                  $once       Only the first date of each event within the range, default false.
 	 *     @type int                   $limit      Max rows, default 500.
 	 *     @type int                   $offset     Rows to skip.
@@ -411,7 +413,7 @@ final class Occurrences {
 			INNER JOIN {$wpdb->posts} p ON p.ID = o.event_id
 			{$joins}
 			WHERE " . implode( ' AND ', $where ) . '
-			ORDER BY o.start_utc ASC, o.id ASC
+			ORDER BY ' . ( '' !== $args['ended_by'] ? 'o.start_utc DESC, o.id DESC' : 'o.start_utc ASC, o.id ASC' ) . '
 			LIMIT ' . absint( $args['limit'] ) . ' OFFSET ' . absint( $args['offset'] );
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- every value above is prepared or cast.
@@ -431,7 +433,7 @@ final class Occurrences {
 	 *
 	 * @param string               $start_utc Range start, Y-m-d H:i:s UTC.
 	 * @param string               $end_utc   Range end, Y-m-d H:i:s UTC.
-	 * @param array<string, mixed> $args      Filters: categories, venue, search, keyword, meta, once.
+	 * @param array<string, mixed> $args      Filters: categories, event_series, venue, search, keyword, meta, ended_by, once.
 	 */
 	public static function count_between( string $start_utc, string $end_utc, array $args = array() ): int {
 		global $wpdb;
@@ -475,17 +477,19 @@ final class Occurrences {
 	 */
 	private static function query_args( array $args, string $start_utc, string $end_utc, string $context ): array {
 		$defaults = array(
-			'categories' => array(),
-			'venue'      => 0,
-			'search'     => '',
-			'keyword'    => '',
-			'meta'       => array(),
-			'from_utc'   => '',
-			'to_utc'     => '',
-			'from_day'   => '',
-			'once'       => false,
-			'limit'      => 500,
-			'offset'     => 0,
+			'categories'   => array(),
+			'event_series' => array(),
+			'venue'        => 0,
+			'search'       => '',
+			'keyword'      => '',
+			'meta'         => array(),
+			'from_utc'     => '',
+			'to_utc'       => '',
+			'from_day'     => '',
+			'ended_by'     => '',
+			'once'         => false,
+			'limit'        => 500,
+			'offset'       => 0,
 		);
 
 		/**
@@ -493,7 +497,7 @@ final class Occurrences {
 		 * before its cache key is made. Used by the calendar and list blocks
 		 * and by the datelark/v1/occurrences REST route.
 		 *
-		 * @param array<string, mixed> $args      Arguments: categories, venue, search, keyword, meta, from_utc, to_utc, from_day, once, limit, offset.
+		 * @param array<string, mixed> $args      Arguments: categories, event_series, venue, search, keyword, meta, from_utc, to_utc, from_day, ended_by, once, limit, offset.
 		 * @param string               $start_utc Range start, Y-m-d H:i:s UTC.
 		 * @param string               $end_utc   Range end, Y-m-d H:i:s UTC.
 		 * @param string               $context   "between" for rows, "count" for a count.
@@ -520,17 +524,19 @@ final class Occurrences {
 		};
 
 		return array(
-			'categories' => array_values( array_filter( array_map( 'absint', (array) $args['categories'] ) ) ),
-			'venue'      => absint( $args['venue'] ),
-			'search'     => $words( $args['search'] ),
-			'keyword'    => $words( $args['keyword'] ),
-			'meta'       => $meta,
-			'from_utc'   => $bound( $args['from_utc'] ),
-			'to_utc'     => $bound( $args['to_utc'] ),
-			'from_day'   => is_string( $args['from_day'] ) && Permalinks::is_day( $args['from_day'] ) ? $args['from_day'] : '',
-			'once'       => (bool) $args['once'],
-			'limit'      => absint( $args['limit'] ),
-			'offset'     => absint( $args['offset'] ),
+			'categories'   => array_values( array_filter( array_map( 'absint', (array) $args['categories'] ) ) ),
+			'event_series' => array_values( array_filter( array_map( 'absint', (array) $args['event_series'] ) ) ),
+			'venue'        => absint( $args['venue'] ),
+			'search'       => $words( $args['search'] ),
+			'keyword'      => $words( $args['keyword'] ),
+			'meta'         => $meta,
+			'from_utc'     => $bound( $args['from_utc'] ),
+			'to_utc'       => $bound( $args['to_utc'] ),
+			'from_day'     => is_string( $args['from_day'] ) && Permalinks::is_day( $args['from_day'] ) ? $args['from_day'] : '',
+			'ended_by'     => $bound( $args['ended_by'] ),
+			'once'         => (bool) $args['once'],
+			'limit'        => absint( $args['limit'] ),
+			'offset'       => absint( $args['offset'] ),
 		);
 	}
 
@@ -567,11 +573,34 @@ final class Occurrences {
 	}
 
 	/**
-	 * A join that keeps only the first date of each event in the range.
+	 * Conditions on a date itself, whatever its event.
+	 *
+	 * @param array<string, mixed> $args  Filters, cleaned.
+	 * @param string               $alias Alias of the occurrences table.
+	 * @return string[] Prepared conditions.
+	 */
+	private static function date_clauses( array $args, string $alias ): array {
+		global $wpdb;
+		$where = array();
+		if ( '' !== $args['from_day'] ) {
+			// As in Details::span(): a date that ends at midnight is not on the day that begins then.
+			$midnight = $args['from_day'] . ' 00:00:00';
+			$where[]  = $wpdb->prepare( '( %i.start_local >= %s OR %i.end_local > %s )', $alias, $midnight, $alias, $midnight );
+		}
+		if ( '' !== $args['ended_by'] ) {
+			$where[] = $wpdb->prepare( '%i.end_utc < %s', $alias, $args['ended_by'] );
+		}
+		return $where;
+	}
+
+	/**
+	 * A join that keeps only the first date of each event in the range; the
+	 * last one when only dates that are over are asked for, latest first.
 	 *
 	 * The first dates are found in one pass over the range and then joined. A
-	 * lookup per row would read a long series over and over. Every other filter
-	 * is about the event, so none of them changes which date is its first.
+	 * lookup per row would read a long series over and over. The conditions on
+	 * dates are used here too, so it is the first date that matches them. Every
+	 * other filter is about the event and does not change which date that is.
 	 *
 	 * @param string               $start_utc Range start.
 	 * @param string               $end_utc   Range end.
@@ -580,8 +609,10 @@ final class Occurrences {
 	private static function first_dates_join( string $start_utc, string $end_utc, array $args ): string {
 		global $wpdb;
 		[ $start_utc, $end_utc ] = self::narrowed( $start_utc, $end_utc, $args );
-		$midnight                = '' !== $args['from_day'] ? $args['from_day'] . ' 00:00:00' : '';
-		return $wpdb->prepare( ' INNER JOIN ( SELECT event_id, MIN(start_utc) AS start_utc FROM %i WHERE start_utc < %s AND end_utc >= %s AND ( start_local >= %s OR end_local > %s ) GROUP BY event_id ) f ON f.event_id = o.event_id AND f.start_utc = o.start_utc', Installer::occurrences_table(), $end_utc, $start_utc, $midnight, $midnight );
+		$pick                    = '' !== $args['ended_by'] ? 'MAX' : 'MIN';
+		$where                   = array_merge( array( $wpdb->prepare( 'd.start_utc < %s AND d.end_utc >= %s', $end_utc, $start_utc ) ), self::date_clauses( $args, 'd' ) );
+		return $wpdb->prepare( " INNER JOIN ( SELECT d.event_id, {$pick}(d.start_utc) AS start_utc FROM %i d WHERE ", Installer::occurrences_table() ) // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- one of two words written here.
+			. implode( ' AND ', $where ) . ' GROUP BY d.event_id ) f ON f.event_id = o.event_id AND f.start_utc = o.start_utc';
 	}
 
 	/**
@@ -604,11 +635,7 @@ final class Occurrences {
 				$wpdb->prepare( 'o.end_utc >= %s', $start_utc ),
 			)
 		);
-		if ( '' !== $args['from_day'] ) {
-			// As in Details::span(): a date that ends at midnight is not on the day that begins then.
-			$midnight = $args['from_day'] . ' 00:00:00';
-			$where[]  = $wpdb->prepare( '( o.start_local >= %s OR o.end_local > %s )', $midnight, $midnight );
-		}
+		$where = array_merge( $where, self::date_clauses( $args, 'o' ) );
 
 		$categories = array_filter( array_map( 'absint', (array) $args['categories'] ) );
 		if ( $categories ) {
@@ -616,6 +643,11 @@ final class Occurrences {
 				INNER JOIN {$wpdb->term_taxonomy} tt ON tt.term_taxonomy_id = tr.term_taxonomy_id";
 			$where[] = $wpdb->prepare( 'tt.taxonomy = %s', PostTypes::CATEGORY );
 			$where[] = 'tt.term_id IN (' . implode( ',', $categories ) . ')';
+		}
+
+		if ( $args['event_series'] ) {
+			// EXISTS, not a join, so an event in two of them never comes back twice.
+			$where[] = $wpdb->prepare( "EXISTS ( SELECT 1 FROM {$wpdb->term_relationships} er INNER JOIN {$wpdb->term_taxonomy} et ON et.term_taxonomy_id = er.term_taxonomy_id WHERE er.object_id = p.ID AND et.taxonomy = %s AND et.term_id IN (" . implode( ',', array_map( 'absint', $args['event_series'] ) ) . ') )', PostTypes::EVENT_SERIES ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- the IDs are whole numbers.
 		}
 
 		$venue = absint( $args['venue'] );

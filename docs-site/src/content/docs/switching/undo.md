@@ -12,7 +12,7 @@ Until you click **Keep the import**, you can undo it.
 3. Optionally tick **Also remove events I edited since the import**.
 4. Confirm.
 
-Datelark deletes the copies it made: events, then venues, organizers and categories. When it is done it says *Import undone* and how many items were removed.
+Datelark deletes the copies it made: events, then venues, organizers, event series and categories. When it is done it says *Import undone* and how many items were removed.
 
 ![The import screen after an undo, saying how many copied items were removed](../../../assets/screens/import-undone.png)
 
@@ -22,7 +22,7 @@ To protect your work, some copies are **not** removed. The screen lists them:
 
 - copies **you edited** after the import (unless you ticked the box above),
 - events **visitors commented on** since the import,
-- venues, organizers and categories that **other events still use**, for example ones you created yourself,
+- venues, organizers, event series and categories that **other events still use**, for example ones you created yourself,
 - copies you **moved to the Trash** yourself (they stay in the Trash).
 
 Things you created in Datelark yourself are never touched, and The Events Calendar's data is never changed.

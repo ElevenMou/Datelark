@@ -1,6 +1,6 @@
 ---
 title: "Subscribe feeds"
-description: "Let visitors follow all your events, or one category, in their calendar app, with automatic updates."
+description: "Let visitors follow all your events, one category or one series, in their calendar app, with automatic updates."
 sidebar:
   order: 2
 ---
@@ -25,13 +25,15 @@ The Event Calendar and Upcoming Events blocks show a **Subscribe to calendar** m
 
 - A block showing **all** categories, or several, offers the feed of **all events**.
 - A block showing exactly **one** category offers **that category's** feed.
+- An Upcoming Events block showing exactly **one** [event series](/docs/events/event-series/) offers **that series'** feed (from 1.9).
 
-The calendar appears in the visitor's app under your site's name, or *Site name: Category* for a category feed.
+The calendar appears in the visitor's app under your site's name, or *Site name: Category* for the feed of a category or series.
 
 ## Feed addresses
 
 - All events: `yoursite.com/events/feed/datelark-ics/`
 - One category: `yoursite.com/event-category/category-name/feed/datelark-ics/`
+- One series: `yoursite.com/event-series/series-name/feed/datelark-ics/`
 
 You can share these addresses anywhere, for example in a newsletter.
 

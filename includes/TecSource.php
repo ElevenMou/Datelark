@@ -25,6 +25,12 @@ final class TecSource {
 	public const ORGANIZER = 'tribe_organizer';
 	public const CATEGORY  = 'tribe_events_cat';
 
+	/**
+	 * A page that groups events, in The Events Calendar Pro 6 and later. Unlike
+	 * series_dates() and series_ids(), which are about one event that repeats.
+	 */
+	public const EVENT_SERIES = 'tribe_event_series';
+
 	/*
 	 * Copied post statuses: publish, future, draft, pending and private. The
 	 * queries below spell the list out in SQL. Trashed posts are skipped.
@@ -59,7 +65,7 @@ final class TecSource {
 	/**
 	 * What the scan shows: how much old data there is.
 	 *
-	 * @return array{events: int, upcoming: int, past: int, series: int, venues: int, two_venues: int, organizers: int, categories: int, tickets: int}
+	 * @return array{events: int, upcoming: int, past: int, series: int, event_series: int, venues: int, two_venues: int, organizers: int, categories: int, tickets: int}
 	 */
 	public static function counts(): array {
 		global $wpdb;
@@ -69,15 +75,16 @@ final class TecSource {
 		$upcoming = self::count_upcoming( $now );
 
 		return array(
-			'events'     => $events,
-			'upcoming'   => min( $upcoming, $events ),
-			'past'       => max( 0, $events - $upcoming ),
-			'series'     => count( self::series_ids() ),
-			'venues'     => self::count_posts( self::VENUE ),
-			'two_venues' => self::count_several_venues(),
-			'organizers' => self::count_posts( self::ORGANIZER ),
-			'categories' => count( self::categories() ),
-			'tickets'    => self::count_tickets(),
+			'events'       => $events,
+			'upcoming'     => min( $upcoming, $events ),
+			'past'         => max( 0, $events - $upcoming ),
+			'series'       => count( self::series_ids() ),
+			'event_series' => self::count_event_series(),
+			'venues'       => self::count_posts( self::VENUE ),
+			'two_venues'   => self::count_several_venues(),
+			'organizers'   => self::count_posts( self::ORGANIZER ),
+			'categories'   => count( self::categories() ),
+			'tickets'      => self::count_tickets(),
 		);
 	}
 
@@ -325,6 +332,62 @@ final class TecSource {
 			$visit( $id, 0 );
 		}
 		return $sorted;
+	}
+
+	/**
+	 * How many published series pages there are.
+	 */
+	public static function count_event_series(): int {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type = %s AND post_status = 'publish'", self::EVENT_SERIES ) );
+	}
+
+	/**
+	 * Published series pages, in ID order, after a given ID.
+	 *
+	 * @param int $after_id Return IDs greater than this.
+	 * @param int $limit    Most pages.
+	 * @return array<int, object> Rows of the posts table, keyed by ID.
+	 */
+	public static function event_series( int $after_id, int $limit ): array {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->posts} WHERE post_type = %s AND post_status = 'publish' AND ID > %d ORDER BY ID ASC LIMIT %d", self::EVENT_SERIES, $after_id, $limit ) );
+		return array_column( $rows, null, 'ID' );
+	}
+
+	/**
+	 * The published series pages each of several events belongs to.
+	 *
+	 * @param int[] $post_ids Old event IDs.
+	 * @return array<int, array<int, string>> Event ID => series ID => series title. Only events that have one.
+	 */
+	public static function event_series_of( array $post_ids ): array {
+		global $wpdb;
+		$post_ids = array_values( array_filter( array_map( 'intval', $post_ids ) ) );
+		$table    = self::table( 'tec_series_relationships' );
+		if ( ! $post_ids || null === $table ) {
+			return array();
+		}
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- one %d per ID, spread below.
+		$rows = (array) $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT DISTINCT r.event_post_id, s.ID, s.post_title FROM %i r
+				INNER JOIN {$wpdb->posts} s ON s.ID = r.series_post_id AND s.post_type = %s AND s.post_status = 'publish'
+				WHERE r.event_post_id IN (" . implode( ', ', array_fill( 0, count( $post_ids ), '%d' ) ) . ')
+				ORDER BY s.ID ASC',
+				$table,
+				self::EVENT_SERIES,
+				...$post_ids
+			)
+		);
+		// phpcs:enable
+		$found = array();
+		foreach ( $rows as $row ) {
+			$found[ (int) $row->event_post_id ][ (int) $row->ID ] = (string) $row->post_title;
+		}
+		return $found;
 	}
 
 	/**

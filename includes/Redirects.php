@@ -14,6 +14,7 @@
  *   /{events}/list|month|…/       ──► the events list
  *   /{events}/                    ──► the events list, with a 302: the owner may
  *                                     still make a page there (see CalendarPage)
+ *   /series/{slug}/               ──► the event series, or its first event if it was not imported
  *   /venue/{slug}/, /organizer/…  ──► the events list
  *
  * With ?ical=1 or ?outlook-ical=1 the same addresses were calendar files that
@@ -365,15 +366,33 @@ final class Redirects {
 	}
 
 	/**
-	 * The new address for an old Pro series page: the copy of its first event,
-	 * or the events list when none of its events was copied.
+	 * The new address for an old Pro series page: the event series made for it.
+	 * Without one, such as after an import by an older version, the copy of its
+	 * first event, or the events list when none of its events was copied.
 	 *
 	 * @param string $slug Old series slug.
 	 */
 	private static function series_target( string $slug ): string {
 		global $wpdb;
+
+		// By the slug kept at the import: the owner may have renamed the series, or deleted the old data.
+		$terms = get_terms(
+			array(
+				'taxonomy'   => PostTypes::EVENT_SERIES,
+				'hide_empty' => false,
+				'number'     => 1,
+				'orderby'    => 'term_id',
+				'meta_key'   => Importer::SLUG_META, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- only on "not found" pages.
+				'meta_value' => $slug, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+			)
+		);
+		if ( is_array( $terms ) && $terms ) {
+			$link = get_term_link( $terms[0] );
+			return is_string( $link ) ? $link : '';
+		}
+
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- only on "not found" pages, indexed by post_name.
-		$series_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_name = %s AND post_type = %s AND post_status <> 'trash' ORDER BY ID ASC LIMIT 1", $slug, TecReport::PRO_SERIES ) );
+		$series_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_name = %s AND post_type = %s AND post_status <> 'trash' ORDER BY ID ASC LIMIT 1", $slug, TecSource::EVENT_SERIES ) );
 		if ( ! $series_id ) {
 			return '';
 		}

@@ -49,7 +49,7 @@ final class Cli {
 	}
 
 	/**
-	 * Copies events, venues, organizers and categories from The Events Calendar.
+	 * Copies events, venues, organizers, categories and event series from The Events Calendar.
 	 *
 	 * The old plugin's data is only read, never changed. Running it again
 	 * updates untouched copies, adds new events and keeps copies you edited.
@@ -84,7 +84,7 @@ final class Cli {
 		}
 
 		$counts = TecSource::counts();
-		\WP_CLI::log( sprintf( 'Found %d events (%d upcoming, %d past, %d series), %d venues, %d organizers, %d categories.', $counts['events'], $counts['upcoming'], $counts['past'], $counts['series'], $counts['venues'], $counts['organizers'], $counts['categories'] ) );
+		\WP_CLI::log( sprintf( 'Found %d events (%d upcoming, %d past, %d series), %d venues, %d organizers, %d categories, %d event series pages.', $counts['events'], $counts['upcoming'], $counts['past'], $counts['series'], $counts['venues'], $counts['organizers'], $counts['categories'], $counts['event_series'] ) );
 		if ( $counts['two_venues'] ) {
 			\WP_CLI::warning( sprintf( '%d events have more than one venue. The first is linked, and the event text names the others.', $counts['two_venues'] ) );
 		}

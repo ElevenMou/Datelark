@@ -50,27 +50,29 @@ final class Subscribe {
 	}
 
 	/**
-	 * The category a block's feed covers: its only category, or 0 for every
-	 * event when it shows several or all.
+	 * The category or event series a block's feed covers: the only one it
+	 * shows, or 0 for every event when it shows several or all.
 	 *
-	 * @param int[] $categories Block's categories.
+	 * @param int[] $categories   Block's categories.
+	 * @param int[] $event_series Block's event series.
 	 */
-	public static function feed_term( array $categories ): int {
-		if ( 1 !== count( $categories ) ) {
+	public static function feed_term( array $categories, array $event_series = array() ): int {
+		if ( 1 !== count( $categories ) + count( $event_series ) ) {
 			return 0;
 		}
-		$term = get_term( (int) $categories[0], PostTypes::CATEGORY );
+		$term = $categories ? get_term( (int) $categories[0], PostTypes::CATEGORY ) : get_term( (int) $event_series[0], PostTypes::EVENT_SERIES );
 		return $term instanceof \WP_Term ? (int) $term->term_id : 0;
 	}
 
 	/**
 	 * The subscribe links for a block, or '' when the feed has no address.
 	 *
-	 * @param int[] $categories Block's categories.
+	 * @param int[] $categories   Block's categories.
+	 * @param int[] $event_series Block's event series.
 	 * @return string HTML, escaped.
 	 */
-	public static function html( array $categories ): string {
-		$term_id = self::feed_term( $categories );
+	public static function html( array $categories, array $event_series = array() ): string {
+		$term_id = self::feed_term( $categories, $event_series );
 		$url     = Feed::url( $term_id );
 		if ( '' === $url ) {
 			return '';

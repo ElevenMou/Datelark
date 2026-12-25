@@ -16,6 +16,7 @@ The **Event Details** block shows the practical information of an event, as a li
 | **Other times that day** (from 1.8.1) | The event starts more than once that day; each time links to its page |
 | **Repeats** | For repeating events, in words, like *Every Tuesday* |
 | **Next dates** | For repeating events: the next 5 dates, each linking to its page |
+| **Part of** (from 1.9) | The event is in one or more [series](/docs/events/event-series/), each linking to its page |
 | **Venue** | A published venue is chosen, with its address, a **Get directions** link (from 1.3) and a **Show map** link |
 | **Venue phone** and **Venue website** (from 1.3) | They are filled in on the venue |
 | **Organizer(s)** | Published organizers are chosen |

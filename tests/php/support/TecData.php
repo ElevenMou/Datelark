@@ -276,14 +276,15 @@ final class TecData {
 	/**
 	 * Adds a Pro series page and links events to it, as Pro 6 and later do.
 	 *
-	 * @param string $slug      Series slug.
-	 * @param int[]  $event_ids Old event IDs in the series.
+	 * @param string                $slug      Series slug.
+	 * @param int[]                 $event_ids Old event IDs in the series.
+	 * @param array<string, string> $post Other post fields.
 	 * @return int Series post ID.
 	 */
-	public static function add_pro_series( string $slug, array $event_ids ): int {
+	public static function add_pro_series( string $slug, array $event_ids, array $post = array() ): int {
 		global $wpdb;
 		$id = self::insert_post(
-			array(
+			$post + array(
 				'post_title'  => 'Old series',
 				'post_name'   => $slug,
 				'post_status' => 'publish',

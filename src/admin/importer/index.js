@@ -422,6 +422,20 @@ function ScanSummary( { scan } ) {
 						counts.categories
 					) }
 				</li>
+				{ counts.event_series > 0 && (
+					<li>
+						{ sprintf(
+							/* translators: %d: number of event series: pages that group different events. */
+							_n(
+								'%d event series page',
+								'%d event series pages',
+								counts.event_series,
+								'datelark'
+							),
+							counts.event_series
+						) }
+					</li>
+				) }
 			</ul>
 			{ counts.two_venues > 0 && (
 				<Notice status="info" isDismissible={ false }>

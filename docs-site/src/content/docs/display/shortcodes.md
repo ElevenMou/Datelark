@@ -50,6 +50,7 @@ In the block editor, use the blocks: you see the result while you edit, and they
 | `number` | Events per page, 1 to 50 | `5` |
 | `layout` | `list`, `compact`, `summary` | `list` |
 | `category` | Category slugs or IDs, separated by commas | All categories |
+| `series` | [Event series](/docs/events/event-series/) slugs or IDs, separated by commas (from 1.9) | All events |
 | `featured` | `yes`: only featured events | `no` |
 | `keyword` | Only events with these words in the title, description, venue name or city | None |
 | `repeats` | `once`: only the next date of an event that repeats (from 1.5). `all`: every date | `all` |
@@ -62,7 +63,7 @@ In the block editor, use the blocks: you see the result while you edit, and they
 | `subscribe` | Show subscribe links | `yes` |
 | `id` | A short name for this list, see below | Automatic |
 
-Write `yes` or `no` (`true` / `false`, `on` / `off` and `1` / `0` work too). A value Datelark does not know is ignored and the default is used. A category that does not exist shows no events, never all of them.
+Write `yes` or `no` (`true` / `false`, `on` / `off` and `1` / `0` work too). A value Datelark does not know is ignored and the default is used. A category or series that does not exist shows no events, never all of them.
 
 ## Several on one page
 

@@ -24,6 +24,7 @@ The Events Calendar keeps serving its own pages, **including the events list at 
 | `/event/yoga/all/` | The copied event |
 | `/events/category/music/`, also with `list/`, `month/` or a date after it | The Datelark category page |
 | `/events/tag/outdoor/` | The tag page |
+| `/series/summer-season/` | The copied [event series](/docs/events/event-series/) (from 1.9). Before, or when the series was not copied: its first event |
 | `/events/list/`, `/events/month/`, `/events/today/`… | The events list |
 | The old calendar's own address, such as `/events2/` (from 1.8) | The events list, see [below](#the-old-calendars-own-address) |
 | `/venue/…/`, `/organizer/…/` | The events list |

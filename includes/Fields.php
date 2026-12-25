@@ -36,10 +36,12 @@ final class Fields {
 			'venue'         => array( __( 'Venue name', 'datelark' ), 'text' ),
 			'venue_address' => array( __( 'Venue address', 'datelark' ), 'text' ),
 			'organizers'    => array( __( 'Organizers', 'datelark' ), 'text' ),
+			'event_series'  => array( __( 'Event series', 'datelark' ), 'text' ),
 			'cost'          => array( __( 'Cost', 'datelark' ), 'text' ),
 			'status'        => array( __( 'Status notice', 'datelark' ), 'text' ),
 			'website'       => array( __( 'Event website', 'datelark' ), 'url' ),
 			'online'        => array( __( 'Online event link', 'datelark' ), 'url' ),
+			'series_page'   => array( __( 'Event series page', 'datelark' ), 'url' ),
 			'google'        => array( __( 'Add to Google Calendar link', 'datelark' ), 'url' ),
 			'outlook_365'   => array( __( 'Add to Outlook (Microsoft 365) link', 'datelark' ), 'url' ),
 			'outlook_com'   => array( __( 'Add to Outlook.com link', 'datelark' ), 'url' ),
@@ -150,6 +152,15 @@ final class Fields {
 			}
 		}
 		$values['organizers'] = implode( ', ', $organizers );
+
+		$groups = get_the_terms( $event_id, PostTypes::EVENT_SERIES );
+		if ( is_array( $groups ) && $groups ) {
+			usort( $groups, static fn( \WP_Term $a, \WP_Term $b ): int => strnatcasecmp( $a->name, $b->name ) );
+			$values['event_series'] = implode( ', ', array_map( static fn( \WP_Term $term ): string => self::plain( $term->name ), $groups ) );
+			// A link has one address: the first series named.
+			$link                  = get_term_link( $groups[0] );
+			$values['series_page'] = is_string( $link ) ? $link : '';
+		}
 
 		$values['cost']    = (string) get_post_meta( $event_id, '_datelark_cost', true );
 		$values['website'] = (string) get_post_meta( $event_id, '_datelark_url', true );
