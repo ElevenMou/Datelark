@@ -2,7 +2,7 @@
 	"$schema": "https://schemas.wp.org/trunk/block.json",
 	"apiVersion": 3,
 	"name": "datelark/month-calendar",
-	"version": "1.11.1",
+	"version": "1.12.0",
 	"title": "Event Calendar (Month)",
 	"category": "widgets",
 	"icon": "calendar-alt",
@@ -13,7 +13,7 @@
 			"name": "with-search",
 			"title": "Event Calendar (Month)",
 			"isDefault": true,
-			"attributes": { "showSearch": true, "showDateField": true, "listShows": "upcoming" }
+			"attributes": { "showSearch": true, "showDateField": true, "listShows": "upcoming", "listDetails": true }
 		}
 	],
 	"textdomain": "datelark",
@@ -49,6 +49,10 @@
 		"listCount": {
 			"type": "integer",
 			"default": 10
+		},
+		"listDetails": {
+			"type": "boolean",
+			"default": false
 		},
 		"showPast": {
 			"type": "boolean",

@@ -27,6 +27,8 @@ A heading for each day with events, then each event with its time, venue and cat
 
 From version 1.8, the list shows **the next events**, 10 to a page, or **one month**. You choose with [List shows](/docs/display/calendar-block/#the-list-view). New calendars show the next events. Calendars added before 1.8 show one month until you change them.
 
+From version 1.12, the list can show [photos and short texts](/docs/display/calendar-block/#photos-and-texts-in-the-list) too. New calendars do.
+
 In a list of the next events, each event is there once, days in another year have the year in their heading, and the arrows go to later and sooner events.
 
 ![The List view: a heading for each day, with the time, venue and category of its events](../../../assets/screens/view-list.png)

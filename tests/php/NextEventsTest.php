@@ -479,6 +479,97 @@ class NextEventsTest extends TestCase {
 		$variation = \WP_Block_Type_Registry::get_instance()->get_registered( 'datelark/month-calendar' )->variations[0];
 		$this->assertTrue( $variation['isDefault'] );
 		$this->assertSame( 'upcoming', $variation['attributes']['listShows'] );
+		$this->assertTrue( $variation['attributes']['listDetails'] );
+	}
+
+	/**
+	 * An event with an image, a venue and an excerpt.
+	 */
+	private function detailed_event(): void {
+		$venue = self::factory()->post->create(
+			array(
+				'post_type'  => PostTypes::VENUE,
+				'post_title' => 'Town hall',
+				'meta_input' => array(
+					'_datelark_address' => '1 Main St',
+					'_datelark_city'    => 'Springfield',
+				),
+			)
+		);
+		$image = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+		$event = $this->event( 'Concert', '2027-12-12 18:00:00', '2027-12-12 19:00:00' );
+		update_post_meta( $event, '_datelark_venue_id', $venue );
+		set_post_thumbnail( $event, $image );
+		wp_update_post(
+			array(
+				'ID'           => $event,
+				'post_excerpt' => 'Songs by candlelight.',
+			)
+		);
+	}
+
+	/**
+	 * Both forms of the list.
+	 *
+	 * @return array<string, array{string}>
+	 */
+	public static function list_forms(): array {
+		return array(
+			'next events' => array( 'upcoming' ),
+			'one month'   => array( 'month' ),
+		);
+	}
+
+	/**
+	 * @dataProvider list_forms
+	 *
+	 * @param string $shows What the list shows.
+	 */
+	public function test_details_show_photo_text_and_address( string $shows ): void {
+		$this->detailed_event();
+		$plain = $this->render( array( 'listShows' => $shows ) );
+		$html  = $this->render(
+			array(
+				'listShows'   => $shows,
+				'listDetails' => true,
+			)
+		);
+
+		$this->assertStringContainsString( 'Concert', $plain );
+		$this->assertStringNotContainsString( '<img', $plain );
+		$this->assertStringNotContainsString( 'candlelight', $plain );
+		$this->assertStringNotContainsString( 'has-details', $plain );
+
+		$this->assertStringContainsString( 'datelark-month__list has-details', $html );
+		$this->assertMatchesRegularExpression( '#<img[^>]+size-medium#', $html );
+		$this->assertStringContainsString( 'Town hall, 1 Main St, Springfield', $html );
+		$this->assertStringContainsString( 'Songs by candlelight.', $html );
+		$this->assertStringContainsString( '6:00 pm', $html );
+	}
+
+	public function test_details_name_both_days_of_a_long_event(): void {
+		$this->event( 'Exhibition', '2027-12-01 09:00:00', '2027-12-20 17:00:00' );
+		$html = $this->render( array( 'listDetails' => true ) );
+		$this->assertStringContainsString( '1 December 9:00 am to 20 December 5:00 pm', $html );
+		$this->assertStringNotContainsString( 'has-image', $html );
+	}
+
+	public function test_the_list_below_the_month_stays_plain(): void {
+		$this->detailed_event();
+		$html = $this->render(
+			array(
+				'defaultView' => 'month',
+				'listDetails' => true,
+			)
+		);
+		$this->assertStringNotContainsString( 'has-details', $html );
+		$this->assertStringNotContainsString( 'candlelight', $html );
+	}
+
+	public function test_the_shortcode_turns_details_on(): void {
+		$this->detailed_event();
+		$this->assertStringNotContainsString( 'candlelight', do_shortcode( '[datelark_calendar view="list" list="upcoming"]' ) );
+		$this->assertStringContainsString( 'candlelight', do_shortcode( '[datelark_calendar view="list" list="upcoming" list_details="yes"]' ) );
 	}
 
 	public function test_empty_list_says_so(): void {

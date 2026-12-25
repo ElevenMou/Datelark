@@ -5,7 +5,7 @@ Tags: events, calendar, event calendar, recurring events, ical
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.11.1
+Stable tag: 1.12.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -141,9 +141,10 @@ Datelark's code is free software under the GPL. The Datelark name and logo are t
 
 == Changelog ==
 
-= 1.11.1 =
-* Better: when an AI agent helps you switch, it gives you a few old and new event links to compare, and its counts are clearer.
-* Better: the calendar page made after a switch is wide and opens in your old calendar's view.
+= 1.12.0 =
+* New: photos, short texts and addresses in the List view. Older calendars: turn it on in the block.
+* Better: when an AI agent helps you switch, it gives you a few old and new event links to compare.
+* Better: the page made after a switch is wide and opens in your old calendar's view.
 
 = 1.11.0 =
 * New: an AI agent such as Claude or ChatGPT can do the switch from The Events Calendar with you, or add the events of a CSV or .ics file. Dry run first, and an undo.
@@ -153,5 +154,5 @@ Older versions and changes for developers are in changelog.txt.
 
 == Upgrade Notice ==
 
-= 1.11.1 =
-Small improvements for switching from The Events Calendar with an AI agent. Nothing changes if you do not use one.
+= 1.12.0 =
+Photos and short texts in the List view. Calendars you already have stay as they are.

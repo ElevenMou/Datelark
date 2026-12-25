@@ -255,6 +255,11 @@ day it starts on from the day argument, and its page from
 (`Month::page_arg()`), up to `Blocks::MAX_LIST_PAGES`. An address with only a
 month starts the list on that month's first day.
 
+From 1.12, the block's `listDetails` attribute adds photos, short texts and
+addresses to the List view. It is `false` by default, and the default variation
+sets it to `true`. Its events then have the Day view's markup and classes
+(`datelark-day__event`), inside `.datelark-month__list.has-details`.
+
 ```php
 add_filter( 'datelark_calendar_views', function ( array $views, array $context ) {
 	$views['week'] = array(
@@ -726,7 +731,7 @@ From 1.11, Datelark registers five abilities in the category `datelark` of
 WordPress's Abilities API: `datelark/check-old-calendar`,
 `datelark/import-old-calendar`, `datelark/import-calendar-file`,
 `datelark/undo-import` and `datelark/finish-switch`. Their names, input and
-output are kept stable like the hooks on this page. Version 1.11.1 renamed
+output are kept stable like the hooks on this page. Version 1.12.0 renamed
 `series` in their output: repeating events are `repeating_events`, and the pages
 that group events are `event_series`. Each needs the `import`
 capability, and undoing a file import needs `delete_others_posts` too.

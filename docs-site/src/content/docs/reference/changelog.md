@@ -7,8 +7,9 @@ sidebar:
 
 ## Datelark (free)
 
-### 1.11.1
+### 1.12.0
 
+- **New:** the calendar's [List view](/docs/display/calendar-block/#photos-and-texts-in-the-list) can show each event's photo, a short text and the address of its venue. New calendars do. Calendars you already have keep the plain list until you turn it on.
 - **Better:** the [switch with an AI agent](/docs/switching/ai-agent/) gives you a few old and new event links to compare, and its counts no longer mix up repeating events and event series.
 - **Better:** the [calendar page](/docs/switching/redirects/#the-old-calendars-own-address) made after a switch is wide, if your theme allows it, and opens in the same view as your old calendar.
 

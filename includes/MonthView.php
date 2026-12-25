@@ -51,7 +51,8 @@ final class MonthView {
 	/**
 	 * Sets up the view. An optional `empty` key holds what to say, as escaped
 	 * HTML, when the month has no events. With an optional `list_from` key,
-	 * "+2 more" opens the list of next events on its day.
+	 * "+2 more" opens the list of next events on its day. With an optional
+	 * `details` key, the list shows photos, texts and addresses.
 	 *
 	 * @param array{month: \DateTimeImmutable, start: \DateTimeImmutable, end: \DateTimeImmutable, days: array<string, array<int, array<string, mixed>>>, today: string, max: int, colors: bool, list_url: string, id: string, title: string} $c View data.
 	 */
@@ -344,7 +345,7 @@ final class MonthView {
 		if ( '' === $out ) {
 			return '<div class="datelark-month__list"><p class="datelark-month__empty">' . $this->empty_html() . '</p></div>';
 		}
-		return '<div class="datelark-month__list"><ul class="datelark-month__list-days">' . $out . '</ul></div>';
+		return '<div class="' . $this->list_class() . '"><ul class="datelark-month__list-days">' . $out . '</ul></div>';
 	}
 
 	/**
@@ -358,9 +359,16 @@ final class MonthView {
 		foreach ( $this->c['days'] as $day => $entries ) {
 			$out .= $this->list_day( (string) $day, $entries, self::day_with_year( (string) $day, $this->c['today'] ) );
 		}
-		return '<div class="datelark-month__list">'
+		return '<div class="' . $this->list_class() . '">'
 			. ( '' === $out ? '<p class="datelark-month__empty">' . $this->empty_html() . '</p>' : '<ul class="datelark-month__list-days">' . $out . '</ul>' )
 			. '</div>';
+	}
+
+	/**
+	 * Class names of the list, with or without photos and texts.
+	 */
+	private function list_class(): string {
+		return 'datelark-month__list' . ( empty( $this->c['details'] ) ? '' : ' has-details' );
 	}
 
 	/**
@@ -376,7 +384,7 @@ final class MonthView {
 		$out     = '<li class="datelark-month__list-day"' . $current . $directives . '>'
 			. '<h3 class="datelark-month__list-date" id="' . esc_attr( self::day_anchor( $this->c['id'], $day ) ) . '" tabindex="-1">' . esc_html( $heading ) . '</h3><ul class="datelark-month__list-events">';
 		foreach ( $entries as $entry ) {
-			$out .= $this->list_event( $entry );
+			$out .= empty( $this->c['details'] ) ? $this->list_event( $entry ) : DayView::event( $entry, $this->c['colors'], true );
 		}
 		return $out . '</ul></li>';
 	}

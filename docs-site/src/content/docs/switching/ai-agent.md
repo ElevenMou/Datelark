@@ -5,7 +5,7 @@ sidebar:
   order: 6
 ---
 
-*From Datelark 1.11.1.* You can ask an AI agent to move your events to Datelark. It uses the same importer as the [import screen](/docs/switching/run-importer/), so the same promises hold: the old data is only read, a dry run comes first, and the import can be undone.
+*From Datelark 1.12.0.* You can ask an AI agent to move your events to Datelark. It uses the same importer as the [import screen](/docs/switching/run-importer/), so the same promises hold: the old data is only read, a dry run comes first, and the import can be undone.
 
 You still make the decisions. The prompts below tell the agent to stop and ask before it changes anything.
 

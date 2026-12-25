@@ -82,12 +82,13 @@ final class DayView {
 	}
 
 	/**
-	 * One event of the day.
+	 * One event of the day, or of a list with details.
 	 *
-	 * @param array<string, mixed> $entry  Placed entry.
-	 * @param bool                 $colors Show category colors.
+	 * @param array<string, mixed> $entry   Placed entry.
+	 * @param bool                 $colors  Show category colors.
+	 * @param bool                 $in_list For a list: a larger photo, the address of the venue, and first and last day.
 	 */
-	private static function event( array $entry, bool $colors ): string {
+	public static function event( array $entry, bool $colors, bool $in_list = false ): string {
 		$row       = $entry['row'];
 		$event_id  = (int) $row->event_id;
 		$open      = ! post_password_required( $event_id );
@@ -119,10 +120,10 @@ final class DayView {
 		$out = '<li class="' . esc_attr( implode( ' ', $classes ) ) . '"' . $style . '>';
 		if ( $thumb ) {
 			$out .= '<a class="datelark-day__image" href="' . esc_url( $link ) . '" tabindex="-1" aria-hidden="true">'
-				. wp_get_attachment_image( $thumb, 'thumbnail', false, array( 'alt' => '' ) ) . '</a>';
+				. wp_get_attachment_image( $thumb, $in_list ? 'medium' : 'thumbnail', false, array( 'alt' => '' ) ) . '</a>';
 		}
 		$out   .= '<div class="datelark-day__text">'
-			. '<span class="datelark-day__when">' . esc_html( self::when( $entry ) ) . '</span> '
+			. '<span class="datelark-day__when">' . esc_html( $in_list ? MonthView::when( $entry ) : self::when( $entry ) ) . '</span> '
 			. '<span class="datelark-day__title">';
 		$status = Details::status_label( $event_id );
 		if ( '' !== $status ) {
@@ -136,7 +137,9 @@ final class DayView {
 
 		$venue_id = (int) get_post_meta( $event_id, '_datelark_venue_id', true );
 		if ( $open && $venue_id && 'publish' === get_post_status( $venue_id ) ) {
-			$out .= ' <span class="datelark-day__venue">' . esc_html( html_entity_decode( wp_strip_all_tags( get_the_title( $venue_id ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ) . '</span>';
+			$venue   = html_entity_decode( wp_strip_all_tags( get_the_title( $venue_id ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+			$address = $in_list ? Fields::venue_address( $venue_id ) : '';
+			$out    .= ' <span class="datelark-day__venue">' . esc_html( implode( ', ', array_filter( array( $venue, $address ), 'strlen' ) ) ) . '</span>';
 		}
 		$names = self::category_names( $event_id );
 		if ( '' !== $names ) {

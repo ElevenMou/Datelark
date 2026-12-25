@@ -49,6 +49,7 @@ $datelark_term       = empty( $attributes['showSearch'] ) ? '' : Search::term();
 // The List view shows the next events from a day on, page by page, or one month.
 $datelark_list_next = 'upcoming' === ( $attributes['listShows'] ?? 'month' );
 $datelark_per_page  = min( 50, max( 1, (int) ( $attributes['listCount'] ?? 10 ) ) );
+$datelark_details   = ! empty( $attributes['listDetails'] ) && 'list' === $datelark_view;
 $datelark_is_next   = $datelark_list_next && 'list' === $datelark_view;
 
 // Only months from the first to the last with events are shown, so odd
@@ -204,6 +205,9 @@ if ( $datelark_is_next ) {
 	$datelark_next = count( $datelark_rows ) > $datelark_per_page && $datelark_page < Blocks::MAX_LIST_PAGES ? $datelark_next_url( $datelark_from_day, $datelark_page + 1 ) : null;
 	$datelark_rows = array_slice( $datelark_rows, 0, $datelark_per_page );
 	MonthView::prime( $datelark_rows );
+	if ( $datelark_details ) {
+		Blocks::prime_list_caches( $datelark_rows, true );
+	}
 	// Each event once: one already under way is on the first day of the list.
 	$datelark_days = SummaryView::group( $datelark_rows, $datelark_day );
 
@@ -232,6 +236,7 @@ if ( $datelark_is_next ) {
 			'id'       => $datelark_id,
 			'title'    => $datelark_title,
 			'empty'    => $datelark_empty,
+			'details'  => $datelark_details,
 		)
 	);
 	$datelark_inner     = $datelark_list_view->upcoming();
@@ -292,10 +297,11 @@ if ( $datelark_is_next ) {
 			'title'    => $datelark_title,
 			'dayLinks' => $datelark_day_links,
 			'listNext' => $datelark_list_next,
+			'details'  => $datelark_details,
 			'only'     => array( $datelark_featured, $datelark_keyword ),
 			'search'   => $datelark_term,
 		),
-		static function () use ( $datelark_grid, $datelark_month, $datelark_utc, $datelark_query, $datelark_show_past, $datelark_max, $datelark_colors, $datelark_today, $datelark_id, $datelark_title, $datelark_view, $datelark_day_links, $datelark_list_next, $datelark_soonest, $datelark_term, $datelark_url, $datelark_tz, $datelark_month_name, &$datelark_found ): string {
+		static function () use ( $datelark_grid, $datelark_month, $datelark_utc, $datelark_query, $datelark_show_past, $datelark_max, $datelark_colors, $datelark_today, $datelark_id, $datelark_title, $datelark_view, $datelark_day_links, $datelark_list_next, $datelark_soonest, $datelark_term, $datelark_url, $datelark_tz, $datelark_month_name, $datelark_details, &$datelark_found ): string {
 			$rows = Occurrences::between(
 				$datelark_grid['start']->setTimezone( $datelark_utc )->format( Meta::DATETIME_FORMAT ),
 				$datelark_grid['end']->setTimezone( $datelark_utc )->format( Meta::DATETIME_FORMAT ),
@@ -306,6 +312,9 @@ if ( $datelark_is_next ) {
 				$rows = array_values( array_filter( $rows, static fn( $row ) => $row->end_utc >= $now ) );
 			}
 			MonthView::prime( $rows );
+			if ( $datelark_details ) {
+				Blocks::prime_list_caches( $rows, true );
+			}
 
 			// The month itself, each event once on its first day.
 			$after   = $datelark_month->modify( 'first day of next month' )->format( 'Y-m-d' );
@@ -348,6 +357,7 @@ if ( $datelark_is_next ) {
 					'day_links' => $datelark_day_links,
 					'list_from' => $datelark_list_next,
 					'empty'     => $empty,
+					'details'   => $datelark_details,
 				)
 			);
 

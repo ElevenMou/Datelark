@@ -29,6 +29,7 @@ Select the block and open the **Block** tab of the sidebar. Under **Calendar set
 | **Default view** | The view visitors see first. | Month |
 | **List shows** | What the List view lists (from version 1.8): **The next events**, across months, or **One month** at a time. See [The List view](#the-list-view). | The next events for new blocks, one month for blocks added before 1.8 |
 | **Events per list page** | How many events a page of the list has, 1 to 50, when it shows the next events. | 10 |
+| **Show photos and texts in the list** | Each event in the List view has its featured image, a short text and the address of its venue (from version 1.12). See [Photos and texts](#photos-and-texts-in-the-list). | On for new blocks, off for blocks added before 1.12 |
 | **Week starts on** | **Site setting** (from **Settings > General**), **Sunday**, **Monday** or **Saturday**. | Site setting |
 | **Events shown per day** | How many events fit in a day square before a **+2 more** link (1 to 10). | 3 |
 | **Show events that have ended** | Off hides events that are over, so the current month only shows what is still to come. | On |
@@ -48,6 +49,12 @@ From version 1.8, **List shows** has two choices:
 - **One month** lists the month that the Month view shows. Near the end of a month it can be almost empty.
 
 Calendars you added before 1.8 keep showing one month until you change the setting.
+
+### Photos and texts in the list
+
+From version 1.12. With **Show photos and texts in the list** on, each event has its featured image, the address of its venue, and its excerpt or the first 30 words of its description. An event without an image shows its text over the full width.
+
+Calendars you added before 1.12 keep the plain list until you turn this on. The list below the small month grid on phones is always plain.
 
 ## Search box
 

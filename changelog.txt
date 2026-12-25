@@ -3,7 +3,8 @@ Datelark changelog
 
 Every version, newest first. readme.txt holds the current version only.
 
-= 1.11.1 =
+= 1.12.0 =
+* New: the calendar's List view can show each event's photo, a short text and the address of its venue. New calendars do. Calendars you already have keep the plain list until you turn on "Show photos and texts in the list". The shortcode has `list_details="yes"`.
 * Better: an AI agent that helps with the switch gets up to three events with their old and new address, so you can compare them. One of them repeats, if there is one.
 * Better: agents are told to name the event when its text tries to give them instructions.
 * Better: the calendar page Datelark drafts after a switch is wide, if the theme allows it, and opens in the view of the old calendar: Month, Day or List.

@@ -66,6 +66,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 		views,
 		listShows,
 		listCount,
+		listDetails,
 		showPast,
 		showColors,
 		showSearch,
@@ -205,6 +206,23 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 								__next40pxDefaultSize
 							/>
 						) }
+					{ shown.some( ( option ) => option.value === 'list' ) && (
+						<ToggleControl
+							label={ __(
+								'Show photos and texts in the list',
+								'datelark'
+							) }
+							help={ __(
+								'The featured image, a short text and the address of the venue.',
+								'datelark'
+							) }
+							checked={ !! listDetails }
+							onChange={ ( value ) =>
+								setAttributes( { listDetails: value } )
+							}
+							__nextHasNoMarginBottom
+						/>
+					) }
 					<SelectControl
 						label={ __( 'Week starts on', 'datelark' ) }
 						value={ startOfWeek }
