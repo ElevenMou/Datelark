@@ -726,7 +726,9 @@ From 1.11, Datelark registers five abilities in the category `datelark` of
 WordPress's Abilities API: `datelark/check-old-calendar`,
 `datelark/import-old-calendar`, `datelark/import-calendar-file`,
 `datelark/undo-import` and `datelark/finish-switch`. Their names, input and
-output are kept stable like the hooks on this page. Each needs the `import`
+output are kept stable like the hooks on this page. Version 1.11.1 renamed
+`series` in their output: repeating events are `repeating_events`, and the pages
+that group events are `event_series`. Each needs the `import`
 capability, and undoing a file import needs `delete_others_posts` too.
 
 ### `datelark_register_abilities` (filter)
