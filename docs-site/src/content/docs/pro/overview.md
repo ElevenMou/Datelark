@@ -12,7 +12,7 @@ Datelark is complete on its own, and everything in it stays free. **Datelark Pro
 | **Week view** | Seven days side by side, by the hour or as a list; a day-by-day list on phones | [Week Calendar](/docs/pro/week-view/) |
 | **Photo view** | A grid of event cards led by each featured image | [Event Photos](/docs/pro/photo-view/) |
 | **Related events** (from 1.2) | Upcoming events that share a category, series or venue with the one on the page | [Related events](/docs/pro/related-events/) |
-| **Filter bar** | Visitors combine category, venue, dates, custom fields and a search across every calendar and list on a page | [Filter bar](/docs/pro/filter-bar/) |
+| **Filter bar** | Visitors combine category, series, venue, dates, day of the week, time of day, custom fields and a search across every calendar and list on a page. Series, day and time are off until you turn them on, and need Datelark 1.9 and Pro 1.1 | [Filter bar](/docs/pro/filter-bar/) |
 | **Custom fields** | Your own event fields, such as age range or dress code | [Custom fields](/docs/pro/custom-fields/) |
 | **Submit Event form** | Visitors send events that wait for your review | [Submit Event form](/docs/pro/submit-form/) |
 
