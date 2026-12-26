@@ -103,10 +103,22 @@
 			</div>
 		</section>
 
-		<section id="features" class="section">
+		<section id="features" class="section showcase">
+			<div class="wrap">
+				<h2>Your visitors see more than a date and a title</h2>
+				<p class="intro">In the list, every event has its photo, its address and a few words about it, so people can pick something without opening ten pages. The search, the views and a Today button stay at the top.</p>
+				<div class="showcase-shots">
+					<figure class="showcase-wide"><img src="assets/shots/list.webp" width="1800" height="1959" alt="The List view of a calendar for January 2027. A bar holds the search and the views Month, List, Day and Summary. Below it are a string quartet on Saturday 2, screen printing on Tuesday 5, jazz on Thursday 7 and an open mic on Friday 8, each with its time, address, a short text and a large picture."></figure>
+					<figure class="showcase-phone"><img src="assets/shots/list-phone.webp" width="660" height="3002" loading="lazy" alt="The same list on a phone, with each picture above its text."></figure>
+				</div>
+				<p class="small">New calendars look like this from the start. If you already use Datelark, your calendar stays as it is until you set <strong>Layout</strong> to <strong>Open</strong>.</p>
+			</div>
+		</section>
+
+		<section class="section repeat" aria-labelledby="repeat-title">
 			<div class="wrap split">
 				<div class="split-text">
-					<h2>Every Thursday, except the one you're away</h2>
+					<h2 id="repeat-title">Every Thursday, except the one you're away</h2>
 					<p>Choose daily, weekly, monthly or yearly in the editor sidebar and Datelark lists the next dates as you go. Skip one, add an extra one, or edit a single Thursday. The rest of the series stays as it was.</p>
 					<p>When the class moves to a new room in March, change that date and all later ones together. The dates before it keep the old room.</p>
 					<p>Each date gets its own page, so when you share the link for the 14th, people see the 14th.</p>
@@ -166,10 +178,10 @@
 					<label><input type="radio" name="theme" id="theme-default"><span>Default</span></label>
 				</fieldset>
 				<div class="stage">
-					<img class="is-sunrise" src="assets/shots/month-sunrise.webp" width="2280" height="2353" loading="lazy" alt="The calendar in the Sunrise style: pink serif lettering on dark red.">
-					<img class="is-midnight" src="assets/shots/month-midnight.webp" width="2280" height="1898" loading="lazy" alt="The calendar in the Midnight style: mint green lettering on purple.">
-					<img class="is-dusk" src="assets/shots/month-dusk.webp" width="2280" height="1996" loading="lazy" alt="The calendar in the Dusk style: black typewriter lettering on light gray.">
-					<img class="is-default" src="assets/shots/month-default.webp" width="2280" height="2279" loading="lazy" alt="The calendar in the default style: thin black lettering on white.">
+					<img class="is-sunrise" src="assets/shots/month-sunrise.webp" width="2280" height="2343" loading="lazy" alt="The calendar in the Sunrise style: pink serif lettering on dark red.">
+					<img class="is-midnight" src="assets/shots/month-midnight.webp" width="2280" height="1860" loading="lazy" alt="The calendar in the Midnight style: mint green lettering on purple.">
+					<img class="is-dusk" src="assets/shots/month-dusk.webp" width="2280" height="1958" loading="lazy" alt="The calendar in the Dusk style: black typewriter lettering on light gray.">
+					<img class="is-default" src="assets/shots/month-default.webp" width="2280" height="2251" loading="lazy" alt="The calendar in the default style: thin black lettering on white.">
 				</div>
 			</div>
 		</section>
@@ -178,7 +190,7 @@
 			<div class="wrap">
 				<h2 id="views-title">Month, list, day or summary</h2>
 				<p class="intro">You choose which views to offer and visitors switch between them. A search box finds events by title, description, venue or city, and a date field takes people straight to the month they want. On a phone, the month is a small grid: tap a day and its events show below it.</p>
-				<p class="intro">A list can look more like a wall calendar, with a heading for each month and the day number beside each event. If a weekly class fills it up, show the class once, with its next date and how it repeats.</p>
+				<p class="intro">The Upcoming Events block puts a shorter list on any page. If a weekly class fills it up, show the class once, with its next date and how it repeats.</p>
 				<div class="sheets">
 					<figure>
 						<figcaption>Upcoming Events block, with a search and day numbers</figcaption>
@@ -186,11 +198,11 @@
 					</figure>
 					<figure>
 						<figcaption>Summary view</figcaption>
-						<div class="sheet"><img src="assets/shots/summary.webp" width="1212" height="1960" loading="lazy" alt="January's events in a compact list, one line each, grouped by date."></div>
+						<div class="sheet"><img src="assets/shots/summary.webp" width="1296" height="2002" loading="lazy" alt="January's events in a compact list, one line each, grouped by date."></div>
 					</figure>
 					<figure>
 						<figcaption>Month view on a phone</figcaption>
-						<div class="sheet"><img src="assets/shots/phone.webp" width="740" height="1500" loading="lazy" alt="A small month grid with a dot under each day that has events, and the events of the chosen day below it."></div>
+						<div class="sheet"><img src="assets/shots/phone.webp" width="660" height="2202" loading="lazy" alt="A small month grid with a dot under each day that has events, and the events of the chosen day below it."></div>
 					</figure>
 				</div>
 			</div>
@@ -203,8 +215,6 @@
 					<p>Every upcoming date has links for Google Calendar and Outlook, plus an .ics file for Apple Calendar and the rest. Times follow the event's own time zone, so someone abroad sees the right hour.</p>
 					<p>Regulars can subscribe instead. New events then turn up in their calendar app without anyone sending an email.</p>
 					<p>To help people get there, the event page links to directions and shows the venue's phone and website. Visitors can open a map too, after they click: in the page from OpenStreetMap when the venue has a map position, or on Google Maps when it has only an address.</p>
-					<p>Links at the bottom lead to the event before and the event after.</p>
-					<p>Search engines get the same details in a format they can read, and it works alongside Yoast SEO and Rank Math.</p>
 				</div>
 				<figure class="event-shot">
 					<img src="assets/shots/event.webp" width="1400" height="2097" loading="lazy" alt="An event page for String Quartet by Candlelight with date, time, venue, links for directions and a map, the venue's phone and website, organizer, cost and Add to calendar links. The names of the venue and the organizer are links.">
@@ -242,6 +252,56 @@
 			</div>
 		</section>
 
+		<section id="free" class="section free" aria-labelledby="free-title">
+			<div class="wrap">
+				<h2 id="free-title">All of this is in the free plugin</h2>
+				<p class="intro">There's no trial and no limit on events. You don't need an account either.</p>
+				<div class="free-grid">
+					<div><h3>Events</h3><ul>
+						<li><a href="docs/events/repeating/">Repeating events</a>: daily, weekly, monthly or yearly</li>
+						<li>Skipped, extra and edited dates</li>
+						<li>Series for festivals and courses</li>
+						<li>Cancelled, postponed, moved online or sold out, with a reason</li>
+						<li>Online and hybrid events with a join link</li>
+						<li>Featured and hidden events</li>
+					</ul></div>
+					<div><h3>Calendars</h3><ul>
+						<li><a href="docs/display/calendar-views/">Month, List, Day and Summary views</a></li>
+						<li>Search and Go to date</li>
+						<li>Upcoming Events block for any page</li>
+						<li>Your theme's fonts and colors, plus a color for each category</li>
+						<li>Shortcodes for <a href="docs/display/shortcodes/">classic themes and page builders</a></li>
+					</ul></div>
+					<div><h3>Event pages</h3><ul>
+						<li>Date, venue, organizer, cost and a link to your ticket page</li>
+						<li>Directions, and a map that loads after a click</li>
+						<li>Pages for venues, organizers and series</li>
+						<li>Links to the event before and the event after</li>
+						<li><a href="docs/seo-privacy/google-event-data/">Event details search engines can read</a>, alongside Yoast SEO or Rank Math</li>
+					</ul></div>
+					<div><h3>For your visitors</h3><ul>
+						<li><a href="docs/calendar-apps/add-to-calendar/">Add to Google Calendar, Outlook or Apple Calendar</a></li>
+						<li>Subscribe once and get new events</li>
+						<li>Correct times across time zones</li>
+						<li>A phone layout of its own</li>
+						<li>Works with a keyboard and a screen reader, and without JavaScript</li>
+					</ul></div>
+					<div><h3>Moving in</h3><ul>
+						<li><a href="docs/switching/overview/">Import from The Events Calendar</a>, with old links redirected</li>
+						<li>CSV and .ics files</li>
+						<li>A dry run before, and an undo after</li>
+						<li>WP-CLI commands for big sites</li>
+						<li>The move from The Events Calendar with your AI agent</li>
+					</ul></div>
+					<div class="free-get">
+						<h3>Try it before you install it</h3>
+						<p>The demo opens a throwaway WordPress site in your browser, with Datelark already on it.</p>
+						<p class="actions"><a class="button" href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/ElevenMou/Datelark/main/playground/blueprint.json">Try it in your browser</a></p>
+					</div>
+				</div>
+			</div>
+		</section>
+
 		<section class="section lean" aria-labelledby="lean-title">
 			<div class="wrap lean-grid">
 				<p class="figure"><strong>2.2 KB</strong> <span>is the calendar's own script, before compression. It runs on tools WordPress already includes.</span></p>
@@ -272,22 +332,47 @@
 				</div>
 				<div class="pro-shots">
 					<figure>
-						<img src="assets/shots/photos.webp" width="2160" height="1510" loading="lazy" alt="Photo view: six events in a grid, each led by its picture.">
-						<figcaption>Photo view</figcaption>
+						<div class="pro-frame"><img src="assets/shots/week.webp" width="1800" height="1883" loading="lazy" alt="A week by the hour, 11 to 17 January 2027. Workshops, a film club and a jazz night sit at their times, and a pottery weekend runs across the top."></div>
+						<figcaption><h3>Week view</h3><p>Seven days side by side, by the hour or as a list. It joins the views visitors can already switch between.</p></figcaption>
 					</figure>
 					<figure>
-						<img src="assets/shots/week.webp" width="2160" height="824" loading="lazy" alt="Week view: seven days side by side with the times of each event.">
-						<img class="filter-shot" src="assets/shots/filter.webp" width="2160" height="152" loading="lazy" alt="Filter bar: a search box, category and venue menus, two dates and a Filter button.">
-						<figcaption>Week view, and the filter bar</figcaption>
+						<div class="pro-frame"><img src="assets/shots/photos.webp" width="2160" height="1510" loading="lazy" alt="Photo view: six events in a grid, each led by its picture."></div>
+						<figcaption><h3>Photo view</h3><p>A grid of cards led by the picture of each event.</p></figcaption>
+					</figure>
+					<figure>
+						<div class="pro-frame"><img src="assets/shots/filter.webp" width="1800" height="1721" loading="lazy" alt="A filter bar with a search, category, venue, day and time. Saturday is chosen: five events match, and the list below shows only Saturdays."></div>
+						<figcaption><h3>Filter bar</h3><p>&ldquo;What's on for children on a Saturday morning?&rdquo; Visitors combine category, series, venue, dates, days, times and your own fields, then share the result as a link.</p></figcaption>
+					</figure>
+					<figure>
+						<div class="pro-frame"><img src="assets/shots/submit.webp" width="1290" height="1640" loading="lazy" alt="A form for visitors with event title, description, start and end, all day and category."></div>
+						<figcaption><h3>Event submissions</h3><p>People send you events through a form on your site. Nothing is published until you approve it.</p></figcaption>
+					</figure>
+					<figure>
+						<div class="pro-frame"><img src="assets/shots/related.webp" width="1290" height="758" loading="lazy" alt="Related events: jazz, an open mic and a folk session, each with a picture, date and venue."></div>
+						<figcaption><h3>Related events</h3><p>Under each event, show others that share its category, series or venue.</p></figcaption>
+					</figure>
+					<figure>
+						<div class="pro-frame"><img src="assets/shots/fields.webp" width="1290" height="960" loading="lazy" alt="The details of an event, with three rows of its own: Audience, Dress code and Accessibility."></div>
+						<figcaption><h3>Custom fields</h3><p>Add the details your events need, such as an age range, a dress code or step-free access.</p></figcaption>
 					</figure>
 				</div>
-				<dl class="extras">
-					<div><dt>Filter bar</dt><dd>Visitors combine category, series, venue, dates, days, times and your own fields with a search, then share the result as a link.</dd></div>
-					<div><dt>Event submissions</dt><dd>People send you events through a form on your site. Nothing is published until you approve it.</dd></div>
-					<div><dt>Custom fields</dt><dd>Add the details your events need, such as an age range or a dress code.</dd></div>
-					<div><dt>Related events</dt><dd>Under each event, show others that share its category, series or venue.</dd></div>
-				</dl>
 				<p class="note">The license covers updates and support, and Pro features keep working if it lapses. Checkout, tax and licenses are handled by <a href="https://freemius.com">Freemius</a>, the reseller. Already bought? <a href="https://customers.freemius.com/store/24028">Manage your license</a>. See the <a href="terms.html">terms of sale</a> and <a href="privacy.html">privacy policy</a>.</p>
+			</div>
+		</section>
+
+		<section id="questions" class="section questions" aria-labelledby="questions-title">
+			<div class="wrap split">
+				<div class="split-text">
+					<h2 id="questions-title">Before you decide</h2>
+					<p>Something else on your mind? <a href="https://github.com/ElevenMou/Datelark/discussions">Ask me on GitHub</a>, or read the <a href="docs/help/faq/">full list of questions</a>.</p>
+				</div>
+				<div class="asked">
+					<details><summary>Datelark is new. What if it doesn't work out?</summary><p>You can go back. The importer leaves the data of The Events Calendar as it was, and you can undo the import until you choose to keep it. If you delete Datelark, your events stay in your database unless you ask for their removal first. The code is public, so anyone can check what it does.</p></details>
+					<details><summary>Will links to my old events break?</summary><p>No. When you turn The Events Calendar off, the addresses of the events you imported lead to their new pages. So do those of venues, organizers and series. <a href="docs/switching/redirects/">Which addresses are covered</a></p></details>
+					<details><summary>Does it work with my theme and page builder?</summary><p>It works with block themes and classic themes. In a page builder, use the shortcodes. I've tested them with Elementor.</p></details>
+					<details><summary>Can I sell tickets?</summary><p>Not in Datelark. An event can link to your ticket page, or you can keep your ticket plugin. If you need both in one plugin, choose another one.</p></details>
+					<details><summary>What do I lose if my Pro license ends?</summary><p>Updates and support. The Pro features keep working.</p></details>
+				</div>
 			</div>
 		</section>
 
